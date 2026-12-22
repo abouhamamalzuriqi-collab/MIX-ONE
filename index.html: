@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#111111">
+<title>MIX ONE</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #101010;
+  color: white;
+}
+
+header {
+  background: #181818;
+  padding: 22px 16px;
+  border-bottom: 2px solid #ff7900;
+}
+
+.logo {
+  font-size: 30px;
+  font-weight: bold;
+  color: #ff7900;
+  text-align: center;
+}
+
+header p {
+  text-align: center;
+  color: #aaa;
+  margin-top: 6px;
+}
+
+.search {
+  margin: 18px 15px;
+}
+
+.search input {
+  width: 100%;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid #444;
+  background: #222;
+  color: white;
+  font-size: 16px;
+}
+
+h2 {
+  margin: 20px 15px;
+  color: #ff7900;
+}
+
+.categories {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 0 12px;
+}
+
+.category {
+  background: #222;
+  padding: 20px 5px;
+  border-radius: 12px;
+  text-align: center;
+  border: 1px solid #333;
+  cursor: pointer;
+}
+
+.category span {
+  display: block;
+  font-size: 27px;
+  margin-bottom: 8px;
+}
+
+.products {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  padding: 0 12px 25px;
+}
+
+.product {
+  background: #202020;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #333;
+}
+
+.product img {
+  width: 100%;
+  height: 145px;
+  object-fit: cover;
+  background: #333;
+}
+
+.product-info {
+  padding: 10px;
+}
+
+.product-info h3 {
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+
+.price {
+  color: #ff7900;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+.order {
+  background: #ff7900;
+  color: black;
+  border: none;
+  padding: 10px;
+  border-radius: 7px;
+  width: 100%;
+  font-weight: bold;
+}
+
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #999;
+  border-top: 1px solid #333;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">MIX ONE</div>
+  <p>كل احتياجاتك في مكان واحد</p>
+</header>
+
+<div class="search">
+  <input id="search" type="search"
+  placeholder="ابحث عن منتجك هنا..."
+  oninput="searchProducts()">
+</div>
+
+<h2>الأقسام الرئيسية</h2>
+
+<div class="categories">
+  <div class="category" onclick="showCategory('أجهزة كهربائية')">
+    <span>⚡</span>أجهزة كهربائية
+  </div>
+
+  <div class="category" onclick="showCategory('منزل ومطبخ')">
+    <span>🏠</span>منزل ومطبخ
+  </div>
+
+  <div class="category" onclick="showCategory('إلكترونيات')">
+    <span>📱</span>إلكترونيات
+  </div>
+
+  <div class="category" onclick="showCategory('ملابس')">
+    <span>👕</span>ملابس
+  </div>
+
+  <div class="category" onclick="showCategory('عناية شخصية')">
+    <span>🧴</span>عناية شخصية
+  </div>
+
+  <div class="category" onclick="showCategory('مستلزمات موسمية')">
+    <span>🎁</span>مستلزمات موسمية
+  </div>
+</div>
+
+<h2 id="productsTitle">منتجات مختارة</h2>
+
+<div class="products" id="products">
+
+  <div class="product" data-name="مروحة كهربائية">
+    <img src="https://placehold.co/400x300/222/ff7900?text=Fan" alt="مروحة">
+    <div class="product-info">
+      <h3>مروحة كهربائية</h3>
+      <div class="price">السعر: يحدد لاحقاً</div>
+      <button class="order" onclick="order('مروحة كهربائية')">اطلب الآن</button>
+    </div>
+  </div>
+
+  <div class="product" data-name="دفاية كهربائية">
+    <img src="https://placehold.co/400x300/222/ff7900?text=Heater" alt="دفاية">
+    <div class="product-info">
+      <h3>دفاية كهربائية</h3>
+      <div class="price">السعر: يحدد لاحقاً</div>
+      <button class="order" onclick="order('دفاية كهربائية')">اطلب الآن</button>
+    </div>
+  </div>
+
+  <div class="product" data-name="خلاط كهربائي">
+    <img src="https://placehold.co/400x300/222/ff7900?text=Blender" alt="خلاط">
+    <div class="product-info">
+      <h3>خلاط كهربائي</h3>
+      <div class="price">السعر: يحدد لاحقاً</div>
+      <button class="order" onclick="order('خلاط كهربائي')">اطلب الآن</button>
+    </div>
+  </div>
+
+  <div class="product" data-name="سماعات لاسلكية">
+    <img src="https://placehold.co/400x300/222/ff7900?text=Earbuds" alt="سماعات">
+    <div class="product-info">
+      <h3>سماعات لاسلكية</h3>
+      <div class="price">السعر: يحدد لاحقاً</div>
+      <button class="order" onclick="order('سماعات لاسلكية')">اطلب الآن</button>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  MIX ONE © 2026
+  <p>تسوق بذكاء</p>
+</footer>
+
+<script>
+function order(name) {
+  alert("طلب المنتج: " + name + "\nسيتم إضافة وسيلة التواصل لاحقاً.");
+}
+
+function searchProducts() {
+  let value = document.getElementById("search").value.toLowerCase();
+  document.querySelectorAll(".product").forEach(product => {
+    product.style.display =
+      product.dataset.name.toLowerCase().includes(value)
+      ? "block" : "none";
+  });
+}
+
+function showCategory(name) {
+  document.getElementById("productsTitle").innerText = name;
+}
+</script>
+
+</body>
+</html>
