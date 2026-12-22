@@ -1,0 +1,99 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#111111">
+<title>MIX ONE | متجر متنوع</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111;color:white;font-family:Arial,sans-serif}
+header{background:#080808;padding:22px 15px;text-align:center;border-bottom:2px solid #ff7900}
+.logo{font-size:34px;font-weight:bold;letter-spacing:2px}
+.logo span{color:#ff7900}
+header p{color:#bbb;margin:8px 0 0}
+.search{padding:15px}
+.search input{width:100%;padding:13px;border:1px solid #444;border-radius:10px;background:#222;color:white;font-size:16px}
+h2{padding:0 15px;color:#ff8500}
+.categories{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:10px 15px}
+.cat{background:#222;border-radius:10px;padding:17px 5px;text-align:center;border:1px solid #383838}
+.cat b{display:block;margin-top:8px}
+.products{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:12px}
+.product{background:#202020;border-radius:12px;overflow:hidden;border:1px solid #383838}
+.product img{width:100%;height:145px;object-fit:cover;background:#333}
+.info{padding:10px}
+.info h3{font-size:15px;margin:3px 0 10px}
+.price{color:#ff8500;font-weight:bold;font-size:18px}
+button{background:#ff7900;color:#111;border:0;border-radius:7px;padding:10px;width:100%;font-weight:bold;margin-top:10px}
+.banner{margin:15px;background:#292018;border-radius:12px;padding:22px;text-align:center}
+.banner strong{color:#ff8500;font-size:22px}
+footer{text-align:center;padding:25px;color:#aaa;border-top:1px solid #333}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">MIX <span>ONE</span></div>
+<p>كل احتياجاتك في متجر واحد</p>
+</header>
+
+<div class="search">
+<input id="search" placeholder="ابحث عن منتج..." oninput="filterProducts()">
+</div>
+
+<h2>تسوق حسب القسم</h2>
+<div class="categories">
+<div class="cat">🏠<b>المنزل</b></div>
+<div class="cat">📱<b>الإلكترونيات</b></div>
+<div class="cat">👕<b>الملابس</b></div>
+<div class="cat">💄<b>الجمال</b></div>
+<div class="cat">⚡<b>الأجهزة</b></div>
+<div class="cat">🎁<b>الموسميات</b></div>
+<div class="cat">🍳<b>المطبخ</b></div>
+<div class="cat">🧸<b>الأطفال</b></div>
+<div class="cat">🚗<b>السيارات</b></div>
+</div>
+
+<div class="banner">
+<strong>MIX ONE</strong>
+<p>منتجات مختارة وأسعار منافسة</p>
+</div>
+
+<h2>منتجات مختارة</h2>
+<div class="products" id="products">
+<div class="product">
+<img src="https://placehold.co/400x300/292929/ff8500?text=Fan" alt="مروحة">
+<div class="info"><h3>مروحة كهربائية</h3><div class="price">السعر: يحدد لاحقاً</div><button onclick="order('مروحة كهربائية')">اطلب الآن</button></div>
+</div>
+<div class="product">
+<img src="https://placehold.co/400x300/292929/ff8500?text=Heater" alt="دفاية">
+<div class="info"><h3>دفاية منزلية</h3><div class="price">السعر: يحدد لاحقاً</div><button onclick="order('دفاية منزلية')">اطلب الآن</button></div>
+</div>
+<div class="product">
+<img src="https://placehold.co/400x300/292929/ff8500?text=Kitchen" alt="أدوات مطبخ">
+<div class="info"><h3>أدوات مطبخ</h3><div class="price">السعر: يحدد لاحقاً</div><button onclick="order('أدوات مطبخ')">اطلب الآن</button></div>
+</div>
+<div class="product">
+<img src="https://placehold.co/400x300/292929/ff8500?text=Electronics" alt="إلكترونيات">
+<div class="info"><h3>إكسسوارات إلكترونية</h3><div class="price">السعر: يحدد لاحقاً</div><button onclick="order('إكسسوارات إلكترونية')">اطلب الآن</button></div>
+</div>
+</div>
+
+<footer>
+MIX ONE © 2026<br>
+متجر متنوع لاحتياجاتك اليومية
+</footer>
+
+<script>
+function order(name){
+alert("طلبك: "+name+" — سيتم تفعيل استقبال الطلبات لاحقاً");
+}
+function filterProducts(){
+let q=document.getElementById('search').value.toLowerCase();
+document.querySelectorAll('.product').forEach(p=>{
+p.style.display=p.innerText.toLowerCase().includes(q)?'block':'none';
+});
+}
+</script>
+</body>
+</html>
