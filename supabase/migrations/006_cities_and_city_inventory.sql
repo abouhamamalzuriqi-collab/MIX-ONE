@@ -85,9 +85,19 @@ create policy "admin manage city inventory"
 insert into public.product_city_inventory (product_id, city_id, quantity)
 select p.id, null, p.stock_quantity
 from public.products p
-where p.stock_quantity > 0
-  and not exists (
+where not exists (
     select 1
     from public.product_city_inventory i
     where i.product_id = p.id and i.city_id is null
   );
+
+-- Keep timestamps consistent with the existing catalogue tables.
+drop trigger if exists cities_set_updated_at on public.cities;
+create trigger cities_set_updated_at
+before update on public.cities
+for each row execute function public.set_updated_at();
+
+drop trigger if exists product_city_inventory_set_updated_at on public.product_city_inventory;
+create trigger product_city_inventory_set_updated_at
+before update on public.product_city_inventory
+for each row execute function public.set_updated_at();
