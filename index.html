@@ -101,11 +101,21 @@ async function refreshAdminOrders(){
  const box=document.getElementById('adminOrders');
  box.textContent='جارٍ تحميل الطلبات...';
  try{
-  const rows=await api('/rest/v1/orders?select=id,order_number,customer_name,phone,governorate,district,address,notes,payment_method,payment_status,order_status,subtotal_yer,delivery_fee_yer,total_yer,created_at,order_items(product_name,quantity,unit_price_yer,line_total_yer)&order=created_at.desc');
+  const rows=await api('/rest/v1/orders?select=id,order_number,customer_name,phone,governorate,district,address,notes,payment_method,payment_status,order_status,subtotal_yer,delivery_fee_yer,total_yer,created_at,stock_deducted_at,order_items(product_name,quantity,unit_price_yer,line_total_yer)&order=created_at.desc');
   adminOrdersData=rows||[];
   if(!adminOrdersData.length){box.textContent='لا توجد طلبات محفوظة حتى الآن.';return;}
-  box.innerHTML=adminOrdersData.map((o,i)=>'<div class="adminitem" style="display:block;margin-bottom:12px"><div class="section-title"><b>طلب رقم '+esc(o.order_number)+'</b><button class="btn small" data-order-index="'+i+'" onclick="shareOrder(this.dataset.orderIndex)">مشاركة عبر واتساب</button></div><div class="notice">تاريخ الطلب: '+esc(new Date(o.created_at).toLocaleString('ar'))+'<br>العميل: '+esc(o.customer_name)+'<br>الهاتف: '+esc(o.phone)+'<br>المحافظة: '+esc(o.governorate)+' · المديرية: '+esc(o.district)+'<br>العنوان: '+esc(o.address)+'<br>طريقة الدفع: '+(o.payment_method==='cod'?'الدفع عند الاستلام':'الدفع الإلكتروني')+' · حالة الدفع: '+esc(o.payment_status)+'<br>حالة الطلب: '+esc(o.order_status)+'</div><b>تفاصيل المنتجات:</b>'+(o.order_items||[]).map(it=>'<div class="notice">• '+esc(it.product_name)+' — الكمية: '+esc(it.quantity)+' × '+money(it.unit_price_yer)+' = '+money(it.line_total_yer)+'</div>').join('')+'<div class="notice">قيمة المنتجات: '+money(o.subtotal_yer)+'<br>رسوم التوصيل: '+money(o.delivery_fee_yer)+'<br><b class="price">الإجمالي النهائي: '+money(o.total_yer)+'</b></div>'+(o.notes?'<div class="notice">ملاحظات: '+esc(o.notes)+'</div>':'')+'</div>').join('');
+  box.innerHTML=adminOrdersData.map((o,i)=>'<div class="adminitem" style="display:block;margin-bottom:12px"><div class="section-title"><b>طلب رقم '+esc(o.order_number)+'</b><button class="btn small" data-order-index="'+i+'" onclick="shareOrder(this.dataset.orderIndex)">مشاركة عبر واتساب</button></div><div class="notice">تاريخ الطلب: '+esc(new Date(o.created_at).toLocaleString('ar'))+'<br>العميل: '+esc(o.customer_name)+'<br>الهاتف: '+esc(o.phone)+'<br>المحافظة: '+esc(o.governorate)+' · المديرية: '+esc(o.district)+'<br>العنوان: '+esc(o.address)+'<br>طريقة الدفع: '+(o.payment_method==='cod'?'الدفع عند الاستلام':'الدفع الإلكتروني')+' · حالة الدفع: '+esc(o.payment_status)+'<br>حالة الطلب: '+esc(o.order_status)+'</div><b>تفاصيل المنتجات:</b>'+(o.order_items||[]).map(it=>'<div class="notice">• '+esc(it.product_name)+' — الكمية: '+esc(it.quantity)+' × '+money(it.unit_price_yer)+' = '+money(it.line_total_yer)+'</div>').join('')+'<div class="notice">قيمة المنتجات: '+money(o.subtotal_yer)+'<br>رسوم التوصيل: '+money(o.delivery_fee_yer)+'<br><b class="price">الإجمالي النهائي: '+money(o.total_yer)+'</b></div>'+(o.notes?'<div class="notice">ملاحظات: '+esc(o.notes)+'</div>':'')+(o.stock_deducted_at?'<div class="notice" style="color:#7fda8a">تم تأكيد البيع وخصم المخزون.</div>':'<button class="btn" style="width:100%;margin-top:10px" data-order-id="'+esc(o.id)+'" onclick="confirmOrderSale(this.dataset.orderId)">تأكيد البيع وخصم المخزون</button>')+'</div>').join('');
  }catch(err){box.textContent='تعذر تحميل الطلبات: '+err.message;}
+}
+async function confirmOrderSale(orderId){
+ const o=adminOrdersData.find(x=>String(x.id)===String(orderId));if(!o)return;
+ if(!confirm('تأكيد بيع الطلب رقم '+o.order_number+'؟ سيتم خصم الكميات من المخزون مرة واحدة.'))return;
+ try{
+  await api('/rest/v1/rpc/mixone_confirm_order_sale',{method:'POST',body:JSON.stringify({p_order_id:orderId})});
+  toast('تم تأكيد البيع وخصم المخزون');
+  await refreshAdminOrders();
+  await refreshAdminProducts();
+ }catch(err){alert('لم يتم تأكيد البيع: '+err.message)}
 }
 function shareOrder(index){
  const o=adminOrdersData[Number(index)];if(!o)return;
