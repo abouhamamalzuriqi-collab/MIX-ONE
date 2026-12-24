@@ -104,7 +104,7 @@ function renderAdminCategoryProducts(){
  const cat=serverCategories.find(c=>c.id===selectedAdminCategoryId);
  document.getElementById('adminSelectedCategoryTitle').textContent=cat?'منتجات قسم: '+cat.name:'اختر قسماً';
  const rows=products.filter(p=>String(p.category_id)===String(selectedAdminCategoryId));
- document.getElementById('adminCategoryProducts').innerHTML=rows.length?rows.map(p=>'<div class="adminitem"><span>'+esc(p.name)+' · '+money(p.price_yer??p.price)+' · المخزون: '+Number(p.stock_quantity||0)+(p.is_active?'':' · غير نشط')+'</span><span><button class="btn secondary small" onclick="editProduct('+JSON.stringify(p.id)+')">تعديل</button> <button class="btn secondary small" onclick="deleteProduct('+JSON.stringify(p.id)+')">حذف</button></span></div>').join(''):'<div class="muted">لا توجد منتجات في هذا القسم بعد.</div>';
+ document.getElementById('adminCategoryProducts').innerHTML=rows.length?rows.map(p=>'<div class="adminitem"><span>'+esc(p.name)+' · '+money(p.price_yer??p.price)+' · المخزون: '+Number(p.stock_quantity||0)+(p.is_active?'':' · غير نشط')+'</span><span><button type="button" class="btn secondary small" data-product-id="'+esc(p.id)+'" onclick="editProduct(this.dataset.productId)">تعديل</button> <button type="button" class="btn secondary small" data-product-id="'+esc(p.id)+'" onclick="deleteProduct(this.dataset.productId)">حذف</button></span></div>').join(''):'<div class="muted">لا توجد منتجات في هذا القسم بعد.</div>';
 }
 function showAdminPage(page){
  document.getElementById('adminHome').classList.toggle('hidden',page!=='home');
