@@ -75,7 +75,7 @@ async function refreshAdminProducts(){
   const full=await api('/rest/v1/products?select=id,name,description,price_yer,category_id,image_url,sku,stock_quantity,is_active&order=created_at.desc');
   products=full.map(p=>({...p,price:Number(p.price_yer),category:serverCategories.find(x=>x.id===p.category_id)?.name||'عام',icon:'🛍️'}));
   catalogFromServer=true;
-  document.getElementById('adminCategories').innerHTML=serverCategories.length?serverCategories.map(c=>'<button class="btn secondary" style="text-align:right" data-category-id="'+esc(c.id)+'" onclick="chooseAdminCategory(this.dataset.categoryId)">'+esc(c.name)+' · '+products.filter(p=>p.category_id===c.id).length+' منتج</button>').join(''):'<div class="muted">لا توجد أقسام مفعّلة.</div>';
+  document.getElementById('adminCategories').innerHTML=serverCategories.length?serverCategories.map(c=>'<button type="button" class="btn secondary" style="text-align:right;'+(String(selectedAdminCategoryId)===String(c.id)?'border:2px solid var(--orange);':'')+'" data-category-id="'+esc(c.id)+'" onclick="chooseAdminCategory(this.getAttribute(\'data-category-id\'))">'+esc(c.name)+' · '+products.filter(p=>String(p.category_id)===String(c.id)).length+' منتج</button>').join(''):'<div class="muted">لا توجد أقسام مفعّلة.</div>';
   if(!serverCategories.some(c=>c.id===selectedAdminCategoryId))selectedAdminCategoryId=serverCategories[0]?.id||'';
   renderAdminCategoryProducts();
   renderCategories();renderProducts();
@@ -85,7 +85,7 @@ function chooseAdminCategory(id){selectedAdminCategoryId=id;renderAdminCategoryP
 function renderAdminCategoryProducts(){
  const cat=serverCategories.find(c=>c.id===selectedAdminCategoryId);
  document.getElementById('adminSelectedCategoryTitle').textContent=cat?'منتجات قسم: '+cat.name:'اختر قسماً';
- const rows=products.filter(p=>p.category_id===selectedAdminCategoryId);
+ const rows=products.filter(p=>String(p.category_id)===String(selectedAdminCategoryId));
  document.getElementById('adminCategoryProducts').innerHTML=rows.length?rows.map(p=>'<div class="adminitem"><span>'+esc(p.name)+' · '+money(p.price_yer??p.price)+' · المخزون: '+Number(p.stock_quantity||0)+(p.is_active?'':' · غير نشط')+'</span><span><button class="btn secondary small" onclick="editProduct('+JSON.stringify(p.id)+')">تعديل</button> <button class="btn secondary small" onclick="deleteProduct('+JSON.stringify(p.id)+')">حذف</button></span></div>').join(''):'<div class="muted">لا توجد منتجات في هذا القسم بعد.</div>';
 }
 function showAdminPage(page){
