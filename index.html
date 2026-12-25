@@ -50,7 +50,7 @@ async function loadServerCatalog(){
   if(activeStoreCityId)await loadStoreCityInventory(activeStoreCityId);
   else{cityInventoryMap=new Map();products.forEach(p=>p.city_stock_quantity=0);}
   renderCategories();renderProducts();
- }catch(err){console.error('Supabase catalogue connection:',err);catalogFromServer=false;toast('تعذر تحميل المنتجات أو المدن من قاعدة البيانات');}
+ }catch(err){console.error('Supabase catalogue connection:',err);catalogFromServer=false;toast('تعذر تحميل البيانات: '+(err?.message||String(err)));}
 }
 async function loadStoreCityInventory(cityId){
  cityInventoryMap=new Map();
