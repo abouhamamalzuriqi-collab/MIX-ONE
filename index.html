@@ -60,7 +60,7 @@ async function loadStoreCityInventory(cityId){
  products.forEach(p=>p.city_stock_quantity=cityInventoryMap.get(String(p.id))||0);
  renderProducts();
 }
-async async function changeStoreCity(cityId){
+async function changeStoreCity(cityId){
  if(cityId===activeStoreCityId)return;
  if(cart.length&&!confirm('تغيير المدينة سيُفرغ سلة المشتريات الحالية حتى لا تختلط طلبات المدن. هل تريد المتابعة؟')){
   document.getElementById('storeCitySelect').value=activeStoreCityId;return;
