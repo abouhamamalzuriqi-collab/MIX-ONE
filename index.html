@@ -11,7 +11,7 @@
 </style>
 </head>
 <body>
-<header class="top"><div><div class="brand">MIX <span>ONE</span></div><div class="tag">كل احتياجاتك في متجر واحد</div></div><div class="actions"><button class="btn secondary" onclick="openAdmin()">الإدارة</button><button class="btn" onclick="openCart()">السلة <span id="cartCount">0</span></button></div></header>
+<header class="top"><div><div class="brand">MIX <span>ONE</span></div><div class="tag">كل احتياجاتك في متجر واحد</div></div><div class="actions"><button class="btn secondary" onclick="openCustomerAccount()">حسابي</button><button class="btn secondary" onclick="openAdmin()">الإدارة</button><button class="btn" onclick="openCart()">السلة <span id="cartCount">0</span></button></div></header>
 <section class="hero"><h1>تسوّق بذكاء مع <span class="accent">MIX ONE</span></h1><p>اكتشف منتجات متنوعة لاحتياجاتك اليومية. اختر منتجاتك وأرسل طلبك بسهولة.</p><button class="btn" onclick="document.getElementById('catalog').scrollIntoView({behavior:'smooth'})">ابدأ التسوق</button></section>
 <main class="wrap" id="catalog"><div class="tools"><select class="field" id="storeCitySelect" onchange="changeStoreCity(this.value)" style="flex:1;min-width:180px"><option value="">اختر مدينة التوصيل أولاً</option></select><input class="field" id="search" placeholder="ابحث عن منتج..." oninput="renderProducts()"><select class="field" id="sort" onchange="renderProducts()"><option value="default">الترتيب الافتراضي</option><option value="low">السعر: الأقل أولاً</option><option value="high">السعر: الأعلى أولاً</option></select></div>
 <div class="catalog-layout"><div class="category-backdrop" id="categoryBackdrop" onclick="toggleCategoryDrawer(false)"></div><aside class="category-panel" id="categoryPanel"><div class="section-title"><h2>الأقسام</h2><button class="btn secondary small" onclick="toggleCategoryDrawer(false)">إغلاق ✕</button></div><div class="cats" id="categories"></div></aside><section class="product-panel"><div class="section-title"><button class="btn secondary small" onclick="toggleCategoryDrawer(true)">الأقسام ☰</button><div style="display:flex;align-items:center;gap:8px"><h2>المنتجات</h2><span class="muted" id="productCount"></span></div></div><div class="grid" id="products"></div></section></div></main>
@@ -19,6 +19,11 @@
 <div class="modal" id="productModal" onclick="if(event.target===this)closeModal('productModal')"><div class="dialog"><div class="section-title"><h2>تفاصيل المنتج</h2><button class="btn secondary small" onclick="closeModal('productModal')">إغلاق</button></div><div id="productDetailsContent"></div></div></div>
 <div class="modal" id="cartModal" onclick="if(event.target===this)closeModal('cartModal')"><div class="dialog"><div class="section-title"><h2>سلة المشتريات</h2><button class="btn secondary small" onclick="closeModal('cartModal')">إغلاق</button></div><div id="cartItems"></div><div class="rowline"><b>الإجمالي</b><b class="price" id="cartTotal">0 ر.ي</b></div><button class="btn" style="width:100%;margin-top:14px" onclick="openCheckout()">متابعة وإتمام الطلب</button></div></div>
 <div class="modal" id="checkoutModal" onclick="if(event.target===this)closeModal('checkoutModal')"><div class="dialog"><div class="section-title"><h2>بيانات التوصيل</h2><button class="btn secondary small" onclick="closeModal('checkoutModal')">إغلاق</button></div><form class="formgrid" id="checkoutForm"><label>الاسم الكامل<input class="field" name="name" required></label><label>رقم الهاتف<input class="field" name="phone" inputmode="tel" required></label><label>المحافظة<input class="field" name="governorate" required></label><label>المدينة / المديرية<input class="field" name="district" required></label><label>العنوان بالتفصيل<textarea class="field" name="address" rows="2" required></textarea></label><label>طريقة الدفع<select class="field" name="payment"><option value="الدفع عند الاستلام">الدفع عند الاستلام</option><option value="الدفع الإلكتروني (يُفعّل لاحقاً)">الدفع الإلكتروني (يُفعّل لاحقاً)</option></select></label><button class="btn" type="submit">تأكيد الطلب</button></form><p class="notice" id="checkoutCityInfo">مدينة التوصيل: لم يتم الاختيار بعد.</p></div></div>
+<div class="modal" id="customerModal" onclick="if(event.target===this)closeModal('customerModal')"><div class="dialog"><div class="section-title"><h2>حساب العميل</h2><button class="btn secondary small" onclick="closeModal('customerModal')">إغلاق</button></div>
+<div id="customerAuthView"><div class="tools"><button class="btn small" type="button" onclick="showCustomerAuth('login')">تسجيل الدخول</button><button class="btn secondary small" type="button" onclick="showCustomerAuth('register')">إنشاء حساب</button></div>
+<form id="customerLoginForm" class="formgrid"><label>البريد الإلكتروني<input class="field" name="email" type="email" autocomplete="email" required></label><label>كلمة المرور<input class="field" name="password" type="password" autocomplete="current-password" required minlength="6"></label><button class="btn" type="submit">دخول</button></form>
+<form id="customerRegisterForm" class="formgrid hidden"><label>الاسم الكامل<input class="field" name="display_name" required maxlength="120"></label><label>البريد الإلكتروني<input class="field" name="email" type="email" autocomplete="email" required></label><label>كلمة المرور<input class="field" name="password" type="password" autocomplete="new-password" required minlength="6"></label><button class="btn" type="submit">إنشاء الحساب</button><p class="notice">قد يطلب منك تأكيد بريدك الإلكتروني قبل تسجيل الدخول.</p></form></div>
+<div id="customerProfileView" class="hidden"><p class="notice" id="customerWelcome"></p><form id="customerProfileForm" class="formgrid"><label>الاسم الكامل<input class="field" name="display_name" required maxlength="120"></label><label>رقم الهاتف<input class="field" name="phone" inputmode="tel"></label><label>المحافظة<input class="field" name="governorate"></label><label>المديرية<input class="field" name="district"></label><label>العنوان بالتفصيل<textarea class="field" name="address" rows="2"></textarea></label><label>رابط الصورة الشخصية<input class="field" name="avatar_url" type="url" placeholder="https://..."></label><button class="btn" type="submit">حفظ بياناتي</button></form><button class="btn secondary" style="width:100%;margin-top:12px" onclick="logoutCustomer()">تسجيل الخروج</button></div></div></div>
 <div class="modal" id="adminModal" onclick="if(event.target===this)closeModal('adminModal')"><div class="dialog"><div class="section-title"><h2>إدارة MIX ONE</h2><button class="btn secondary small" onclick="closeModal('adminModal')">إغلاق</button></div><div id="adminLogin" class="formgrid"><p class="notice">سجّل الدخول بحساب المدير الذي أنشأته في Supabase Authentication.</p><label>البريد الإلكتروني<input class="field" id="adminEmail" type="email" autocomplete="username" required></label><label>كلمة المرور<input class="field" id="adminPass" type="password" autocomplete="current-password" required></label><button class="btn" onclick="loginAdmin()">دخول آمن</button></div><div id="adminPanel" class="hidden"><div class="rowline"><b>إدارة المنتجات على قاعدة البيانات</b><button class="btn secondary small" onclick="logoutAdmin()">تسجيل الخروج</button></div><div id="adminHome"><h3>لوحة الإدارة الرئيسية</h3><div class="formgrid"><button class="btn" onclick="showAdminPage('categories')">إدارة المنتجات والأقسام</button><button class="btn" onclick="showAdminPage('add')">إضافة المنتجات</button><button class="btn" onclick="showAdminPage('orders')">صندوق الطلبات</button><button class="btn" onclick="showAdminPage('sales')">قائمة المبيعات</button><button class="btn" onclick="showAdminPage('inventory')">المخزون</button><button class="btn" onclick="showAdminPage('cities')">إدارة المدن ومخزونها</button></div></div>
 <div id="adminCategoriesPage" class="hidden"><button class="btn secondary small" onclick="showAdminPage('home')">رجوع إلى لوحة الإدارة</button><h3>إدارة التصنيفات والمنتجات</h3><div class="notice">أنشئ أقساماً رئيسية، ثم أضف داخلها أقساماً فرعية وأصنافاً بأي عدد من المستويات. لا تحذف التصنيف الذي يحتوي منتجات؛ يمكنك إيقافه مؤقتاً.</div><form class="formgrid" id="categoryForm" style="margin:14px 0;padding:12px;background:#202020;border-radius:10px"><input type="hidden" name="id"><label>اسم التصنيف<input class="field" name="name" required maxlength="120" placeholder="مثال: أجهزة منزلية"></label><label>التصنيف الأعلى (اتركه فارغاً ليكون رئيسياً)<select class="field" name="parent_id" id="categoryParent"><option value="">قسم رئيسي</option></select></label><label>ترتيب الظهور<input class="field" name="sort_order" type="number" step="1" value="0"></label><label><input type="checkbox" name="is_active" checked> التصنيف نشط</label><div class="tools"><button class="btn" type="submit" id="saveCategoryButton">إضافة التصنيف</button><button class="btn secondary hidden" type="button" id="cancelCategoryEdit" onclick="resetCategoryForm()">إلغاء التعديل</button></div></form><div class="section-title"><h3>شجرة التصنيفات</h3><button class="btn secondary small" onclick="refreshAdminProducts()">تحديث</button></div><div class="adminlist" id="adminCategories"></div><div class="section-title"><h3 id="adminSelectedCategoryTitle">منتجات التصنيف</h3></div><div class="adminlist" id="adminCategoryProducts"></div></div>
 <div id="adminAddProductPage" class="hidden"><button class="btn secondary small" onclick="showAdminPage('home')">رجوع إلى لوحة الإدارة</button><h3 id="productFormTitle">إضافة منتج جديد</h3><form class="formgrid" id="productForm"><input type="hidden" name="id"><label>اسم المنتج<input class="field" name="name" required maxlength="160"></label><label>القسم<select class="field" name="category_id" id="productCategory" required></select></label><label>الوصف<textarea class="field" name="description" rows="2"></textarea></label><label>السعر بالريال اليمني<input class="field" name="price_yer" type="number" min="0" step="1" required></label><label>رابط صورة المنتج<input class="field" name="image_url" type="url" placeholder="https://..."></label><label>رمز المنتج SKU<input class="field" name="sku" maxlength="80"></label><label>الكمية المتوفرة<input class="field" name="stock_quantity" type="number" min="0" step="1" value="0" required></label><label><input type="checkbox" name="is_active" checked> المنتج نشط ويظهر في المتجر</label><button class="btn" type="submit" id="saveProductButton">حفظ المنتج</button><button class="btn secondary hidden" type="button" id="cancelEditButton" onclick="resetProductForm()">إلغاء التعديل</button></form></div>
@@ -27,7 +32,7 @@
 // Supabase public browser configuration. The publishable key is intended for client use.
 const SUPABASE_URL='https://uanwnanhiwcyivaxzqua.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_hkAVvuJUSFLFcpkgxMi3fA_Bm77I5gI';
-let authSession=null,serverCategories=[],selectedAdminCategoryId='',adminOrdersData=[],adminSalesData=[],activeSalesPeriod='day',selectedOrderIds=new Set();
+let authSession=null,customerSession=null,customerProfile=null,serverCategories=[],selectedAdminCategoryId='',adminOrdersData=[],adminSalesData=[],activeSalesPeriod='day',selectedOrderIds=new Set();
 let catalogFromServer=false,storeCities=[],activeStoreCityId='',cityInventoryMap=new Map();
 function authHeaders(){return {'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+(authSession?.access_token||SUPABASE_ANON_KEY),'Content-Type':'application/json','Prefer':'return=representation'}}
 async function api(path,options={}){const r=await fetch(SUPABASE_URL+path,{...options,headers:{...authHeaders(),...(options.headers||{})}});const raw=await r.text();let data;try{data=raw?JSON.parse(raw):null}catch{data=raw}if(!r.ok)throw new Error(data?.message||data?.msg||data?.details||raw||('HTTP '+r.status));return data}
@@ -129,6 +134,66 @@ function renderCart(){const el=document.getElementById('cartItems');let total=0;
 function qtyChange(id,d){const i=cart.find(x=>x.id===id),p=products.find(x=>x.id===id);if(!i||!p)return;if(d>0&&i.qty>=Number(p.city_stock_quantity)){toast('لا توجد كمية إضافية في مخزون المدينة');return;}i.qty+=d;if(i.qty<=0)cart=cart.filter(x=>x.id!==id);save();updateCart();renderCart()}
 function openCheckout(){if(!cart.length){toast('أضف منتجاً إلى السلة أولاً');return}if(!activeStoreCityId){toast('اختر مدينة التوصيل أولاً');return;}const city=storeCities.find(c=>String(c.id)===String(activeStoreCityId));document.getElementById('checkoutCityInfo').textContent='مدينة التوصيل المختارة: '+(city?.name||'');closeModal('cartModal');showModal('checkoutModal')}
 document.getElementById('checkoutForm').addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));if(!catalogFromServer){alert('لا يمكن إرسال طلب حقيقي قبل تحميل المنتجات من قاعدة البيانات.');return;}if(!activeStoreCityId){alert('اختر مدينة التوصيل أولاً.');return;}const payload={city_id:activeStoreCityId,customer_name:data.name,phone:data.phone,governorate:data.governorate,district:data.district,address:data.address,payment_method:data.payment==='الدفع عند الاستلام'?'cod':'online',items:cart.map(i=>({product_id:i.id,quantity:i.qty}))};try{const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/mixone_create_order',{method:'POST',headers:authHeaders(),body:JSON.stringify({payload})});const result=await r.json();if(!r.ok)throw new Error(result.message||result.details||JSON.stringify(result));cart=[];save();updateCart();closeModal('checkoutModal');e.target.reset();alert('تم إرسال طلبك إلى MIX ONE بنجاح. رقم الطلب: '+result.order_number);}catch(err){console.error(err);alert('تعذر إرسال الطلب: '+err.message);}});
+function showCustomerAuth(mode){
+ document.getElementById('customerAuthView').classList.remove('hidden');
+ document.getElementById('customerProfileView').classList.add('hidden');
+ document.getElementById('customerLoginForm').classList.toggle('hidden',mode!=='login');
+ document.getElementById('customerRegisterForm').classList.toggle('hidden',mode!=='register');
+}
+async function customerRequest(path,options={}){
+ const token=customerSession?.access_token;
+ if(!token)throw new Error('سجّل الدخول أولاً.');
+ const response=await fetch(SUPABASE_URL+path,{...options,headers:{'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+token,'Content-Type':'application/json','Prefer':'return=representation',...(options.headers||{})}});
+ const raw=await response.text();let data;try{data=raw?JSON.parse(raw):null}catch{data=raw}
+ if(!response.ok)throw new Error(data?.message||data?.msg||data?.details||raw||('HTTP '+response.status));
+ return data;
+}
+function openCustomerAccount(){
+ showModal('customerModal');
+ if(customerSession&&customerProfile)renderCustomerProfile();
+ else showCustomerAuth('login');
+}
+function renderCustomerProfile(){
+ document.getElementById('customerAuthView').classList.add('hidden');
+ document.getElementById('customerProfileView').classList.remove('hidden');
+ document.getElementById('customerWelcome').textContent='مرحباً '+(customerProfile.display_name||'');
+ const form=document.getElementById('customerProfileForm');
+ ['display_name','phone','governorate','district','address','avatar_url'].forEach(k=>form.elements.namedItem(k).value=customerProfile[k]||'');
+}
+async function loadCustomerProfile(){
+ const rows=await customerRequest('/rest/v1/profiles?select=id,display_name,role,phone,governorate,district,address,avatar_url,is_blocked,block_reason&id=eq.'+encodeURIComponent(customerSession.user.id));
+ if(!rows?.length)throw new Error('لم يتم العثور على الملف الشخصي. حاول لاحقاً.');
+ const p=rows[0];
+ if(p.role!=='customer')throw new Error('هذا الحساب ليس حساب عميل.');
+ if(p.is_blocked)throw new Error('هذا الحساب موقوف عن الاستخدام. السبب: '+(p.block_reason||'يرجى التواصل مع الإدارة.'));
+ customerProfile=p;renderCustomerProfile();
+}
+document.getElementById('customerLoginForm').addEventListener('submit',async e=>{
+ e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+ try{
+  const response=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:d.email,password:d.password})});
+  const data=await response.json();if(!response.ok)throw new Error(data.msg||data.message||'تعذر تسجيل الدخول');
+  customerSession=data;await loadCustomerProfile();e.target.reset();
+ }catch(err){customerSession=null;customerProfile=null;alert(err.message)}
+});
+document.getElementById('customerRegisterForm').addEventListener('submit',async e=>{
+ e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+ try{
+  const response=await fetch(SUPABASE_URL+'/auth/v1/signup',{method:'POST',headers:{'apikey':SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:d.email,password:d.password,data:{display_name:d.display_name}})});
+  const data=await response.json();if(!response.ok)throw new Error(data.msg||data.message||'تعذر إنشاء الحساب');
+  e.target.reset();
+  if(data.access_token){customerSession=data;await loadCustomerProfile();}
+  else{showCustomerAuth('login');alert('تم إنشاء الحساب. تحقق من بريدك الإلكتروني إذا طُلب منك ذلك، ثم سجّل الدخول.');}
+ }catch(err){alert(err.message)}
+});
+document.getElementById('customerProfileForm').addEventListener('submit',async e=>{
+ e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+ try{
+  await customerRequest('/rest/v1/rpc/mixone_update_my_profile',{method:'POST',body:JSON.stringify({p_display_name:d.display_name,p_phone:d.phone,p_governorate:d.governorate,p_district:d.district,p_address:d.address,p_avatar_url:d.avatar_url})});
+  await loadCustomerProfile();alert('تم حفظ بيانات ملفك الشخصي بنجاح.');
+ }catch(err){alert('تعذر حفظ البيانات: '+err.message)}
+});
+function logoutCustomer(){customerSession=null;customerProfile=null;showCustomerAuth('login');document.getElementById('customerLoginForm').reset();toast('تم تسجيل الخروج');}
 function openAdmin(){showModal('adminModal');if(authSession){document.getElementById('adminLogin').classList.add('hidden');document.getElementById('adminPanel').classList.remove('hidden');}}
 async function loginAdmin(){const email=document.getElementById('adminEmail').value.trim(),password=document.getElementById('adminPass').value;if(!email||!password){alert('أدخل البريد الإلكتروني وكلمة المرور.');return}try{const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});const session=await r.json();if(!r.ok)throw new Error(session.msg||session.message||'تعذر تسجيل الدخول');authSession=session;const profile=await api('/rest/v1/profiles?select=role&id=eq.'+encodeURIComponent(session.user.id));if(!profile?.length||profile[0].role!=='admin'){authSession=null;throw new Error('هذا الحساب ليس مديراً. اطلب تفعيل role=admin في جدول profiles.')}document.getElementById('adminLogin').classList.add('hidden');document.getElementById('adminPanel').classList.remove('hidden');}catch(err){alert(err.message)}}
 function logoutAdmin(){authSession=null;document.getElementById('adminPanel').classList.add('hidden');document.getElementById('adminLogin').classList.remove('hidden');document.getElementById('adminPass').value=''}
