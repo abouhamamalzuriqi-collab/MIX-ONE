@@ -33,24 +33,38 @@ async function api(path,options={}){const r=await fetch(SUPABASE_URL+path,{...op
 async function supabaseGet(path){return api('/rest/v1/'+path)}
 async function loadServerCatalog(){
  try{
-  const [serverCats,serverProducts,cities]=await Promise.all([
+  const [serverCats,serverProducts]=await Promise.all([
    supabaseGet('categories?select=id,name,icon,sort_order,parent_id&is_active=eq.true&order=sort_order.asc'),
-   supabaseGet('products?select=id,name,description,price_yer,category_id,image_url,sku,stock_quantity,is_active,categories(name)&is_active=eq.true&order=created_at.desc'),
-   supabaseGet('cities?select=id,name,governorate,sort_order,is_active&is_active=eq.true&order=sort_order.asc,name.asc')
+   supabaseGet('products?select=id,name,description,price_yer,category_id,image_url,sku,stock_quantity,is_active,categories(name)&is_active=eq.true&order=created_at.desc')
   ]);
-  serverCategories=serverCats;categories=serverCats.map(c=>c.name);storeCities=cities||[];
-  products=serverProducts.map(p=>({id:p.id,name:p.name,description:p.description,category:categoryPath(p.category_id)||p.categories?.name||'عام',category_id:p.category_id,price:Number(p.price_yer),icon:'🛍️',image_url:p.image_url,sku:p.sku,stock_quantity:p.stock_quantity,is_active:p.is_active,city_stock_quantity:0}));
-  const selector=document.getElementById('storeCitySelect'),saved=localStorage.getItem('mixone_selected_city')||'';
-  selector.innerHTML='<option value="">اختر مدينة التوصيل أولاً</option>'+storeCities.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
-  activeStoreCityId=storeCities.some(c=>String(c.id)===saved)?saved:'';
-  selector.value=activeStoreCityId;
+  serverCategories=serverCats||[];
+  categories=serverCategories.map(c=>c.name);
+  products=(serverProducts||[]).map(p=>({id:p.id,name:p.name,description:p.description,category:categoryPath(p.category_id)||p.categories?.name||'عام',category_id:p.category_id,price:Number(p.price_yer),icon:'🛍️',image_url:p.image_url,sku:p.sku,stock_quantity:p.stock_quantity,is_active:p.is_active,city_stock_quantity:0}));
+  catalogFromServer=true;
+  renderCategories();
+  renderProducts();
+  const selector=document.getElementById('storeCitySelect');
+  try{
+   storeCities=await supabaseGet('cities?select=id,name,governorate,sort_order,is_active&is_active=eq.true&order=sort_order.asc,name.asc')||[];
+   const saved=localStorage.getItem('mixone_selected_city')||'';
+   selector.innerHTML='<option value="">اختر مدينة التوصيل أولاً</option>'+storeCities.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
+   activeStoreCityId=storeCities.some(c=>String(c.id)===saved)?saved:'';
+   selector.value=activeStoreCityId;
+   if(activeStoreCityId)await loadStoreCityInventory(activeStoreCityId);
+   else{cityInventoryMap=new Map();products.forEach(p=>p.city_stock_quantity=0);renderProducts();}
+  }catch(cityErr){
+   storeCities=[];activeStoreCityId='';selector.innerHTML='<option value="">تعذر تحميل المدن</option>';
+   products.forEach(p=>p.city_stock_quantity=0);
+   renderProducts();
+   alert('تم تحميل الأقسام والمنتجات، لكن تعذر تحميل المدن: '+(cityErr?.message||String(cityErr)));
+  }
   const validProductIds=new Set(products.map(p=>String(p.id)));
   cart=cart.filter(i=>validProductIds.has(String(i.id)));save();updateCart();
-  catalogFromServer=true;
-  if(activeStoreCityId)await loadStoreCityInventory(activeStoreCityId);
-  else{cityInventoryMap=new Map();products.forEach(p=>p.city_stock_quantity=0);}
-  renderCategories();renderProducts();
- }catch(err){console.error('Supabase catalogue connection:',err);catalogFromServer=false;alert('تعذر تحميل بيانات المتجر من قاعدة البيانات:\n\n'+(err?.message||String(err))+'\n\nأرسل لي نص هذه الرسالة كما يظهر لك.');}
+ }catch(err){
+  console.error('Supabase catalogue connection:',err);
+  catalogFromServer=false;
+  alert('تعذر تحميل الأقسام والمنتجات من قاعدة البيانات:\n\n'+(err?.message||String(err))+'\n\nأرسل لي نص هذه الرسالة كما يظهر لك.');
+ }
 }
 async function loadStoreCityInventory(cityId){
  cityInventoryMap=new Map();
