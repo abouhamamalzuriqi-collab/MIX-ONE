@@ -77,3 +77,4 @@ create policy "customers read own order items"
   );
 
 revoke all on function public.mixone_set_order_customer() from public;
+grant execute on function public.mixone_set_order_customer() to authenticated;
