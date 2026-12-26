@@ -164,3 +164,47 @@ $$;
 
 revoke all on function public.mixone_create_order(jsonb) from public;
 grant execute on function public.mixone_create_order(jsonb) to anon, authenticated;
+
+
+-- Admin cancellation releases the order's reserved quantity because cancelled
+-- orders are excluded from the reservation calculation above.
+create or replace function public.mixone_cancel_order(p_order_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_order public.orders%rowtype;
+begin
+  if not public.is_admin() then
+    raise exception 'غير مصرح: إلغاء الطلبات متاح للمدير فقط';
+  end if;
+
+  select * into v_order
+  from public.orders
+  where id = p_order_id
+  for update;
+
+  if not found then
+    raise exception 'الطلب غير موجود';
+  end if;
+
+  if v_order.stock_deducted_at is not null then
+    raise exception 'لا يمكن إلغاء طلب تم تأكيد بيعه وخصم مخزونه';
+  end if;
+
+  if v_order.order_status = 'cancelled' then
+    return jsonb_build_object('success', true, 'already_cancelled', true);
+  end if;
+
+  update public.orders
+  set order_status = 'cancelled'
+  where id = p_order_id;
+
+  return jsonb_build_object('success', true, 'already_cancelled', false);
+end;
+$$;
+
+revoke all on function public.mixone_cancel_order(uuid) from public;
+grant execute on function public.mixone_cancel_order(uuid) to authenticated;
