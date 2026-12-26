@@ -197,6 +197,57 @@ $;
 revoke all on function public.mixone_update_my_profile(text, text, text, text, text, text) from public;
 grant execute on function public.mixone_update_my_profile(text, text, text, text, text, text) to authenticated;
 
+
+-- Admin-only customer moderation. The target must be a customer; admins cannot
+-- change another administrator's status through this function.
+create or replace function public.mixone_set_customer_block(
+  p_customer_id uuid,
+  p_blocked boolean,
+  p_reason text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $
+declare
+  v_role text;
+begin
+  if auth.uid() is null or not public.is_admin() then
+    raise exception 'هذه العملية متاحة للمدير فقط';
+  end if;
+
+  if p_customer_id is null or p_blocked is null then
+    raise exception 'بيانات الإجراء غير مكتملة';
+  end if;
+
+  select role into v_role
+  from public.profiles
+  where id = p_customer_id
+  for update;
+
+  if not found or v_role <> 'customer' then
+    raise exception 'الحساب المحدد ليس حساب عميل صالحاً';
+  end if;
+
+  if p_blocked and nullif(trim(p_reason), '') is null then
+    raise exception 'يجب كتابة سبب إيقاف العميل';
+  end if;
+
+  if length(coalesce(p_reason, '')) > 500 then
+    raise exception 'سبب الإيقاف طويل جداً';
+  end if;
+
+  update public.profiles
+  set is_blocked = p_blocked,
+      block_reason = case when p_blocked then trim(p_reason) else null end
+  where id = p_customer_id;
+end;
+$;
+
+revoke all on function public.mixone_set_customer_block(uuid, boolean, text) from public;
+grant execute on function public.mixone_set_customer_block(uuid, boolean, text) to authenticated;
+
 -- The admin dashboard reads orders and their lines directly through PostgREST.
 -- The baseline schema intentionally has no order-table policies, so explicitly
 -- grant read access to admins while keeping customer reads owner-scoped.
