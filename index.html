@@ -307,8 +307,8 @@ async function loadCityInventory(){
 async function saveCityStock(productId,button){
  const citySelect=document.getElementById('cityInventorySelect');
  const cityId=citySelect?.value;
- const input=document.getElementById('cityqty-'+CSS.escape(String(productId)));
- const status=document.getElementById('citysave-status-'+CSS.escape(String(productId)));
+ const input=document.getElementById('cityqty-'+String(productId));
+ const status=document.getElementById('citysave-status-'+String(productId));
  const showStatus=(message,color)=>{if(status){status.textContent=message;status.style.color=color||'#aaa';}};
  if(!cityId){showStatus('اختر المدينة أولاً','#ffb347');return;}
  if(!input){showStatus('تعذر العثور على حقل الكمية','#ff7777');return;}
