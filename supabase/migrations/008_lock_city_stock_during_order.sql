@@ -138,7 +138,8 @@ begin
       and o.city_id = v_city_id
       and o.id <> v_order_id
       and o.stock_deducted_at is null
-      and coalesce(o.order_status, '') <> 'cancelled';
+      and coalesce(o.order_status, '') <> 'cancelled'
+      and coalesce(o.payment_status, '') not in ('failed', 'refunded');
 
     if v_city_stock < v_reserved_quantity + v_already_in_order + v_quantity then
       raise exception 'الكمية المطلوبة من المنتج % تتجاوز المخزون المتاح بعد احتساب الطلبات المعلقة', v_product.name;
@@ -373,4 +374,5 @@ create index if not exists order_items_product_order_reservation_idx
 create index if not exists orders_city_active_reservation_idx
   on public.orders(city_id, id)
   where stock_deducted_at is null
-    and coalesce(order_status, '') <> 'cancelled';
+    and coalesce(order_status, '') <> 'cancelled'
+    and coalesce(payment_status, '') not in ('failed', 'refunded');
