@@ -9,6 +9,15 @@ alter table public.orders
 alter table public.profiles
   add column if not exists is_blocked boolean not null default false;
 
+-- Customer profile fields consumed by the storefront account screen.
+alter table public.profiles
+  add column if not exists phone text,
+  add column if not exists governorate text,
+  add column if not exists district text,
+  add column if not exists address text,
+  add column if not exists avatar_url text,
+  add column if not exists block_reason text;
+
 -- If customer_id existed before this migration, ensure its profile relationship
 -- is still enforced without creating a duplicate foreign key.
 do $$
@@ -117,6 +126,76 @@ create policy "customers read own order items"
         and o.customer_id = (select auth.uid())
     )
   );
+
+
+-- Customers may update only their own contact/profile fields. Role, moderation
+-- flags, and moderation reasons are deliberately not accepted as parameters.
+create or replace function public.mixone_update_my_profile(
+  p_display_name text,
+  p_phone text,
+  p_governorate text,
+  p_district text,
+  p_address text,
+  p_avatar_url text
+)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $
+declare
+  v_user_id uuid := auth.uid();
+  v_role text;
+  v_is_blocked boolean;
+  v_avatar_url text := nullif(trim(p_avatar_url), '');
+begin
+  if v_user_id is null then
+    raise exception 'يجب تسجيل الدخول لتحديث الملف الشخصي';
+  end if;
+
+  select role, is_blocked
+    into v_role, v_is_blocked
+  from public.profiles
+  where id = v_user_id
+  for update;
+
+  if not found or v_role <> 'customer' then
+    raise exception 'الحساب غير مصرح له بتحديث ملف العميل';
+  end if;
+
+  if coalesce(v_is_blocked, false) then
+    raise exception 'هذا الحساب موقوف عن تعديل بياناته';
+  end if;
+
+  if nullif(trim(p_display_name), '') is null then
+    raise exception 'اسم العميل مطلوب';
+  end if;
+
+  if length(trim(p_display_name)) > 100
+     or length(coalesce(p_phone, '')) > 30
+     or length(coalesce(p_governorate, '')) > 100
+     or length(coalesce(p_district, '')) > 100
+     or length(coalesce(p_address, '')) > 500 then
+    raise exception 'تجاوز أحد حقول الملف الشخصي الحد المسموح';
+  end if;
+
+  if v_avatar_url is not null and v_avatar_url !~* '^https?://' then
+    raise exception 'رابط الصورة يجب أن يبدأ بـ http:// أو https://';
+  end if;
+
+  update public.profiles
+  set display_name = trim(p_display_name),
+      phone = nullif(trim(p_phone), ''),
+      governorate = nullif(trim(p_governorate), ''),
+      district = nullif(trim(p_district), ''),
+      address = nullif(trim(p_address), ''),
+      avatar_url = v_avatar_url
+  where id = v_user_id;
+end;
+$;
+
+revoke all on function public.mixone_update_my_profile(text, text, text, text, text, text) from public;
+grant execute on function public.mixone_update_my_profile(text, text, text, text, text, text) to authenticated;
 
 -- The admin dashboard reads orders and their lines directly through PostgREST.
 -- The baseline schema intentionally has no order-table policies, so explicitly
