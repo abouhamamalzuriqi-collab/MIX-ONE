@@ -1,0 +1,36 @@
+name: Deploy MIX ONE to Firebase Hosting
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get source
+        uses: actions/checkout@v4
+
+      - name: Prepare static hosting folder
+        run: |
+          mkdir -p public
+          cp index.html public/index.html
+          cat > firebase.json <<'EOF'
+          {
+            "hosting": {
+              "public": "public",
+              "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+              "cleanUrls": true
+            }
+          }
+          EOF
+
+      - name: Deploy to Firebase Hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MIX_ONE_YEMEN }}
+          projectId: mix-one-yemen
+          channelId: live
