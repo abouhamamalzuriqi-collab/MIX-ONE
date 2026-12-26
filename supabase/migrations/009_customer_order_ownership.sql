@@ -11,6 +11,32 @@ alter table public.orders
 alter table public.profiles
   add column if not exists is_blocked boolean not null default false;
 
+-- If customer_id existed before this migration, ensure its profile relationship
+-- is still enforced without creating a duplicate foreign key.
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint c
+    where c.conrelid = 'public.orders'::regclass
+      and c.confrelid = 'public.profiles'::regclass
+      and c.contype = 'f'
+      and c.conkey = array[
+        (select a.attnum
+         from pg_attribute a
+         where a.attrelid = 'public.orders'::regclass
+           and a.attname = 'customer_id'
+           and not a.attisdropped)
+      ]::smallint[]
+  ) then
+    alter table public.orders
+      add constraint orders_customer_id_profiles_fkey
+      foreign key (customer_id) references public.profiles(id)
+      on delete set null;
+  end if;
+end;
+$$;
+
 create index if not exists orders_customer_created_idx
   on public.orders(customer_id, created_at desc)
   where customer_id is not null;
