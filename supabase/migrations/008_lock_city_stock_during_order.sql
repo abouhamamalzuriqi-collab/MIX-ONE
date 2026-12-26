@@ -169,8 +169,8 @@ begin
 end;
 $$;
 
-revoke all on function public.mixone_create_order(jsonb) from public;
-grant execute on function public.mixone_create_order(jsonb) to anon, authenticated;
+revoke all on function public.mixone_create_order(jsonb) from public, anon;
+grant execute on function public.mixone_create_order(jsonb) to authenticated;
 
 
 -- Do not allow a pending/failed/refunded online payment to consume inventory.
