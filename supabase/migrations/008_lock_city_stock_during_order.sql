@@ -179,7 +179,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $$
 declare
   v_order public.orders%rowtype;
   v_item record;
@@ -250,7 +250,7 @@ begin
 
   return jsonb_build_object('success', true, 'already_deducted', false);
 end;
-$;
+$$;
 
 revoke all on function public.mixone_confirm_order_sale(uuid) from public;
 grant execute on function public.mixone_confirm_order_sale(uuid) to authenticated;
