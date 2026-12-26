@@ -437,7 +437,7 @@ async function confirmOrderSale(orderId){
  if(!confirm('تأكيد بيع الطلب رقم '+o.order_number+'؟ سيتم خصم الكميات من المخزون مرة واحدة.'))return;
  try{
   const result=await api('/rest/v1/rpc/mixone_confirm_order_sale',{method:'POST',body:JSON.stringify({p_order_id:orderId})});
-  if(result&&result.success!==true)throw new Error('لم تؤكد قاعدة البيانات عملية الخصم.');
+  if(result?.success!==true)throw new Error('لم تؤكد قاعدة البيانات عملية الخصم.');
   toast('تم تأكيد البيع وخصم المخزون');
   await refreshAdminOrders();
   await refreshAdminProducts();
