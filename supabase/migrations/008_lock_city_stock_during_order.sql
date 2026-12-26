@@ -60,8 +60,8 @@ begin
     raise exception 'المدينة المختارة غير متاحة حالياً';
   end if;
 
-  if v_payment_method not in ('cod', 'online') then
-    raise exception 'طريقة الدفع غير صحيحة';
+  if v_payment_method <> 'cod' then
+    raise exception 'الدفع الإلكتروني غير متاح حالياً';
   end if;
 
   if coalesce(jsonb_typeof(payload->'items'), '') <> 'array' then
