@@ -78,14 +78,24 @@ begin
 end;
 $$;
 
--- Keep ownership attachment and authorization validation separate.
--- When the existing attachment trigger is present, this validation trigger
--- runs after it alphabetically; on clean installations this trigger enforces
--- the same authenticated-customer requirement and assigns the owner itself.
-drop trigger if exists mixone_validate_order_customer_trigger on public.orders;
-create trigger mixone_validate_order_customer_trigger
-before insert on public.orders
-for each row execute function public.mixone_set_order_customer();
+-- Reuse the verified live ownership trigger when it exists. On a clean
+-- installation, create the equivalent trigger defined in this migration.
+do $
+begin
+  if not exists (
+    select 1
+    from pg_trigger
+    where tgrelid = 'public.orders'::regclass
+      and tgname = 'mixone_attach_order_customer_trigger'
+      and not tgisinternal
+  ) then
+    drop trigger if exists mixone_validate_order_customer_trigger on public.orders;
+    create trigger mixone_validate_order_customer_trigger
+    before insert on public.orders
+    for each row execute function public.mixone_set_order_customer();
+  end if;
+end;
+$;
 
 drop policy if exists "customers read own orders" on public.orders;
 create policy "customers read own orders"
