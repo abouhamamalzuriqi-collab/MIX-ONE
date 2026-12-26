@@ -19,7 +19,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $$
 declare
   v_role text;
   v_is_blocked boolean;
@@ -48,7 +48,7 @@ begin
   new.customer_id := v_user_id;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists mixone_set_order_customer_trigger on public.orders;
 create trigger mixone_set_order_customer_trigger
