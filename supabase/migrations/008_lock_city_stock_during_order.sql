@@ -172,6 +172,91 @@ revoke all on function public.mixone_create_order(jsonb) from public;
 grant execute on function public.mixone_create_order(jsonb) to anon, authenticated;
 
 
+-- Do not allow a pending/failed/refunded online payment to consume inventory.
+-- Keep sale deduction idempotent and ordered by product ID.
+create or replace function public.mixone_confirm_order_sale(p_order_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $
+declare
+  v_order public.orders%rowtype;
+  v_item record;
+  v_rows integer;
+begin
+  if not public.is_admin() then
+    raise exception 'غير مصرح: هذه العملية للمدير فقط';
+  end if;
+
+  select * into v_order
+  from public.orders
+  where id = p_order_id
+  for update;
+
+  if not found then
+    raise exception 'الطلب غير موجود';
+  end if;
+
+  if v_order.stock_deducted_at is not null then
+    return jsonb_build_object('success', true, 'already_deducted', true);
+  end if;
+
+  if v_order.order_status = 'cancelled' then
+    raise exception 'لا يمكن تأكيد بيع طلب ملغي';
+  end if;
+
+  if v_order.payment_status in ('failed', 'refunded') then
+    raise exception 'لا يمكن تأكيد بيع طلب فشل دفعه أو تم استرداده';
+  end if;
+
+  if v_order.payment_method = 'online' and v_order.payment_status <> 'paid' then
+    raise exception 'لا يمكن تأكيد بيع طلب الدفع الإلكتروني قبل تأكيد السداد';
+  end if;
+
+  for v_item in
+    select product_id, product_name, quantity
+    from public.order_items
+    where order_id = p_order_id
+    order by product_id
+  loop
+    if v_item.product_id is null then
+      raise exception 'المنتج % لم يعد موجوداً في سجل المنتجات', v_item.product_name;
+    end if;
+
+    if v_order.city_id is null then
+      update public.products
+      set stock_quantity = stock_quantity - v_item.quantity
+      where id = v_item.product_id
+        and stock_quantity >= v_item.quantity;
+    else
+      update public.product_city_inventory
+      set quantity = quantity - v_item.quantity
+      where product_id = v_item.product_id
+        and city_id = v_order.city_id
+        and quantity >= v_item.quantity;
+    end if;
+
+    get diagnostics v_rows = row_count;
+    if v_rows <> 1 then
+      raise exception 'المخزون غير كافٍ للمنتج % في مدينة الطلب', v_item.product_name;
+    end if;
+  end loop;
+
+  update public.orders
+  set stock_deducted_at = now(),
+      order_status = case when order_status = 'new' then 'confirmed' else order_status end
+  where id = p_order_id;
+
+  return jsonb_build_object('success', true, 'already_deducted', false);
+end;
+$;
+
+revoke all on function public.mixone_confirm_order_sale(uuid) from public;
+grant execute on function public.mixone_confirm_order_sale(uuid) to authenticated;
+
+
+
 -- Admin cancellation releases the order's reserved quantity because cancelled
 -- orders are excluded from the reservation calculation above.
 create or replace function public.mixone_cancel_order(p_order_id uuid)
