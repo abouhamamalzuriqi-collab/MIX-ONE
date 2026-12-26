@@ -80,10 +80,24 @@ begin
 end;
 $$;
 
-drop trigger if exists mixone_set_order_customer_trigger on public.orders;
-create trigger mixone_set_order_customer_trigger
-before insert on public.orders
-for each row execute function public.mixone_set_order_customer();
+-- The live project already has an equivalent trigger that validates the
+-- customer role/block state and assigns auth.uid(). Reuse it when present;
+-- create this trigger only for clean installations without that trigger.
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_trigger
+    where tgrelid = 'public.orders'::regclass
+      and tgname = 'mixone_attach_order_customer_trigger'
+      and not tgisinternal
+  ) then
+    create trigger mixone_set_order_customer_trigger
+    before insert on public.orders
+    for each row execute function public.mixone_set_order_customer();
+  end if;
+end;
+$$;
 
 drop policy if exists "customers read own orders" on public.orders;
 create policy "customers read own orders"
