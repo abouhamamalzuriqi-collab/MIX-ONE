@@ -138,7 +138,7 @@ begin
       and o.city_id = v_city_id
       and o.id <> v_order_id
       and o.stock_deducted_at is null
-      and o.order_status <> 'cancelled';
+      and coalesce(o.order_status, '') <> 'cancelled';
 
     if v_city_stock < v_reserved_quantity + v_already_in_order + v_quantity then
       raise exception 'الكمية المطلوبة من المنتج % تتجاوز المخزون المتاح بعد احتساب الطلبات المعلقة', v_product.name;
