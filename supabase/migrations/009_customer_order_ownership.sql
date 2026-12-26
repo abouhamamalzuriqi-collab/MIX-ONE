@@ -1,5 +1,7 @@
 -- MIX ONE: bind orders to the authenticated customer and allow customers
 -- to read only their own order history and order lines.
+-- Legacy orders are intentionally not linked by phone number: without a
+-- verified identity match, automatic backfill could expose another customer's data.
 
 alter table public.orders
   add column if not exists customer_id uuid
