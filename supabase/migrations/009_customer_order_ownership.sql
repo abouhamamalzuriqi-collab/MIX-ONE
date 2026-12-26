@@ -17,15 +17,38 @@ create index if not exists order_items_order_product_idx
 create or replace function public.mixone_set_order_customer()
 returns trigger
 language plpgsql
+security definer
 set search_path = public, pg_temp
-as $$
+as $
+declare
+  v_role text;
+  v_is_blocked boolean;
+  v_user_id uuid;
 begin
   -- Never accept a customer identity supplied in the request payload.
   -- The authenticated Supabase JWT is the only source of ownership.
-  new.customer_id := auth.uid();
+  v_user_id := auth.uid();
+  if v_user_id is null then
+    raise exception 'يجب تسجيل الدخول بحساب عميل لإرسال الطلب';
+  end if;
+
+  select p.role, p.is_blocked
+    into v_role, v_is_blocked
+  from public.profiles p
+  where p.id = v_user_id;
+
+  if not found or v_role <> 'customer' then
+    raise exception 'الحساب غير مصرح له بإنشاء طلبات العملاء';
+  end if;
+
+  if coalesce(v_is_blocked, false) then
+    raise exception 'هذا الحساب موقوف عن إرسال الطلبات';
+  end if;
+
+  new.customer_id := v_user_id;
   return new;
 end;
-$$;
+$;
 
 drop trigger if exists mixone_set_order_customer_trigger on public.orders;
 create trigger mixone_set_order_customer_trigger
