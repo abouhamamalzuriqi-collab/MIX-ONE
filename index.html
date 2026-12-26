@@ -401,6 +401,7 @@ async function deleteSelectedOrders(){const ids=[...selectedOrderIds];if(!ids.le
 async function cancelOrder(orderId){
  const o=adminOrdersData.find(x=>String(x.id)===String(orderId));if(!o)return;
  if(o.stock_deducted_at){alert('لا يمكن إلغاء طلب تم تأكيد بيعه.');return;}
+ if(o.payment_status==='paid'){alert('لا يمكن إلغاء طلب مدفوع قبل معالجة الاسترداد.');return;}
  if(!confirm('إلغاء الطلب رقم '+o.order_number+'؟ سيتم تحرير الكمية المحجوزة منه.'))return;
  try{
   const result=await api('/rest/v1/rpc/mixone_cancel_order',{method:'POST',body:JSON.stringify({p_order_id:orderId})});
