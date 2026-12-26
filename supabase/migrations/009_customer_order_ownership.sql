@@ -1,7 +1,5 @@
 -- MIX ONE: bind orders to the authenticated customer and allow customers
 -- to read only their own order history and order lines.
--- Guest orders remain possible through the public RPC, but are not visible
--- through customer account history because they have no authenticated owner.
 
 alter table public.orders
   add column if not exists customer_id uuid
@@ -58,11 +56,8 @@ begin
   -- Never accept a customer identity supplied in the request payload.
   -- The authenticated Supabase JWT is the only source of ownership.
   v_user_id := auth.uid();
-  -- Preserve guest checkout through the public order RPC. Guest orders have
-  -- no account owner and therefore never appear in customer account history.
   if v_user_id is null then
-    new.customer_id := null;
-    return new;
+    raise exception 'يجب تسجيل الدخول بحساب عميل لإرسال الطلب';
   end if;
 
   select p.role, p.is_blocked
@@ -84,9 +79,9 @@ end;
 $$;
 
 -- Keep ownership attachment and authorization validation separate.
--- This trigger runs after the existing mixone_attach_order_customer trigger
--- alphabetically, so it validates and finalizes the owner on both old and
--- clean installations without disabling guest checkout.
+-- When the existing attachment trigger is present, this validation trigger
+-- runs after it alphabetically; on clean installations this trigger enforces
+-- the same authenticated-customer requirement and assigns the owner itself.
 drop trigger if exists mixone_validate_order_customer_trigger on public.orders;
 create trigger mixone_validate_order_customer_trigger
 before insert on public.orders
