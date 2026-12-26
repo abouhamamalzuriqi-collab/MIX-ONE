@@ -361,3 +361,16 @@ $$;
 
 revoke all on function public.mixone_delete_orders(uuid[]) from public;
 grant execute on function public.mixone_delete_orders(uuid[]) to authenticated;
+
+
+-- Support the reservation aggregate efficiently as the order history grows.
+-- The first index finds matching product lines and covers the summed quantity.
+create index if not exists order_items_product_order_reservation_idx
+  on public.order_items(product_id, order_id) include (quantity)
+  where product_id is not null;
+
+-- Restrict reservation scans to orders that can still hold stock in a city.
+create index if not exists orders_city_active_reservation_idx
+  on public.orders(city_id, id)
+  where stock_deducted_at is null
+    and coalesce(order_status, '') <> 'cancelled';
