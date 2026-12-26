@@ -89,7 +89,7 @@ $$;
 
 -- Reuse the verified live ownership trigger when it exists. On a clean
 -- installation, create the equivalent trigger defined in this migration.
-do $
+do $$
 begin
   if not exists (
     select 1
@@ -104,7 +104,7 @@ begin
     for each row execute function public.mixone_set_order_customer();
   end if;
 end;
-$;
+$$;
 
 drop policy if exists "customers read own orders" on public.orders;
 create policy "customers read own orders"
@@ -142,7 +142,7 @@ returns void
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $$
 declare
   v_user_id uuid := auth.uid();
   v_role text;
@@ -192,7 +192,7 @@ begin
       avatar_url = v_avatar_url
   where id = v_user_id;
 end;
-$;
+$$;
 
 revoke all on function public.mixone_update_my_profile(text, text, text, text, text, text) from public;
 grant execute on function public.mixone_update_my_profile(text, text, text, text, text, text) to authenticated;
@@ -209,7 +209,7 @@ returns void
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $$
 declare
   v_role text;
 begin
@@ -243,7 +243,7 @@ begin
       block_reason = case when p_blocked then trim(p_reason) else null end
   where id = p_customer_id;
 end;
-$;
+$$;
 
 revoke all on function public.mixone_set_customer_block(uuid, boolean, text) from public;
 grant execute on function public.mixone_set_customer_block(uuid, boolean, text) to authenticated;
