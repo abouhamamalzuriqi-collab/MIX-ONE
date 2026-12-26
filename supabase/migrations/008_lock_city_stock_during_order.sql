@@ -340,7 +340,7 @@ begin
     where id = any(p_order_ids)
       and (
         stock_deducted_at is not null
-        or payment_status = 'paid'
+        or payment_status in ('paid', 'refunded')
         or order_status in ('shipped', 'delivered')
       )
   ) then
@@ -350,7 +350,7 @@ begin
   delete from public.orders
   where id = any(p_order_ids)
     and stock_deducted_at is null
-    and coalesce(payment_status, '') <> 'paid'
+    and coalesce(payment_status, '') not in ('paid', 'refunded')
     and coalesce(order_status, '') not in ('shipped', 'delivered');
 
   get diagnostics v_deleted = row_count;
