@@ -262,8 +262,8 @@ begin
   delete from public.orders
   where id = any(p_order_ids)
     and stock_deducted_at is null
-    and payment_status <> 'paid'
-    and order_status not in ('shipped', 'delivered');
+    and coalesce(payment_status, '') <> 'paid'
+    and coalesce(order_status, '') not in ('shipped', 'delivered');
 
   get diagnostics v_deleted = row_count;
 
