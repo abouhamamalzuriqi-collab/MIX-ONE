@@ -1,5 +1,6 @@
 -- MIX ONE migration 008: serialize stock validation for concurrent checkouts.
--- This migration changes only the order-creation RPC. Existing orders and data are untouched.
+-- Extends order creation, admin cancellation, and admin deletion safeguards.
+-- Existing order records and inventory quantities are not rewritten by this migration.
 -- The inventory row lock is held until the transaction commits or rolls back.
 
 create or replace function public.mixone_create_order(payload jsonb)
