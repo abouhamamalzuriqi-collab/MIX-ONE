@@ -26,9 +26,9 @@ declare
   v_product public.products%rowtype;
   v_quantity integer;
   v_count integer := 0;
-  v_already_in_order integer;
+  v_already_in_order bigint;
   v_city_stock integer;
-  v_reserved_quantity integer := 0;
+  v_reserved_quantity bigint := 0;
 begin
   v_customer_name := nullif(trim(payload->>'customer_name'), '');
   v_phone := nullif(trim(payload->>'phone'), '');
@@ -112,7 +112,7 @@ begin
       raise exception 'أحد المنتجات لم يعد متاحاً';
     end if;
 
-    select coalesce(sum(oi.quantity), 0)::integer
+    select coalesce(sum(oi.quantity), 0)
       into v_already_in_order
     from public.order_items oi
     where oi.order_id = v_order_id and oi.product_id = v_product.id;
@@ -130,7 +130,7 @@ begin
 
     -- Count quantities held by other active orders that have not yet had
     -- their stock deducted. The row lock above serializes this check.
-    select coalesce(sum(oi.quantity), 0)::integer
+    select coalesce(sum(oi.quantity), 0)
       into v_reserved_quantity
     from public.order_items oi
     join public.orders o on o.id = oi.order_id
