@@ -79,7 +79,9 @@ begin
   )
   returning id, order_number into v_order_id, v_order_number;
 
-  for v_item in select value from jsonb_array_elements(payload->'items')
+  for v_item in
+    select value from jsonb_array_elements(payload->'items')
+    order by value->>'product_id'
   loop
     v_count := v_count + 1;
     begin
