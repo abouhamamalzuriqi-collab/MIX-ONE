@@ -197,6 +197,10 @@ begin
     raise exception 'لا يمكن إلغاء طلب تم تأكيد بيعه وخصم مخزونه';
   end if;
 
+  if v_order.payment_status = 'paid' then
+    raise exception 'لا يمكن إلغاء طلب مدفوع قبل معالجة الاسترداد';
+  end if;
+
   if v_order.order_status = 'cancelled' then
     return jsonb_build_object('success', true, 'already_cancelled', true);
   end if;
