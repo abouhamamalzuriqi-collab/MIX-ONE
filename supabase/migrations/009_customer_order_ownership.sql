@@ -1,0 +1,56 @@
+-- MIX ONE: bind orders to the authenticated customer and allow customers
+-- to read only their own order history and order lines.
+-- Guest orders remain possible through the public RPC, but are not visible
+-- through customer account history because they have no authenticated owner.
+
+alter table public.orders
+  add column if not exists customer_id uuid
+  references public.profiles(id) on delete set null;
+
+create index if not exists orders_customer_created_idx
+  on public.orders(customer_id, created_at desc)
+  where customer_id is not null;
+
+create index if not exists order_items_order_product_idx
+  on public.order_items(order_id, product_id);
+
+create or replace function public.mixone_set_order_customer()
+returns trigger
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  -- Never accept a customer identity supplied in the request payload.
+  -- The authenticated Supabase JWT is the only source of ownership.
+  new.customer_id := auth.uid();
+  return new;
+end;
+$$;
+
+drop trigger if exists mixone_set_order_customer_trigger on public.orders;
+create trigger mixone_set_order_customer_trigger
+before insert on public.orders
+for each row execute function public.mixone_set_order_customer();
+
+drop policy if exists "customers read own orders" on public.orders;
+create policy "customers read own orders"
+  on public.orders
+  for select
+  to authenticated
+  using (customer_id = (select auth.uid()));
+
+drop policy if exists "customers read own order items" on public.order_items;
+create policy "customers read own order items"
+  on public.order_items
+  for select
+  to authenticated
+  using (
+    exists (
+      select 1
+      from public.orders o
+      where o.id = order_items.order_id
+        and o.customer_id = (select auth.uid())
+    )
+  );
+
+revoke all on function public.mixone_set_order_customer() from public;
