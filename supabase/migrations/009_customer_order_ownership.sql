@@ -58,8 +58,11 @@ begin
   -- Never accept a customer identity supplied in the request payload.
   -- The authenticated Supabase JWT is the only source of ownership.
   v_user_id := auth.uid();
+  -- Preserve guest checkout through the public order RPC. Guest orders have
+  -- no account owner and therefore never appear in customer account history.
   if v_user_id is null then
-    raise exception 'يجب تسجيل الدخول بحساب عميل لإرسال الطلب';
+    new.customer_id := null;
+    return new;
   end if;
 
   select p.role, p.is_blocked
@@ -80,24 +83,14 @@ begin
 end;
 $$;
 
--- The live project already has an equivalent trigger that validates the
--- customer role/block state and assigns auth.uid(). Reuse it when present;
--- create this trigger only for clean installations without that trigger.
-do $$
-begin
-  if not exists (
-    select 1
-    from pg_trigger
-    where tgrelid = 'public.orders'::regclass
-      and tgname = 'mixone_attach_order_customer_trigger'
-      and not tgisinternal
-  ) then
-    create trigger mixone_set_order_customer_trigger
-    before insert on public.orders
-    for each row execute function public.mixone_set_order_customer();
-  end if;
-end;
-$$;
+-- Keep ownership attachment and authorization validation separate.
+-- This trigger runs after the existing mixone_attach_order_customer trigger
+-- alphabetically, so it validates and finalizes the owner on both old and
+-- clean installations without disabling guest checkout.
+drop trigger if exists mixone_validate_order_customer_trigger on public.orders;
+create trigger mixone_validate_order_customer_trigger
+before insert on public.orders
+for each row execute function public.mixone_set_order_customer();
 
 drop policy if exists "customers read own orders" on public.orders;
 create policy "customers read own orders"
