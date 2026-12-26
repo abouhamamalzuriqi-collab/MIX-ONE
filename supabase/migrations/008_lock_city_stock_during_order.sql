@@ -64,8 +64,11 @@ begin
     raise exception 'طريقة الدفع غير صحيحة';
   end if;
 
-  if jsonb_typeof(payload->'items') <> 'array'
-     or jsonb_array_length(payload->'items') = 0
+  if coalesce(jsonb_typeof(payload->'items'), '') <> 'array' then
+    raise exception 'سلة المشتريات غير صحيحة';
+  end if;
+
+  if jsonb_array_length(payload->'items') = 0
      or jsonb_array_length(payload->'items') > 50 then
     raise exception 'سلة المشتريات غير صحيحة';
   end if;
@@ -91,7 +94,7 @@ begin
       raise exception 'كمية المنتج غير صحيحة';
     end;
 
-    if v_quantity < 1 or v_quantity > 100 then
+    if v_quantity is null or v_quantity < 1 or v_quantity > 100 then
       raise exception 'كمية المنتج غير صحيحة';
     end if;
 
