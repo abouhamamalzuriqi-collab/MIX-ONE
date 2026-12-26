@@ -7,6 +7,10 @@ alter table public.orders
   add column if not exists customer_id uuid
   references public.profiles(id) on delete set null;
 
+-- Keep the customer moderation flag available on clean schema installations.
+alter table public.profiles
+  add column if not exists is_blocked boolean not null default false;
+
 create index if not exists orders_customer_created_idx
   on public.orders(customer_id, created_at desc)
   where customer_id is not null;
