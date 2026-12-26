@@ -201,6 +201,10 @@ begin
     raise exception 'لا يمكن إلغاء طلب مدفوع قبل معالجة الاسترداد';
   end if;
 
+  if v_order.order_status in ('shipped', 'delivered') then
+    raise exception 'لا يمكن إلغاء طلب تم شحنه أو تسليمه';
+  end if;
+
   if v_order.order_status = 'cancelled' then
     return jsonb_build_object('success', true, 'already_cancelled', true);
   end if;
@@ -246,14 +250,20 @@ begin
     select 1
     from public.orders
     where id = any(p_order_ids)
-      and stock_deducted_at is not null
+      and (
+        stock_deducted_at is not null
+        or payment_status = 'paid'
+        or order_status in ('shipped', 'delivered')
+      )
   ) then
-    raise exception 'لا يمكن حذف طلب تم تأكيد بيعه وخصم مخزونه؛ احتفظ بسجل البيع';
+    raise exception 'لا يمكن حذف طلب مدفوع أو تم شحنه أو تسليمه أو خصم مخزونه؛ احتفظ بسجل الطلب';
   end if;
 
   delete from public.orders
   where id = any(p_order_ids)
-    and stock_deducted_at is null;
+    and stock_deducted_at is null
+    and payment_status <> 'paid'
+    and order_status not in ('shipped', 'delivered');
 
   get diagnostics v_deleted = row_count;
 
