@@ -300,21 +300,47 @@ async function loadCityInventory(){
   summary.textContent='المنتجات النشطة: '+activeProducts.length+' · إجمالي الكمية المسجلة في هذه المدينة: '+assigned;
   box.innerHTML=activeProducts.length?activeProducts.map(p=>{
    const row=byProduct.get(String(p.id)),qty=row?Number(row.quantity):0;
-   return '<div class="adminitem"><div style="flex:1;min-width:0"><b>'+esc(p.name)+'</b><div class="notice">السعر: '+money(p.price_yer??p.price)+'</div></div><div style="display:flex;align-items:center;gap:6px"><input class="field" id="cityqty-'+esc(p.id)+'" type="number" min="0" step="1" value="'+qty+'" style="width:85px;padding:9px"><button class="btn small" data-product-id="'+esc(p.id)+'" onclick="saveCityStock(this.dataset.productId)">حفظ</button></div></div>';
+   return '<div class="adminitem"><div style="flex:1;min-width:0"><b>'+esc(p.name)+'</b><div class="notice">السعر: '+money(p.price_yer??p.price)+'</div></div><div style="display:flex;align-items:center;gap:6px"><input class="field" id="cityqty-'+esc(p.id)+'" type="number" min="0" step="1" value="'+qty+'" style="width:85px;padding:9px"><button type="button" class="btn small" data-product-id="'+esc(p.id)+'" onclick="saveCityStock(this.dataset.productId,this)">حفظ</button><span id="citysave-status-'+esc(p.id)+'" class="notice" role="status"></span></div></div>';
   }).join(''):'<div class="empty">لا توجد منتجات نشطة حالياً.</div>';
  }catch(err){box.textContent='تعذر تحميل مخزون المدينة: '+err.message;}
 }
-async function saveCityStock(productId){
- const cityId=document.getElementById('cityInventorySelect').value,input=document.getElementById('cityqty-'+CSS.escape(String(productId)));
- if(!cityId||!input)return;
+async function saveCityStock(productId,button){
+ const citySelect=document.getElementById('cityInventorySelect');
+ const cityId=citySelect?.value;
+ const input=document.getElementById('cityqty-'+CSS.escape(String(productId)));
+ const status=document.getElementById('citysave-status-'+CSS.escape(String(productId)));
+ const showStatus=(message,color)=>{if(status){status.textContent=message;status.style.color=color||'#aaa';}};
+ if(!cityId){showStatus('اختر المدينة أولاً','#ffb347');return;}
+ if(!input){showStatus('تعذر العثور على حقل الكمية','#ff7777');return;}
+ if(!authSession?.access_token){showStatus('انتهت جلسة المدير؛ سجّل الدخول مجدداً','#ff7777');return;}
  const quantity=Number(input.value);
- if(!Number.isInteger(quantity)||quantity<0){alert('أدخل كمية صحيحة لا تقل عن صفر.');return;}
+ if(!Number.isInteger(quantity)||quantity<0){showStatus('أدخل كمية صحيحة لا تقل عن صفر','#ff7777');return;}
+ const oldText=button?.textContent;
+ if(button){button.disabled=true;button.textContent='جارٍ الحفظ...';}
+ showStatus('جارٍ حفظ الكمية...');
  try{
-  const found=await api('/rest/v1/product_city_inventory?select=id&product_id=eq.'+encodeURIComponent(productId)+'&city_id=eq.'+encodeURIComponent(cityId));
-  if(found?.length){const changed=await api('/rest/v1/product_city_inventory?id=eq.'+encodeURIComponent(found[0].id),{method:'PATCH',body:JSON.stringify({quantity})});if(!Array.isArray(changed)||changed.length!==1)throw new Error('لم يتم تحديث الكمية.');}
-  else{const created=await api('/rest/v1/product_city_inventory',{method:'POST',body:JSON.stringify({product_id:productId,city_id:cityId,quantity})});if(!Array.isArray(created)||created.length!==1)throw new Error('لم يتم إنشاء سجل المخزون.');}
-  toast('تم حفظ مخزون المنتج في المدينة');await loadCityInventory();
- }catch(err){alert('تعذر حفظ الكمية: '+err.message);}
+  const filter='product_id=eq.'+encodeURIComponent(productId)+'&city_id=eq.'+encodeURIComponent(cityId);
+  const found=await api('/rest/v1/product_city_inventory?select=id&'+filter);
+  if(!Array.isArray(found))throw new Error('استجابة غير متوقعة عند البحث عن سجل المخزون.');
+  if(found.length>1)throw new Error('يوجد أكثر من سجل لهذا المنتج في المدينة؛ يلزم إصلاح التكرار.');
+  if(found.length===1){
+   const changed=await api('/rest/v1/product_city_inventory?id=eq.'+encodeURIComponent(found[0].id),{method:'PATCH',body:JSON.stringify({quantity})});
+   if(!Array.isArray(changed)||changed.length!==1)throw new Error('لم تُحدّث قاعدة البيانات السجل. تحقق من صلاحيات المدير.');
+  }else{
+   const created=await api('/rest/v1/product_city_inventory',{method:'POST',body:JSON.stringify({product_id:productId,city_id:cityId,quantity})});
+   if(!Array.isArray(created)||created.length!==1)throw new Error('لم تُنشئ قاعدة البيانات سجل المخزون. تحقق من صلاحيات المدير.');
+  }
+  const check=await api('/rest/v1/product_city_inventory?select=quantity&'+filter);
+  if(!Array.isArray(check)||check.length!==1||Number(check[0].quantity)!==quantity)throw new Error('لم تتأكد قاعدة البيانات من الكمية بعد الحفظ.');
+  showStatus('تم الحفظ والتحقق ✓','#55d98b');
+  toast('تم حفظ مخزون المنتج في المدينة');
+  try{await loadCityInventory();}catch(refreshErr){showStatus('تم الحفظ، لكن تعذر تحديث العرض: '+refreshErr.message,'#ffb347');}
+ }catch(err){
+  showStatus('فشل الحفظ: '+(err?.message||String(err)),'#ff7777');
+  alert('تعذر حفظ الكمية:\n'+(err?.message||String(err)));
+ }finally{
+  if(button){button.disabled=false;button.textContent=oldText||'حفظ';}
+ }
 }
 
 function refreshAdminInventory(){refreshAdminProducts();}
