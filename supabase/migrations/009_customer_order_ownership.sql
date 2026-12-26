@@ -108,5 +108,22 @@ create policy "customers read own order items"
     )
   );
 
+-- The admin dashboard reads orders and their lines directly through PostgREST.
+-- The baseline schema intentionally has no order-table policies, so explicitly
+-- grant read access to admins while keeping customer reads owner-scoped.
+drop policy if exists "admins read all orders" on public.orders;
+create policy "admins read all orders"
+  on public.orders
+  for select
+  to authenticated
+  using ((select public.is_admin()));
+
+drop policy if exists "admins read all order items" on public.order_items;
+create policy "admins read all order items"
+  on public.order_items
+  for select
+  to authenticated
+  using ((select public.is_admin()));
+
 revoke all on function public.mixone_set_order_customer() from public;
 grant execute on function public.mixone_set_order_customer() to authenticated;
