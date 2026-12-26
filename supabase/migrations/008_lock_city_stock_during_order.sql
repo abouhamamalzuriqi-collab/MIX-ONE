@@ -27,6 +27,7 @@ declare
   v_count integer := 0;
   v_already_in_order integer;
   v_city_stock integer;
+  v_reserved_quantity integer := 0;
 begin
   v_customer_name := nullif(trim(payload->>'customer_name'), '');
   v_phone := nullif(trim(payload->>'phone'), '');
@@ -121,8 +122,20 @@ begin
       raise exception 'المنتج % غير متوفر في المدينة المختارة', v_product.name;
     end if;
 
-    if v_city_stock < v_already_in_order + v_quantity then
-      raise exception 'الكمية المطلوبة من المنتج % أكبر من مخزون المدينة', v_product.name;
+    -- Count quantities held by other active orders that have not yet had
+    -- their stock deducted. The row lock above serializes this check.
+    select coalesce(sum(oi.quantity), 0)::integer
+      into v_reserved_quantity
+    from public.order_items oi
+    join public.orders o on o.id = oi.order_id
+    where oi.product_id = v_product.id
+      and o.city_id = v_city_id
+      and o.id <> v_order_id
+      and o.stock_deducted_at is null
+      and o.order_status <> 'cancelled';
+
+    if v_city_stock < v_reserved_quantity + v_already_in_order + v_quantity then
+      raise exception 'الكمية المطلوبة من المنتج % تتجاوز المخزون المتاح بعد احتساب الطلبات المعلقة', v_product.name;
     end if;
 
     v_subtotal := v_subtotal + (v_product.price_yer * v_quantity);
