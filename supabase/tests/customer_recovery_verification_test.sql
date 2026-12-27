@@ -1,0 +1,72 @@
+begin;
+
+select plan(6);
+
+select ok(
+  exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'mixone_verify_customer_recovery_request'
+      and pg_get_function_identity_arguments(p.oid) = 'p_request_id uuid, p_admin_notes text'
+  ),
+  'atomic customer recovery verification RPC exists'
+);
+
+select ok(
+  (select p.prosecdef
+   from pg_proc p
+   join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public'
+     and p.proname = 'mixone_verify_customer_recovery_request'),
+  'verification RPC runs with SECURITY DEFINER'
+);
+
+select ok(
+  exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'mixone_verify_customer_recovery_request'
+      and coalesce(array_to_string(p.proconfig, ','), '') like '%search_path=""%'
+  ),
+  'verification RPC pins an empty search_path'
+);
+
+select ok(
+  not has_function_privilege(
+    'anon',
+    'public.mixone_verify_customer_recovery_request(uuid,text)',
+    'execute'
+  ),
+  'anon cannot execute the verification RPC'
+);
+
+select ok(
+  has_function_privilege(
+    'authenticated',
+    'public.mixone_verify_customer_recovery_request(uuid,text)',
+    'execute'
+  ),
+  'authenticated can invoke the RPC and database admin checks authorize it'
+);
+
+select ok(
+  exists (
+    select 1
+    from pg_trigger t
+    join pg_class c on c.oid = t.tgrelid
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public'
+      and c.relname = 'customer_recovery_requests'
+      and t.tgname = 'mixone_guard_customer_recovery_verification_trigger'
+      and not t.tgisinternal
+  ),
+  'verification guard trigger is installed on the recovery table'
+);
+
+select * from finish();
+
+rollback;
