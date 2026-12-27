@@ -115,10 +115,10 @@ set local role authenticated;
 set local request.jwt.claim.sub = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
 
 select throws_ok(
-  $select public.mixone_verify_customer_recovery_request(
+  $sql$select public.mixone_verify_customer_recovery_request(
       'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid,
       'تمت مراجعة ملكية الهاتف يدوياً'
-    )$,
+    )$sql$,
   'P0001',
   'غير مصرح: اعتماد ملكية الحساب متاح للمدير فقط',
   'a signed-in non-admin cannot verify a recovery request'
