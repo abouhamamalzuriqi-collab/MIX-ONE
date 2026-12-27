@@ -330,11 +330,19 @@ async function loadCustomerProfile(){
  if(p.role!=='customer')throw new Error('هذا الحساب ليس حساب عميل.');
  customerProfile=p;renderCustomerProfile();await refreshCustomerMessages();
 }
+function toE164Phone(value){
+ let digits=String(value||'').replace(/\D/g,'');
+ if(digits.startsWith('00967'))digits=digits.slice(2);
+ if(digits.startsWith('967'))return '+'+digits;
+ if(digits.startsWith('0')&&digits.length===10)return '+967'+digits.slice(1);
+ if(digits.length===9&&digits.startsWith('7'))return '+967'+digits;
+ return digits?'+'+digits:'';
+}
 let pendingCustomerPhone='';
 document.getElementById('customerLoginForm').addEventListener('submit',async e=>{
  e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
  try{
-  const response=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({phone:String(d.phone||'').trim(),password:d.password})});
+  const response=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({phone:toE164Phone(d.phone),password:d.password})});
   const data=await response.json();if(!response.ok)throw new Error(data.msg||data.message||'تعذر تسجيل الدخول');
   customerSession=data;saveCustomerSession();await loadCustomerProfile();e.target.reset();
  }catch(err){customerSession=null;customerProfile=null;saveCustomerSession();alert(err.message)}
@@ -342,7 +350,7 @@ document.getElementById('customerLoginForm').addEventListener('submit',async e=>
 document.getElementById('customerRegisterForm').addEventListener('submit',async e=>{
  e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
  try{
-  pendingCustomerPhone=String(d.phone||'').trim();
+  pendingCustomerPhone=toE164Phone(d.phone);
   const payload={phone:pendingCustomerPhone,password:d.password,data:{display_name:d.display_name,contact_email:String(d.email||'').trim().toLowerCase(),phone:pendingCustomerPhone,city:d.city,location:d.location,gender:d.gender}};
   const response=await fetch(SUPABASE_URL+'/auth/v1/signup',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify(payload)});
   const data=await response.json();if(!response.ok)throw new Error(data.msg||data.message||'تعذر إنشاء الحساب');
@@ -359,7 +367,7 @@ document.getElementById('customerOtpForm').addEventListener('submit',async e=>{
  }catch(err){alert(err.message)}
 });
 document.getElementById('customerRecoveryForm').addEventListener('submit',async e=>{
- e.preventDefault();const phone=String(new FormData(e.target).get('phone')||'').trim();
+ e.preventDefault();const phone=toE164Phone(new FormData(e.target).get('phone'));
  const button=e.submitter;if(button){button.disabled=true;button.textContent='جارٍ إرسال الطلب...';}
  try{
   const response=await fetch(SUPABASE_URL+'/rest/v1/rpc/mixone_submit_account_recovery_request',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_phone:phone,p_request_type:customerRecoveryType})});
@@ -378,7 +386,7 @@ document.getElementById('customerRecoveryForm').addEventListener('submit',async 
 document.getElementById('customerPasswordResetForm').addEventListener('submit',async e=>{
  e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
  try{
-  const verify=await fetch(SUPABASE_URL+'/auth/v1/verify',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({phone:String(d.phone||'').trim(),token:String(d.token||'').trim(),type:'sms'})});
+  const verify=await fetch(SUPABASE_URL+'/auth/v1/verify',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({phone:toE164Phone(d.phone),token:String(d.token||'').trim(),type:'sms'})});
   const session=await verify.json();if(!verify.ok)throw new Error(session.msg||session.message||'رمز SMS غير صحيح');
   const change=await fetch(SUPABASE_URL+'/auth/v1/user',{method:'PUT',headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({password:d.password})});
   const changed=await change.json().catch(()=>({}));if(!change.ok)throw new Error(changed.msg||changed.message||'تعذر تغيير كلمة المرور');
@@ -690,7 +698,7 @@ function showAdminPage(page){
  if(page==='customers'){refreshAdminCustomers();refreshAdminRecoveryRequests();closeAdminCustomerConversation();}
 }
 
-function normalizeRecoveryPhone(value){return String(value||'').replace(/\\D/g,'').replace(/^0/,'').slice(-9);}
+function normalizeRecoveryPhone(value){return String(value||'').replace(/\D/g,'').replace(/^0/,'').slice(-9);}
 async function refreshAdminRecoveryRequests(){
  if(!authSession)return;
  const box=document.getElementById('adminRecoveryRequests');if(!box)return;
@@ -718,7 +726,7 @@ async function sendCustomerPasswordResetOtp(phone,requestId,button){
  if(!confirm('إرسال رمز تحقق برسالة SMS إلى '+phone+'؟'))return;
  const old=button?.textContent;if(button){button.disabled=true;button.textContent='جارٍ الإرسال...';}
  try{
-  const response=await fetch(SUPABASE_URL+'/auth/v1/otp',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({phone,create_user:false})});
+  const response=await fetch(SUPABASE_URL+'/auth/v1/otp',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({phone:toE164Phone(phone),create_user:false})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.msg||data.message||'تعذر إرسال رمز SMS. تحقق من إعداد مزود الرسائل.');
   await updateRecoveryRequestStatus(requestId,'processing');
