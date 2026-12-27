@@ -83,5 +83,9 @@ begin
 end;
 $$;
 
+-- The immutable normalizer is also evaluated by the expression index on customer writes.
+-- Authenticated users need EXECUTE for inserts/updates that maintain that index.
+grant execute on function public.mixone_normalize_phone(text) to authenticated;
+
 revoke all on function public.mixone_sync_verified_customer_phone() from public, anon;
 grant execute on function public.mixone_sync_verified_customer_phone() to authenticated;
