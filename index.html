@@ -419,13 +419,13 @@ async function loadCityInventory(){
   ]);
   if(requestSequence!==cityInventoryLoadSequence||document.getElementById('cityInventorySelect').value!==cityId)return;
   const byProduct=new Map((rows||[]).map(x=>[String(x.product_id),x]));
-  const activeProducts=products.filter(p=>p.is_active);
-  const assigned=activeProducts.reduce((n,p)=>n+Number(byProduct.get(String(p.id))?.quantity||0),0);
-  const totalReserved=activeProducts.reduce((n,p)=>n+Number(reservedByProduct.get(String(p.id))||0),0);
+  const inventoryProducts=products.filter(p=>p.is_active||byProduct.has(String(p.id))||Number(reservedByProduct.get(String(p.id))||0)>0);
+  const assigned=inventoryProducts.reduce((n,p)=>n+Number(byProduct.get(String(p.id))?.quantity||0),0);
+  const totalReserved=inventoryProducts.reduce((n,p)=>n+Number(reservedByProduct.get(String(p.id))||0),0);
   summary.textContent='الكمية المسجلة: '+assigned+' · المحجوز في الطلبات النشطة: '+totalReserved+' · المتاح للبيع: '+Math.max(0,assigned-totalReserved);
-  box.innerHTML=activeProducts.length?activeProducts.map(p=>{
+  box.innerHTML=inventoryProducts.length?inventoryProducts.map(p=>{
    const row=byProduct.get(String(p.id)),qty=row?Number(row.quantity):0,reserved=Number(reservedByProduct.get(String(p.id))||0),available=Math.max(0,qty-reserved);
-   return '<div class="adminitem stock-admin-item"><div style="flex:1;min-width:0"><b>'+esc(p.name)+'</b><div class="stock-meta">السعر: '+money(p.price_yer??p.price)+'</div><div class="stock-meta">المخزون: <b>'+qty+'</b> · المحجوز: <b>'+reserved+'</b> · المتاح: <b>'+available+'</b></div></div><div class="stock-edit"><input class="field" id="cityqty-'+esc(p.id)+'" type="number" min="'+reserved+'" step="1" value="'+qty+'" aria-label="كمية '+esc(p.name)+'" title="لا يمكن أن تقل الكمية عن المحجوز: '+reserved+'"><button type="button" class="btn small" data-product-id="'+esc(p.id)+'" onclick="saveCityStock(this.dataset.productId,this)"><span aria-hidden="true">✓</span> حفظ</button><span id="citysave-status-'+esc(p.id)+'" class="notice" role="status"></span></div></div>';
+   return '<div class="adminitem stock-admin-item"><div style="flex:1;min-width:0"><b>'+esc(p.name)+'</b>'+(p.is_active?'':' <span class="stock-meta">(منتج متوقف)</span>')+'<div class="stock-meta">السعر: '+money(p.price_yer??p.price)+'</div><div class="stock-meta">المخزون: <b>'+qty+'</b> · المحجوز: <b>'+reserved+'</b> · المتاح: <b>'+available+'</b></div></div><div class="stock-edit"><input class="field" id="cityqty-'+esc(p.id)+'" type="number" min="'+reserved+'" step="1" value="'+qty+'" aria-label="كمية '+esc(p.name)+'" title="لا يمكن أن تقل الكمية عن المحجوز: '+reserved+'"><button type="button" class="btn small" data-product-id="'+esc(p.id)+'" onclick="saveCityStock(this.dataset.productId,this)"><span aria-hidden="true">✓</span> حفظ</button><span id="citysave-status-'+esc(p.id)+'" class="notice" role="status"></span></div></div>';
   }).join(''):'<div class="empty">لا توجد منتجات نشطة حالياً.</div>';
  }catch(err){if(requestSequence===cityInventoryLoadSequence&&document.getElementById('cityInventorySelect').value===cityId)box.textContent='تعذر تحميل مخزون المدينة: '+err.message;}
 }
