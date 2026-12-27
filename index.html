@@ -581,9 +581,35 @@ async function refreshAdminOrders(){
   adminOrdersData=rows||[];
   if(!adminOrdersData.length){box.textContent='لا توجد طلبات محفوظة حتى الآن.';return;}
   selectedOrderIds=new Set([...selectedOrderIds].filter(id=>adminOrdersData.some(o=>String(o.id)===id)));
-  box.innerHTML=adminOrdersData.map((o,i)=>'<div class="adminitem" style="display:block;margin-bottom:12px"><div class="section-title"><label><input type="checkbox" class="order-select" value="'+esc(o.id)+'" '+(selectedOrderIds.has(String(o.id))?'checked':'')+' onchange="toggleOrderSelection(this.value,this.checked)"> تحديد</label><b>طلب رقم '+esc(o.order_number)+'</b><button class="btn small" data-order-index="'+i+'" onclick="shareOrder(this.dataset.orderIndex)">مشاركة عبر واتساب</button></div><div class="notice">تاريخ الطلب: '+esc(new Date(o.created_at).toLocaleString('ar'))+'<br>العميل: '+esc(o.customer_name)+'<br>الهاتف: '+esc(o.phone)+'<br>مدينة التوصيل: '+esc(o.cities?.name||'غير محددة')+'<br>المحافظة: '+esc(o.governorate)+' · المديرية: '+esc(o.district)+'<br>العنوان: '+esc(o.address)+'<br>طريقة الدفع: '+(o.payment_method==='cod'?'الدفع عند الاستلام':'الدفع الإلكتروني')+' · حالة الدفع: '+esc(o.payment_status)+'<br>حالة الطلب: '+esc(o.order_status)+'</div><b>تفاصيل المنتجات:</b>'+(o.order_items||[]).map(it=>'<div class="notice">• '+esc(it.product_name)+' — الكمية: '+esc(it.quantity)+' × '+money(it.unit_price_yer)+' = '+money(it.line_total_yer)+'</div>').join('')+'<div class="notice">قيمة المنتجات: '+money(o.subtotal_yer)+'<br>رسوم التوصيل: '+money(o.delivery_fee_yer)+'<br><b class="price">الإجمالي النهائي: '+money(o.total_yer)+'</b></div>'+(o.notes?'<div class="notice">ملاحظات: '+esc(o.notes)+'</div>':'')+(o.stock_deducted_at?'<button type="button" class="btn success" style="width:100%;margin-top:10px" disabled>تم البيع بنجاح</button><div class="notice" style="color:#7fda8a">وقت تأكيد البيع: '+esc(new Date(o.stock_deducted_at).toLocaleString('ar'))+'</div>':(o.order_status==='cancelled'?'<div class="notice">تم إلغاء الطلب وتحرير الكمية المحجوزة.</div>':'<button class="btn" style="width:100%;margin-top:10px" data-order-id="'+esc(o.id)+'" onclick="confirmOrderSale(this.dataset.orderId,this)">تأكيد البيع وخصم المخزون</button><button class="btn danger" style="width:100%;margin-top:8px" data-order-id="'+esc(o.id)+'" onclick="cancelOrder(this.dataset.orderId,this)">إلغاء الطلب وتحرير المخزون المحجوز</button>'))+'</div>').join('');
+  box.innerHTML=adminOrdersData.map((o,i)=>'<div class="adminitem" style="display:block;margin-bottom:12px"><div class="section-title"><label><input type="checkbox" class="order-select" value="'+esc(o.id)+'" '+(selectedOrderIds.has(String(o.id))?'checked':'')+' onchange="toggleOrderSelection(this.value,this.checked)"> تحديد</label><b>طلب رقم '+esc(o.order_number)+'</b><button class="btn small" data-order-index="'+i+'" onclick="shareOrder(this.dataset.orderIndex)">مشاركة عبر واتساب</button></div><div class="notice">تاريخ الطلب: '+esc(new Date(o.created_at).toLocaleString('ar'))+'<br>العميل: '+esc(o.customer_name)+'<br>الهاتف: '+esc(o.phone)+'<br>مدينة التوصيل: '+esc(o.cities?.name||'غير محددة')+'<br>المحافظة: '+esc(o.governorate)+' · المديرية: '+esc(o.district)+'<br>العنوان: '+esc(o.address)+'<br>طريقة الدفع: '+(o.payment_method==='cod'?'الدفع عند الاستلام':'الدفع الإلكتروني')+' · حالة الدفع: '+esc(o.payment_status)+'<br>حالة الطلب: '+esc(o.order_status)+'</div><b>تفاصيل المنتجات:</b>'+(o.order_items||[]).map(it=>'<div class="notice">• '+esc(it.product_name)+' — الكمية: '+esc(it.quantity)+' × '+money(it.unit_price_yer)+' = '+money(it.line_total_yer)+'</div>').join('')+'<div class="notice">قيمة المنتجات: '+money(o.subtotal_yer)+'<br>رسوم التوصيل: '+money(o.delivery_fee_yer)+'<br><b class="price">الإجمالي النهائي: '+money(o.total_yer)+'</b></div>'+(o.notes?'<div class="notice">ملاحظات: '+esc(o.notes)+'</div>':'')+(o.stock_deducted_at?'<button type="button" class="btn success" style="width:100%;margin-top:10px" disabled>تم البيع بنجاح</button><div class="notice" style="color:#7fda8a">وقت تأكيد البيع: '+esc(new Date(o.stock_deducted_at).toLocaleString('ar'))+'</div>':(o.order_status==='cancelled'?'<div class="notice">تم إلغاء الطلب وتحرير الكمية المحجوزة.</div>':'<button class="btn" style="width:100%;margin-top:10px" data-order-id="'+esc(o.id)+'" onclick="confirmOrderSale(this.dataset.orderId,this)">تأكيد البيع وخصم المخزون</button><button class="btn danger" style="width:100%;margin-top:8px" data-order-id="'+esc(o.id)+'" onclick="cancelOrder(this.dataset.orderId,this)">إلغاء الطلب وتحرير المخزون المحجوز</button>'))+renderOrderFulfillmentAction(o)+'</div>').join('');
  }catch(err){box.textContent='تعذر تحميل الطلبات: '+err.message;}
  updateSelectedOrdersCount();
+}
+function renderOrderFulfillmentAction(o){
+ const next={
+  confirmed:{status:'preparing',label:'بدء تجهيز الطلب',confirm:'بدء تجهيز الطلب رقم '+o.order_number+'؟'},
+  preparing:{status:'shipped',label:'تأكيد شحن الطلب',confirm:'تأكيد شحن الطلب رقم '+o.order_number+'؟'},
+  shipped:{status:'delivered',label:'تأكيد تسليم الطلب',confirm:'تأكيد تسليم الطلب رقم '+o.order_number+'؟'}
+ }[o.order_status];
+ if(!next||!o.stock_deducted_at)return '';
+ return '<button type="button" class="btn" style="width:100%;margin-top:8px" data-order-id="'+esc(o.id)+'" data-next-status="'+next.status+'" onclick="advanceOrderStatus(this.dataset.orderId,this.dataset.nextStatus,this)">'+next.label+'</button>';
+}
+async function advanceOrderStatus(orderId,nextStatus,button){
+ const key=String(orderId),o=adminOrdersData.find(x=>String(x.id)===key);
+ const allowed={preparing:'بدء تجهيز الطلب',shipped:'تأكيد شحن الطلب',delivered:'تأكيد تسليم الطلب'};
+ if(!o||!allowed[nextStatus]||adminOrderActionLocks.has(key))return;
+ if(!o.stock_deducted_at){alert('يجب تأكيد البيع وخصم المخزون أولاً.');return;}
+ if(!confirm(allowed[nextStatus]+' رقم '+o.order_number+'؟'))return;
+ adminOrderActionLocks.add(key);
+ const oldText=button?.textContent;
+ if(button){button.disabled=true;button.textContent='جارٍ تحديث الحالة...';}
+ try{
+  const result=await api('/rest/v1/rpc/mixone_advance_order_status',{method:'POST',body:JSON.stringify({p_order_id:orderId,p_new_status:nextStatus})});
+  if(result?.success!==true)throw new Error('لم تؤكد قاعدة البيانات تحديث حالة الطلب.');
+  toast('تم تحديث حالة الطلب إلى '+({preparing:'قيد التجهيز',shipped:'مشحون',delivered:'تم التسليم'}[nextStatus]));
+  await refreshAdminOrders();
+ }catch(err){alert('تعذر تحديث حالة الطلب: '+err.message);}
+ finally{adminOrderActionLocks.delete(key);if(button){button.disabled=false;button.textContent=oldText||'تحديث الحالة';}}
 }
 function toggleOrderSelection(id,checked){if(checked)selectedOrderIds.add(String(id));else selectedOrderIds.delete(String(id));updateSelectedOrdersCount();}
 function toggleAllOrders(checked){selectedOrderIds=new Set(checked?adminOrdersData.map(o=>String(o.id)):[]);document.querySelectorAll('.order-select').forEach(el=>el.checked=checked);updateSelectedOrdersCount();}
