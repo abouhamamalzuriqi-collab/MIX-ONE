@@ -11,31 +11,38 @@ as $$
 declare
   v_reserved_quantity bigint := 0;
 begin
-  -- A row cannot be removed while active orders still depend on its stock.
+  -- DELETE must check reservations against OLD before allowing removal.
   if tg_op = 'DELETE' then
     if old.city_id is null then
       return old;
     end if;
-  else
-    if new.city_id is null then
-      return new;
+
+    select coalesce(sum(oi.quantity), 0)::bigint
+      into v_reserved_quantity
+    from public.order_items oi
+    join public.orders o on o.id = oi.order_id
+    where oi.product_id = old.product_id
+      and o.city_id = old.city_id
+      and o.stock_deducted_at is null
+      and coalesce(o.order_status, '') <> 'cancelled'
+      and coalesce(o.payment_status, '') not in ('failed', 'refunded');
+
+    if v_reserved_quantity > 0 then
+      raise exception
+        'لا يمكن حذف سجل المخزون؛ توجد % قطعة محجوزة في طلبات نشطة',
+        v_reserved_quantity
+        using errcode = '23514';
     end if;
+
+    return old;
   end if;
 
-  select coalesce(sum(oi.quantity), 0)::bigint
-    into v_reserved_quantity
-  from public.order_items oi
-  join public.orders o on o.id = oi.order_id
-  where oi.product_id = case when tg_op = 'DELETE' then old.product_id else new.product_id end
-    and o.city_id = case when tg_op = 'DELETE' then old.city_id else new.city_id end
-    and o.stock_deducted_at is null
-    and coalesce(o.order_status, '') <> 'cancelled'
-    and coalesce(o.payment_status, '') not in ('failed', 'refunded');
-
-  -- Moving an inventory row must not detach reservations from its old city/product.
+  -- UPDATE must check the OLD key before permitting a move, including a move
+  -- to an unassigned row (city_id = NULL).
   if tg_op = 'UPDATE'
      and (old.product_id is distinct from new.product_id
-          or old.city_id is distinct from new.city_id) then
+          or old.city_id is distinct from new.city_id)
+     and old.city_id is not null then
     select coalesce(sum(oi.quantity), 0)::bigint
       into v_reserved_quantity
     from public.order_items oi
@@ -52,36 +59,30 @@ begin
         v_reserved_quantity
         using errcode = '23514';
     end if;
-
-    v_reserved_quantity := 0;
-    select coalesce(sum(oi.quantity), 0)::bigint
-      into v_reserved_quantity
-    from public.order_items oi
-    join public.orders o on o.id = oi.order_id
-    where oi.product_id = new.product_id
-      and o.city_id = new.city_id
-      and o.stock_deducted_at is null
-      and coalesce(o.order_status, '') <> 'cancelled'
-      and coalesce(o.payment_status, '') not in ('failed', 'refunded');
   end if;
 
-  if v_reserved_quantity > 0 and tg_op = 'DELETE' then
-    raise exception
-      'لا يمكن حذف سجل المخزون؛ توجد % قطعة محجوزة في طلبات نشطة',
-      v_reserved_quantity
-      using errcode = '23514';
+  if new.city_id is null then
+    return new;
   end if;
 
-  if tg_op <> 'DELETE' and new.quantity < v_reserved_quantity then
+  -- Check reservations already attached to the destination product/city.
+  select coalesce(sum(oi.quantity), 0)::bigint
+    into v_reserved_quantity
+  from public.order_items oi
+  join public.orders o on o.id = oi.order_id
+  where oi.product_id = new.product_id
+    and o.city_id = new.city_id
+    and o.stock_deducted_at is null
+    and coalesce(o.order_status, '') <> 'cancelled'
+    and coalesce(o.payment_status, '') not in ('failed', 'refunded');
+
+  if new.quantity < v_reserved_quantity then
     raise exception
       'لا يمكن خفض مخزون المدينة إلى %؛ توجد % قطعة محجوزة في طلبات نشطة',
       new.quantity, v_reserved_quantity
       using errcode = '23514';
   end if;
 
-  if tg_op = 'DELETE' then
-    return old;
-  end if;
   return new;
 end;
 $$;
