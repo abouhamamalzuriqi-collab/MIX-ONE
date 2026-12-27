@@ -100,7 +100,7 @@ set status = 'processing',
     verified_by = null,
     verified_customer_id = null,
     admin_notes = concat_ws(
-      E'\\n',
+      ' — ',
       nullif(trim(admin_notes), ''),
       'إعادة التحقق مطلوبة: الاعتماد السابق لا يحتوي سجل تحقق مكتمل.'
     ),
