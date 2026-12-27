@@ -97,7 +97,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#263447 0,transparent 48%),v
 // Supabase public browser configuration. The publishable key is intended for client use.
 const SUPABASE_URL='https://uanwnanhiwcyivaxzqua.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_hkAVvuJUSFLFcpkgxMi3fA_Bm77I5gI';
-let authSession=null,customerSession=null,customerProfile=null,serverCategories=[],selectedAdminCategoryId='',adminOrdersData=[],adminSalesData=[],activeSalesPeriod='day',selectedOrderIds=new Set();
+let authSession=null,customerSession=null,customerProfile=null,serverCategories=[],selectedAdminCategoryId='',adminOrdersData=[],adminSalesData=[],activeSalesPeriod='day',selectedOrderIds=new Set(),adminOrderActionLocks=new Set();
 let catalogFromServer=false,storeCities=[],activeStoreCityId='',cityInventoryMap=new Map();
 function authHeaders(){return {'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+(authSession?.access_token||SUPABASE_ANON_KEY),'Content-Type':'application/json','Prefer':'return=representation'}}
 async function api(path,options={}){const r=await fetch(SUPABASE_URL+path,{...options,headers:{...authHeaders(),...(options.headers||{})}});const raw=await r.text();let data;try{data=raw?JSON.parse(raw):null}catch{data=raw}if(!r.ok)throw new Error(data?.message||data?.msg||data?.details||raw||('HTTP '+r.status));return data}
@@ -549,7 +549,7 @@ async function refreshAdminOrders(){
   adminOrdersData=rows||[];
   if(!adminOrdersData.length){box.textContent='لا توجد طلبات محفوظة حتى الآن.';return;}
   selectedOrderIds=new Set([...selectedOrderIds].filter(id=>adminOrdersData.some(o=>String(o.id)===id)));
-  box.innerHTML=adminOrdersData.map((o,i)=>'<div class="adminitem" style="display:block;margin-bottom:12px"><div class="section-title"><label><input type="checkbox" class="order-select" value="'+esc(o.id)+'" '+(selectedOrderIds.has(String(o.id))?'checked':'')+' onchange="toggleOrderSelection(this.value,this.checked)"> تحديد</label><b>طلب رقم '+esc(o.order_number)+'</b><button class="btn small" data-order-index="'+i+'" onclick="shareOrder(this.dataset.orderIndex)">مشاركة عبر واتساب</button></div><div class="notice">تاريخ الطلب: '+esc(new Date(o.created_at).toLocaleString('ar'))+'<br>العميل: '+esc(o.customer_name)+'<br>الهاتف: '+esc(o.phone)+'<br>مدينة التوصيل: '+esc(o.cities?.name||'غير محددة')+'<br>المحافظة: '+esc(o.governorate)+' · المديرية: '+esc(o.district)+'<br>العنوان: '+esc(o.address)+'<br>طريقة الدفع: '+(o.payment_method==='cod'?'الدفع عند الاستلام':'الدفع الإلكتروني')+' · حالة الدفع: '+esc(o.payment_status)+'<br>حالة الطلب: '+esc(o.order_status)+'</div><b>تفاصيل المنتجات:</b>'+(o.order_items||[]).map(it=>'<div class="notice">• '+esc(it.product_name)+' — الكمية: '+esc(it.quantity)+' × '+money(it.unit_price_yer)+' = '+money(it.line_total_yer)+'</div>').join('')+'<div class="notice">قيمة المنتجات: '+money(o.subtotal_yer)+'<br>رسوم التوصيل: '+money(o.delivery_fee_yer)+'<br><b class="price">الإجمالي النهائي: '+money(o.total_yer)+'</b></div>'+(o.notes?'<div class="notice">ملاحظات: '+esc(o.notes)+'</div>':'')+(o.stock_deducted_at?'<button type="button" class="btn success" style="width:100%;margin-top:10px" disabled>تم البيع بنجاح</button><div class="notice" style="color:#7fda8a">وقت تأكيد البيع: '+esc(new Date(o.stock_deducted_at).toLocaleString('ar'))+'</div>':(o.order_status==='cancelled'?'<div class="notice">تم إلغاء الطلب وتحرير الكمية المحجوزة.</div>':'<button class="btn" style="width:100%;margin-top:10px" data-order-id="'+esc(o.id)+'" onclick="confirmOrderSale(this.dataset.orderId)">تأكيد البيع وخصم المخزون</button><button class="btn danger" style="width:100%;margin-top:8px" data-order-id="'+esc(o.id)+'" onclick="cancelOrder(this.dataset.orderId)">إلغاء الطلب وتحرير المخزون المحجوز</button>'))+'</div>').join('');
+  box.innerHTML=adminOrdersData.map((o,i)=>'<div class="adminitem" style="display:block;margin-bottom:12px"><div class="section-title"><label><input type="checkbox" class="order-select" value="'+esc(o.id)+'" '+(selectedOrderIds.has(String(o.id))?'checked':'')+' onchange="toggleOrderSelection(this.value,this.checked)"> تحديد</label><b>طلب رقم '+esc(o.order_number)+'</b><button class="btn small" data-order-index="'+i+'" onclick="shareOrder(this.dataset.orderIndex)">مشاركة عبر واتساب</button></div><div class="notice">تاريخ الطلب: '+esc(new Date(o.created_at).toLocaleString('ar'))+'<br>العميل: '+esc(o.customer_name)+'<br>الهاتف: '+esc(o.phone)+'<br>مدينة التوصيل: '+esc(o.cities?.name||'غير محددة')+'<br>المحافظة: '+esc(o.governorate)+' · المديرية: '+esc(o.district)+'<br>العنوان: '+esc(o.address)+'<br>طريقة الدفع: '+(o.payment_method==='cod'?'الدفع عند الاستلام':'الدفع الإلكتروني')+' · حالة الدفع: '+esc(o.payment_status)+'<br>حالة الطلب: '+esc(o.order_status)+'</div><b>تفاصيل المنتجات:</b>'+(o.order_items||[]).map(it=>'<div class="notice">• '+esc(it.product_name)+' — الكمية: '+esc(it.quantity)+' × '+money(it.unit_price_yer)+' = '+money(it.line_total_yer)+'</div>').join('')+'<div class="notice">قيمة المنتجات: '+money(o.subtotal_yer)+'<br>رسوم التوصيل: '+money(o.delivery_fee_yer)+'<br><b class="price">الإجمالي النهائي: '+money(o.total_yer)+'</b></div>'+(o.notes?'<div class="notice">ملاحظات: '+esc(o.notes)+'</div>':'')+(o.stock_deducted_at?'<button type="button" class="btn success" style="width:100%;margin-top:10px" disabled>تم البيع بنجاح</button><div class="notice" style="color:#7fda8a">وقت تأكيد البيع: '+esc(new Date(o.stock_deducted_at).toLocaleString('ar'))+'</div>':(o.order_status==='cancelled'?'<div class="notice">تم إلغاء الطلب وتحرير الكمية المحجوزة.</div>':'<button class="btn" style="width:100%;margin-top:10px" data-order-id="'+esc(o.id)+'" onclick="confirmOrderSale(this.dataset.orderId,this)">تأكيد البيع وخصم المخزون</button><button class="btn danger" style="width:100%;margin-top:8px" data-order-id="'+esc(o.id)+'" onclick="cancelOrder(this.dataset.orderId,this)">إلغاء الطلب وتحرير المخزون المحجوز</button>'))+'</div>').join('');
  }catch(err){box.textContent='تعذر تحميل الطلبات: '+err.message;}
  updateSelectedOrdersCount();
 }
@@ -557,12 +557,14 @@ function toggleOrderSelection(id,checked){if(checked)selectedOrderIds.add(String
 function toggleAllOrders(checked){selectedOrderIds=new Set(checked?adminOrdersData.map(o=>String(o.id)):[]);document.querySelectorAll('.order-select').forEach(el=>el.checked=checked);updateSelectedOrdersCount();}
 function updateSelectedOrdersCount(){const el=document.getElementById('selectedOrdersCount');if(el)el.textContent='الطلبات المحددة: '+selectedOrderIds.size;}
 async function deleteSelectedOrders(){const ids=[...selectedOrderIds];if(!ids.length){alert('حدد الطلبات التي تريد حذفها أولاً.');return;}if(!confirm('هل أنت متأكد من حذف '+ids.length+' طلب؟ سيتم حذف تفاصيل هذه الطلبات نهائياً.'))return;try{const result=await api('/rest/v1/rpc/mixone_delete_orders',{method:'POST',body:JSON.stringify({p_order_ids:ids})});if(!result?.success)throw new Error('لم تؤكد قاعدة البيانات حذف الطلبات.');selectedOrderIds.clear();await refreshAdminOrders();toast('تم حذف '+(result.deleted_count??ids.length)+' طلب بنجاح');}catch(err){alert('تعذر حذف الطلبات: '+err.message);}}
-async function cancelOrder(orderId){
- const o=adminOrdersData.find(x=>String(x.id)===String(orderId));if(!o)return;
+async function cancelOrder(orderId,button){
+ const key=String(orderId),o=adminOrdersData.find(x=>String(x.id)===key);if(!o||adminOrderActionLocks.has(key))return;
  if(o.stock_deducted_at){alert('لا يمكن إلغاء طلب تم تأكيد بيعه.');return;}
  if(o.payment_status==='paid'){alert('لا يمكن إلغاء طلب مدفوع قبل معالجة الاسترداد.');return;}
  if(o.order_status==='shipped'||o.order_status==='delivered'){alert('لا يمكن إلغاء طلب تم شحنه أو تسليمه.');return;}
  if(!confirm('إلغاء الطلب رقم '+o.order_number+'؟ سيتم تحرير الكمية المحجوزة منه.'))return;
+ adminOrderActionLocks.add(key);
+ const oldText=button?.textContent;if(button){button.disabled=true;button.textContent='جارٍ الإلغاء...';}
  try{
   const result=await api('/rest/v1/rpc/mixone_cancel_order',{method:'POST',body:JSON.stringify({p_order_id:orderId})});
   if(result?.success!==true)throw new Error('لم تؤكد قاعدة البيانات إلغاء الطلب.');
@@ -570,12 +572,15 @@ async function cancelOrder(orderId){
   await refreshAdminOrders();
   await loadServerCatalog();
  }catch(err){alert('تعذر إلغاء الطلب: '+err.message);}
+ finally{adminOrderActionLocks.delete(key);if(button){button.disabled=false;button.textContent=oldText||'إلغاء الطلب وتحرير المخزون المحجوز';}}
 }
-async function confirmOrderSale(orderId){
- const o=adminOrdersData.find(x=>String(x.id)===String(orderId));if(!o)return;
+async function confirmOrderSale(orderId,button){
+ const key=String(orderId),o=adminOrdersData.find(x=>String(x.id)===key);if(!o||adminOrderActionLocks.has(key))return;
  if(o.payment_status==='failed'||o.payment_status==='refunded'){alert('لا يمكن تأكيد بيع طلب فشل دفعه أو تم استرداده.');return;}
  if(o.payment_method==='online'&&o.payment_status!=='paid'){alert('لا يمكن تأكيد بيع طلب الدفع الإلكتروني قبل تأكيد السداد.');return;}
  if(!confirm('تأكيد بيع الطلب رقم '+o.order_number+'؟ سيتم خصم الكميات من المخزون مرة واحدة.'))return;
+ adminOrderActionLocks.add(key);
+ const oldText=button?.textContent;if(button){button.disabled=true;button.textContent='جارٍ تأكيد البيع...';}
  try{
   const result=await api('/rest/v1/rpc/mixone_confirm_order_sale',{method:'POST',body:JSON.stringify({p_order_id:orderId})});
   if(result?.success!==true)throw new Error('لم تؤكد قاعدة البيانات عملية الخصم.');
@@ -585,6 +590,7 @@ async function confirmOrderSale(orderId){
   await loadServerCatalog();
   await refreshAdminSales();
  }catch(err){alert('لم يتم تأكيد البيع: '+err.message)}
+ finally{adminOrderActionLocks.delete(key);if(button){button.disabled=false;button.textContent=oldText||'تأكيد البيع وخصم المخزون';}}
 }
 function chooseSalesPeriod(period){
  activeSalesPeriod=period;
