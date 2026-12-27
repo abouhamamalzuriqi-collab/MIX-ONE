@@ -66,6 +66,20 @@ begin
 end;
 $$;
 
+alter table public.customer_recovery_requests
+  drop constraint if exists customer_recovery_verified_audit_check;
+
+alter table public.customer_recovery_requests
+  add constraint customer_recovery_verified_audit_check
+  check (
+    status <> 'verified'
+    or (
+      verified_at is not null
+      and verified_by is not null
+      and verified_customer_id is not null
+    )
+  );
+
 revoke all on function public.mixone_guard_customer_recovery_verification()
   from public, anon, authenticated;
 
