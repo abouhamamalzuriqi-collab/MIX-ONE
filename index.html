@@ -304,7 +304,7 @@ async function completeCustomerPasswordReset(event){
   form.reset();form.classList.add('hidden');
   document.getElementById('customerPasswordRecoveryForm')?.classList.remove('hidden');
   alert('تم تغيير كلمة المرور بنجاح. يمكنك الآن الدخول بحسابك القديم.');
-  showCustomerAuth('login');showCustomerRecovery();
+  showCustomerAuth('login');showCustomerLegacyUpgrade();
  }catch(err){alert(err.message);}
  finally{button.disabled=false;button.textContent=old;}
 }
