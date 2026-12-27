@@ -264,7 +264,7 @@ function showCustomerLegacyUpgrade(){
 function showCustomerRecovery(){
  document.getElementById('customerAuthView').classList.remove('hidden');
  document.getElementById('customerProfileView').classList.add('hidden');
- document.getElementById('customerRecoveryView').classList.add('hidden');
+ document.getElementById('customerRecoveryView').classList.remove('hidden');
  ['customerRegisterForm','customerOtpForm','customerLegacyUpgradeForm','customerLegacyOtpForm'].forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById('customerLoginForm').classList.remove('hidden');
  const phoneInput=document.getElementById('customerLoginForm').querySelector('input[name="phone"]');
