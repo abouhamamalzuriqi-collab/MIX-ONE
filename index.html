@@ -335,13 +335,25 @@ async function refreshAdminProducts(){
 }
 function renderAdminCategoryTree(){
  const box=document.getElementById('adminCategories');
- function branch(parentId,depth=0){return categoryChildren(parentId,serverCategories).map(c=>'<div class="adminitem" style="display:block;margin-right:'+(depth*14)+'px;border-right:2px solid '+(depth?'#555':'var(--orange)')+'"><div class="rowline"><div><b>'+('　'.repeat(Math.min(depth,5)))+esc(c.name)+'</b><div class="muted">'+(c.is_active?'نشط':'متوقف')+' · '+products.filter(p=>String(p.category_id)===String(c.id)).length+' منتج</div></div><div class="tools"><button class="btn secondary small" data-id="'+esc(c.id)+'" onclick="startEditCategory(this.dataset.id)">تعديل</button><button class="btn secondary small" data-id="'+esc(c.id)+'" onclick="addChildCategory(this.dataset.id)">إضافة فرعي</button><button class="btn secondary small" data-id="'+esc(c.id)+'" data-active="'+(!c.is_active)+'" onclick="toggleCategoryActive(this.dataset.id,this.dataset.active)"> '+(c.is_active?'إيقاف':'تفعيل')+'</button></div></div>'+branch(c.id,depth+1)+'</div>').join('')}
+ function branch(parentId,depth=0){return categoryChildren(parentId,serverCategories).map(c=>'<div class="adminitem" style="display:block;margin-right:'+(depth*14)+'px;border-right:2px solid '+(depth?'#555':'var(--orange)')+'"><div class="rowline"><div><b>'+('　'.repeat(Math.min(depth,5)))+esc(c.name)+'</b><div class="muted">'+(c.is_active?'نشط':'متوقف')+' · '+products.filter(p=>String(p.category_id)===String(c.id)).length+' منتج</div></div><div class="tools"><button class="btn secondary small" data-id="'+esc(c.id)+'" onclick="startEditCategory(this.dataset.id)">تعديل</button><button class="btn secondary small" data-id="'+esc(c.id)+'" onclick="addChildCategory(this.dataset.id)">إضافة فرعي</button><button class="btn secondary small" data-id="'+esc(c.id)+'" data-active="'+(!c.is_active)+'" onclick="toggleCategoryActive(this.dataset.id,this.dataset.active,this)"> '+(c.is_active?'إيقاف':'تفعيل')+'</button></div></div>'+branch(c.id,depth+1)+'</div>').join('')}
  const roots=branch(null);box.innerHTML=roots||'<div class="muted">لا توجد تصنيفات.</div>';
 }
 function resetCategoryForm(){const f=document.getElementById('categoryForm');f.reset();f.elements.id.value='';document.getElementById('saveCategoryButton').textContent='إضافة التصنيف';document.getElementById('cancelCategoryEdit').classList.add('hidden')}
 function addChildCategory(id){resetCategoryForm();document.getElementById('categoryParent').value=id;document.getElementById('categoryForm').scrollIntoView({behavior:'smooth',block:'center'});document.querySelector('#categoryForm input[name="name"]').focus()}
 function startEditCategory(id){const c=serverCategories.find(x=>String(x.id)===String(id));if(!c)return;const f=document.getElementById('categoryForm');f.elements.id.value=c.id;f.elements.name.value=c.name;f.elements.parent_id.value=c.parent_id||'';f.elements.sort_order.value=c.sort_order??0;f.elements.is_active.checked=!!c.is_active;document.getElementById('saveCategoryButton').textContent='حفظ التعديلات';document.getElementById('cancelCategoryEdit').classList.remove('hidden');f.scrollIntoView({behavior:'smooth',block:'center'})}
-async function toggleCategoryActive(id,active){if(!confirm(active?'تفعيل هذا التصنيف؟':'إيقاف هذا التصنيف؟'))return;try{await api('/rest/v1/categories?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({is_active:active==='true'})});await refreshAdminProducts();}catch(e){alert('تعذر تحديث التصنيف: '+e.message)}}
+const categoryActionLocks=new Set();
+async function toggleCategoryActive(id,active,button){
+ const key=String(id);if(categoryActionLocks.has(key))return;
+ categoryActionLocks.add(key);const oldText=button?.textContent;
+ if(button){button.disabled=true;button.textContent='جارٍ التحديث...';}
+ try{
+  if(!confirm(active==='true'?'تفعيل هذا التصنيف؟':'إيقاف هذا التصنيف؟'))return;
+  const changed=await api('/rest/v1/categories?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({is_active:active==='true'})});
+  if(!Array.isArray(changed)||changed.length!==1)throw new Error('لم يتم تحديث التصنيف');
+  await refreshAdminProducts();
+ }catch(e){alert('تعذر تحديث التصنيف: '+e.message);}
+ finally{categoryActionLocks.delete(key);if(button){button.disabled=false;button.textContent=oldText||'تحديث';}}
+}
 document.getElementById('categoryForm').addEventListener('submit',async e=>{e.preventDefault();if(!authSession){alert('سجّل الدخول أولاً');return}const f=e.target,d=Object.fromEntries(new FormData(f));const name=(d.name||'').trim();if(!name){alert('اكتب اسم التصنيف');return}const payload={name,parent_id:d.parent_id||null,sort_order:Number(d.sort_order)||0,is_active:f.elements.is_active.checked};const id=d.id;const btn=document.getElementById('saveCategoryButton');btn.disabled=true;try{if(id){const updated=await api('/rest/v1/categories?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify(payload)});if(!Array.isArray(updated)||updated.length!==1)throw new Error('لم يتم تحديث التصنيف')}else{const slug='cat-'+Date.now().toString(36);const created=await api('/rest/v1/categories',{method:'POST',body:JSON.stringify({...payload,slug,icon:'🛍️'})});if(!Array.isArray(created)||created.length!==1)throw new Error('لم تؤكد قاعدة البيانات إنشاء التصنيف')}resetCategoryForm();await refreshAdminProducts();toast(id?'تم تحديث التصنيف':'تم إنشاء التصنيف')}catch(err){alert('تعذر حفظ التصنيف: '+err.message+' — تأكد من صلاحيات المدير وأن التصنيف الأعلى صحيح')}finally{btn.disabled=false}});
 
 
@@ -520,11 +532,15 @@ async function refreshAdminCustomers(){
  try{
   const rows=await api('/rest/v1/profiles?select=id,display_name,phone,governorate,district,is_blocked,block_reason,created_at&role=eq.customer&order=created_at.desc');
   const customers=rows||[];
-  box.innerHTML=customers.length?customers.map(c=>'<div class="adminitem" style="display:block;margin-bottom:10px"><div class="section-title"><b>'+esc(c.display_name||'عميل بدون اسم')+'</b><span class="'+(c.is_blocked?'price':'muted')+'">'+(c.is_blocked?'الحساب موقوف':'الحساب نشط')+'</span></div><div class="notice">الهاتف: '+esc(c.phone||'غير مسجل')+'<br>المحافظة: '+esc(c.governorate||'—')+' · المديرية: '+esc(c.district||'—')+(c.block_reason?'<br>سبب الإيقاف: '+esc(c.block_reason):'')+'</div>'+(c.is_blocked?'<button type="button" class="btn success small" data-customer-id="'+esc(c.id)+'" onclick="moderateCustomer(this.dataset.customerId,false)">إعادة تفعيل الحساب</button>':'<button type="button" class="btn danger small" data-customer-id="'+esc(c.id)+'" onclick="moderateCustomer(this.dataset.customerId,true)">إيقاف الحساب</button>')+'</div>').join(''):'<div class="empty">لا توجد حسابات عملاء حتى الآن.</div>';
+  box.innerHTML=customers.length?customers.map(c=>'<div class="adminitem" style="display:block;margin-bottom:10px"><div class="section-title"><b>'+esc(c.display_name||'عميل بدون اسم')+'</b><span class="'+(c.is_blocked?'price':'muted')+'">'+(c.is_blocked?'الحساب موقوف':'الحساب نشط')+'</span></div><div class="notice">الهاتف: '+esc(c.phone||'غير مسجل')+'<br>المحافظة: '+esc(c.governorate||'—')+' · المديرية: '+esc(c.district||'—')+(c.block_reason?'<br>سبب الإيقاف: '+esc(c.block_reason):'')+'</div>'+(c.is_blocked?'<button type="button" class="btn success small" data-customer-id="'+esc(c.id)+'" onclick="moderateCustomer(this.dataset.customerId,false,this)">إعادة تفعيل الحساب</button>':'<button type="button" class="btn danger small" data-customer-id="'+esc(c.id)+'" onclick="moderateCustomer(this.dataset.customerId,true,this)">إيقاف الحساب</button>')+'</div>').join(''):'<div class="empty">لا توجد حسابات عملاء حتى الآن.</div>';
  }catch(err){box.textContent='تعذر تحميل حسابات العملاء: '+err.message;}
 }
-async function moderateCustomer(customerId,blocked){
+const customerModerationLocks=new Set();
+async function moderateCustomer(customerId,blocked,button){
  if(!authSession||!customerId)return;
+ const key=String(customerId);if(customerModerationLocks.has(key))return;
+ customerModerationLocks.add(key);const oldText=button?.textContent;
+ if(button){button.disabled=true;button.textContent='جارٍ التحديث...';}
  let reason=null;
  if(blocked){
   reason=prompt('اكتب سبب إيقاف حساب العميل (سيظهر للإدارة):');
@@ -539,6 +555,7 @@ async function moderateCustomer(customerId,blocked){
   await refreshAdminCustomers();
   toast(blocked?'تم إيقاف حساب العميل':'تمت إعادة تفعيل حساب العميل');
  }catch(err){alert('تعذر تحديث حالة الحساب: '+err.message);}
+ finally{customerModerationLocks.delete(key);if(button){button.disabled=false;button.textContent=oldText||(blocked?'إيقاف الحساب':'إعادة تفعيل الحساب');}}
 }
 async function refreshAdminOrders(){
  if(!authSession)return;
