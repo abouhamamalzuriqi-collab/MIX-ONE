@@ -14,7 +14,7 @@ declare
   v_match_count integer := 0;
   v_profile_id uuid;
 begin
-  if old.status = 'verified'
+  if old.verified_at is not null
      and (
        old.phone is distinct from new.phone
        or old.admin_notes is distinct from new.admin_notes
