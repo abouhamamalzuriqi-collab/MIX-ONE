@@ -1,6 +1,6 @@
 begin;
 
-select plan(13);
+select plan(14);
 
 select ok(
   exists (
@@ -136,6 +136,16 @@ select ok(
       and pg_get_functiondef(p.oid) ilike '%old.verified_at is not null%'
   ),
   'verified audit fields stay immutable after the request is resolved'
+);
+
+select ok(
+  not exists (
+    select 1
+    from pg_constraint
+    where conrelid = 'public.customer_recovery_requests'::regclass
+      and conname = 'customer_recovery_requests_verified_by_fkey'
+  ),
+  'verifier ID remains as audit data if the admin Auth user is deleted'
 );
 
 select ok(
