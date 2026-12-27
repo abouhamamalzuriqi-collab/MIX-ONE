@@ -303,17 +303,17 @@ async function restoreCustomerSession(){
    const userResponse=await fetch(SUPABASE_URL+'/auth/v1/user',{headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+oauthAccess}});
    const oauthUser=await userResponse.json();if(!userResponse.ok)throw new Error(oauthUser.message||'تعذر استكمال تسجيل الدخول عبر Google');
    customerSession={access_token:oauthAccess,refresh_token:oauthRefresh,expires_in:Number(hashParams.get('expires_in')||3600),expires_at:Number(hashParams.get('expires_at')||0),token_type:hashParams.get('token_type')||'bearer',user:oauthUser};
-   saveCustomerSession();markCustomerRegistered();
+   saveCustomerSession();
    history.replaceState(null,'',window.location.pathname+window.location.search);
-   await loadCustomerProfile();
+   await loadCustomerProfile();markCustomerRegistered();
    return;
   }
   const raw=localStorage.getItem('mixone_customer_session');if(!raw)return;
   customerSession=JSON.parse(raw);
   if(!customerSession?.refresh_token)throw new Error('جلسة محفوظة غير صالحة');
   await refreshCustomerSessionIfNeeded(false);
-  markCustomerRegistered();
   await loadCustomerProfile();
+  markCustomerRegistered();
  }catch(err){
   customerSession=null;customerProfile=null;saveCustomerSession();
   console.warn('تعذر استعادة جلسة العميل:',err.message);
@@ -375,7 +375,7 @@ document.getElementById('customerLoginForm').addEventListener('submit',async e=>
  try{
   const response=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify(String(d.identifier||'').trim().includes('@')?{email:String(d.identifier).trim().toLowerCase(),password:d.password}:{phone:toE164Phone(d.identifier),password:d.password})});
   const data=await response.json();if(!response.ok)throw new Error(data.msg||data.message||'تعذر تسجيل الدخول');
-  customerSession=data;saveCustomerSession();markCustomerRegistered();await loadCustomerProfile();e.target.reset();
+  customerSession=data;saveCustomerSession();await loadCustomerProfile();markCustomerRegistered();e.target.reset();
  }catch(err){customerSession=null;customerProfile=null;saveCustomerSession();alert(err.message)}
 });
 document.getElementById('customerRegisterForm').addEventListener('submit',async e=>{
@@ -385,7 +385,7 @@ document.getElementById('customerRegisterForm').addEventListener('submit',async 
   const payload={phone:pendingCustomerPhone,password:d.password,data:{display_name:d.display_name,contact_email:String(d.email||'').trim().toLowerCase(),phone:pendingCustomerPhone,city:d.city,location:d.location,gender:d.gender}};
   const response=await fetch(SUPABASE_URL+'/auth/v1/signup',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify(payload)});
   const data=await response.json();if(!response.ok)throw new Error(data.msg||data.message||'تعذر إنشاء الحساب');
-  if(data.access_token){customerSession=data;saveCustomerSession();markCustomerRegistered();await loadCustomerProfile();e.target.reset();}
+  if(data.access_token){customerSession=data;saveCustomerSession();await loadCustomerProfile();markCustomerRegistered();e.target.reset();}
   else{document.getElementById('customerRegisterForm').classList.add('hidden');document.getElementById('customerOtpForm').classList.remove('hidden');document.getElementById('customerOtpForm').elements.namedItem('token').focus();alert('تم إرسال رمز التأكيد إلى هاتفك.');}
  }catch(err){alert(err.message)}
 });
@@ -394,7 +394,7 @@ document.getElementById('customerOtpForm').addEventListener('submit',async e=>{
  try{
   const response=await fetch(SUPABASE_URL+'/auth/v1/verify',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({phone:pendingCustomerPhone,token,type:'sms'})});
   const data=await response.json();if(!response.ok)throw new Error(data.msg||data.message||'رمز التأكيد غير صحيح أو انتهت صلاحيته');
-  customerSession=data;saveCustomerSession();markCustomerRegistered();await loadCustomerProfile();e.target.reset();document.getElementById('customerRegisterForm').reset();pendingCustomerPhone='';
+  customerSession=data;saveCustomerSession();await loadCustomerProfile();markCustomerRegistered();e.target.reset();document.getElementById('customerRegisterForm').reset();pendingCustomerPhone='';
  }catch(err){alert(err.message)}
 });
 document.getElementById('customerRecoveryForm').addEventListener('submit',async e=>{
