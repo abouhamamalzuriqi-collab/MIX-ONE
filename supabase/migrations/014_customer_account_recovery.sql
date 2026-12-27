@@ -63,6 +63,7 @@ begin
     select 1
     from public.customer_recovery_requests r
     where r.phone = v_phone
+      and r.request_type = v_type
       and r.status in ('pending','processing')
       and r.created_at > now() - interval '10 minutes'
   ) then
