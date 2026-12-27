@@ -25,6 +25,16 @@ begin
     raise exception 'لا يمكن تعديل بيانات التحقق بعد اعتماد ملكية الحساب';
   end if;
 
+  if new.status <> 'verified'
+     and old.verified_at is null
+     and (
+       new.verified_at is not null
+       or new.verified_by is not null
+       or new.verified_customer_id is not null
+     ) then
+    raise exception 'لا يمكن تسجيل بيانات التحقق قبل اعتماد الطلب';
+  end if;
+
   if new.status = 'verified' and old.status is distinct from 'verified' then
     if old.status <> 'processing' then
       raise exception 'يجب أن يكون الطلب قيد التحقق اليدوي قبل اعتماده';
