@@ -20,6 +20,7 @@ begin
        or old.admin_notes is distinct from new.admin_notes
        or old.verified_at is distinct from new.verified_at
        or old.verified_by is distinct from new.verified_by
+       or old.verified_customer_id is distinct from new.verified_customer_id
      ) then
     raise exception 'لا يمكن تعديل بيانات التحقق بعد اعتماد ملكية الحساب';
   end if;
@@ -55,6 +56,10 @@ begin
     if v_match_count <> 1 then
       raise exception 'لا يمكن اعتماد الطلب: يجب وجود حساب عميل واحد مطابق فقط لهذا الرقم';
     end if;
+
+    -- Bind the approval to this exact profile, not to whichever profile may
+    -- happen to carry the phone number in a future refresh.
+    new.verified_customer_id := v_profile_id;
   end if;
 
   return new;
