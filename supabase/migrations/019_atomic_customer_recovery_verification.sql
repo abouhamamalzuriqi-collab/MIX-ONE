@@ -15,6 +15,14 @@ declare
   v_match_count integer := 0;
   v_profile_id uuid;
 begin
+  if old.status = 'verified' and new.status not in ('verified', 'resolved') then
+    raise exception 'لا يمكن إعادة طلب تم التحقق منه إلى حالة سابقة';
+  end if;
+
+  if old.status = 'resolved' and new.status is distinct from 'resolved' then
+    raise exception 'لا يمكن إعادة فتح طلب استعادة مكتمل';
+  end if;
+
   if old.verified_at is not null
      and (
        old.phone is distinct from new.phone
