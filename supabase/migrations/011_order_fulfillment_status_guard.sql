@@ -27,7 +27,7 @@ begin
   end if;
 
   if old.order_status = 'new' and new.order_status = 'confirmed' then
-    if old.stock_deducted_at is not null or new.stock_deducted_at is null then
+    if old.stock_deducted_at is null or new.stock_deducted_at is null then
       raise exception 'يجب تأكيد البيع وخصم المخزون قبل تأكيد الطلب';
     end if;
   elsif old.order_status = 'confirmed' and new.order_status = 'preparing' then
