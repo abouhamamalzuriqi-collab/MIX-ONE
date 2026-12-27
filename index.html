@@ -826,7 +826,7 @@ async function refreshAdminRecoveryRequests(){
  box.textContent='جارٍ تحميل طلبات الاستعادة...';
  try{
   const [requests,profiles]=await Promise.all([
-   api('/rest/v1/customer_recovery_requests?select=id,phone,request_type,status,admin_notes,created_at,verified_at,verified_by&order=created_at.desc&limit=100'),
+   api('/rest/v1/customer_recovery_requests?select=id,phone,request_type,status,admin_notes,created_at,verified_at,verified_by,verified_customer_id&order=created_at.desc&limit=100'),
    api('/rest/v1/profiles?select=id,email,display_name,phone&role=eq.customer')
   ]);
   const profilesByPhone=new Map();
@@ -841,12 +841,12 @@ async function refreshAdminRecoveryRequests(){
   if(!(requests||[]).length){box.innerHTML='<div class="empty">لا توجد طلبات استعادة حالياً.</div>';return;}
   box.innerHTML=requests.map(r=>{
    const matches=profilesByPhone.get(normalizeRecoveryPhone(r.phone))||[];
-   const p=matches.length===1?matches[0]:null;
-   const verified=Boolean(r.verified_at&&r.verified_by);
+   const verified=Boolean(r.verified_at&&r.verified_by&&r.verified_customer_id);
+   const p=verified?(profiles||[]).find(profile=>profile.id===r.verified_customer_id):(matches.length===1?matches[0]:null);
    const type=r.request_type==='password'?'نسيان كلمة المرور':'نسيان البريد الإلكتروني';
    const status={pending:'جديد',processing:'قيد التحقق اليدوي',verified:'تم التحقق من ملكية الهاتف',resolved:'مكتمل'}[r.status]||r.status;
-   const customerName=matches.length>1?'توجد عدة حسابات مرتبطة بهذا الرقم؛ يلزم حل التعارض':(p?.display_name||'لم يُعثر على حساب مطابق');
-   const emailText=!verified?'لا يُعرض قبل تأكيد ملكية الهاتف':(matches.length!==1?'تعذر تحديد حساب واحد بأمان':(p.email||'لا يوجد بريد إلكتروني مرتبط؛ يمكن متابعة الاستعادة عبر الهاتف'));
+   const customerName=verified?(p?.display_name||'الحساب الذي تم التحقق منه لم يعد متاحاً'):(matches.length>1?'توجد عدة حسابات مرتبطة بهذا الرقم؛ يلزم حل التعارض':(p?.display_name||'لم يُعثر على حساب مطابق'));
+   const emailText=!verified?'لا يُعرض قبل تأكيد ملكية الهاتف':(!p?'تعذر تحديد الحساب الذي تم التحقق منه بأمان':(p.email||'لا يوجد بريد إلكتروني مرتبط؛ يمكن متابعة الاستعادة عبر الهاتف'));
    const verificationTime=verified&&r.verified_at?'<br>وقت التحقق: '+esc(new Date(r.verified_at).toLocaleString('ar')):'';
    return '<div class="adminitem" style="display:block;margin-bottom:9px"><div class="section-title"><b>'+type+'</b><span class="muted">'+status+'</span></div><div class="notice">رقم الهاتف: <b>'+esc(r.phone)+'</b><br>العميل: '+esc(customerName)+'<br>البريد المرتبط: '+esc(emailText)+verificationTime+'<br>وقت الطلب: '+esc(new Date(r.created_at).toLocaleString('ar'))+'</div><label class="notice">ملاحظات التحقق اليدوي<textarea class="field" id="recovery-note-'+esc(r.id)+'" rows="2" maxlength="1000" '+(verified?'disabled':'')+'>'+esc(r.admin_notes||'')+'</textarea></label>'+(verified?'':'<button type="button" class="btn secondary small" data-request-id="'+esc(r.id)+'" onclick="saveRecoveryAdminNote(this.dataset.requestId,this)">حفظ الملاحظة</button>')+' '+(r.status==='pending'?'<button type="button" class="btn small" data-request-id="'+esc(r.id)+'" onclick="updateRecoveryRequestStatus(this.dataset.requestId,\'processing\',this)">بدء التحقق اليدوي</button>':'')+' '+(r.status==='processing'?'<button type="button" class="btn small" data-request-id="'+esc(r.id)+'" onclick="verifyRecoveryRequestOwnership(this.dataset.requestId,this)">تأكيد ملكية الهاتف وإظهار البريد</button>':'')+' '+(r.status!=='resolved'?'<button type="button" class="btn success small" data-request-id="'+esc(r.id)+'" onclick="updateRecoveryRequestStatus(this.dataset.requestId,\'resolved\',this)">تحديد كمكتمل</button>':'')+'</div>';
   }).join('');
