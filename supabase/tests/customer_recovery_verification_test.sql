@@ -1,6 +1,6 @@
 begin;
 
-select plan(9);
+select plan(10);
 
 select ok(
   exists (
@@ -87,6 +87,18 @@ select ok(
       and pg_get_functiondef(p.oid) ilike '%old.admin_notes is distinct from new.admin_notes%'
   ),
   'verification audit details cannot be edited after approval'
+);
+
+select ok(
+  exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'mixone_guard_customer_recovery_verification'
+      and pg_get_functiondef(p.oid) ilike '%new.verified_customer_id := v_profile_id%'
+  ),
+  'verification stores the exact matched customer profile ID'
 );
 
 select ok(
