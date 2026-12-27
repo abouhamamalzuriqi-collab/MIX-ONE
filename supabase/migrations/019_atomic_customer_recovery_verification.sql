@@ -11,7 +11,8 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_match_count integer;
+  v_match_count integer := 0;
+  v_profile_id uuid;
 begin
   if new.status = 'verified'
      and (
@@ -29,12 +30,18 @@ begin
       raise exception 'يلزم تسجيل المسؤول ووقت التحقق وملاحظة تحقق صحيحة';
     end if;
 
-    select count(*)::integer
-      into v_match_count
-    from public.profiles p
-    where p.role = 'customer'
-      and public.mixone_normalize_phone(p.phone)
-          = public.mixone_normalize_phone(new.phone);
+    -- Lock the matching profile while the recovery row is being verified so
+    -- its phone cannot be changed between the ownership check and this update.
+    for v_profile_id in
+      select p.id
+      from public.profiles p
+      where p.role = 'customer'
+        and public.mixone_normalize_phone(p.phone)
+            = public.mixone_normalize_phone(new.phone)
+      for share
+    loop
+      v_match_count := v_match_count + 1;
+    end loop;
 
     if v_match_count <> 1 then
       raise exception 'لا يمكن اعتماد الطلب: يجب وجود حساب عميل واحد مطابق فقط لهذا الرقم';
