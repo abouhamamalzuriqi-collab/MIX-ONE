@@ -91,6 +91,27 @@ $$;
 alter table public.customer_recovery_requests
   drop constraint if exists customer_recovery_requests_verified_by_fkey;
 
+-- Older UI versions could set status='verified' without an audit trail.
+-- Never treat those rows as verified under the stricter rules: return them to
+-- manual review and require the admin to verify ownership again.
+update public.customer_recovery_requests
+set status = 'processing',
+    verified_at = null,
+    verified_by = null,
+    verified_customer_id = null,
+    admin_notes = concat_ws(
+      E'\\n',
+      nullif(trim(admin_notes), ''),
+      'إعادة التحقق مطلوبة: الاعتماد السابق لا يحتوي سجل تحقق مكتمل.'
+    ),
+    updated_at = pg_catalog.now()
+where status = 'verified'
+  and (
+    verified_at is null
+    or verified_by is null
+    or verified_customer_id is null
+  );
+
 alter table public.customer_recovery_requests
   drop constraint if exists customer_recovery_verified_audit_check;
 
