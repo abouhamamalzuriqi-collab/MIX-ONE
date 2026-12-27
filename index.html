@@ -541,16 +541,16 @@ async function moderateCustomer(customerId,blocked,button){
  const key=String(customerId);if(customerModerationLocks.has(key))return;
  customerModerationLocks.add(key);const oldText=button?.textContent;
  if(button){button.disabled=true;button.textContent='جارٍ التحديث...';}
- let reason=null;
- if(blocked){
-  reason=prompt('اكتب سبب إيقاف حساب العميل (سيظهر للإدارة):');
-  if(reason===null)return;
-  reason=reason.trim();
-  if(!reason){alert('سبب الإيقاف مطلوب.');return;}
-  if(reason.length>500){alert('الحد الأقصى لسبب الإيقاف 500 حرف.');return;}
-  if(!confirm('تأكيد إيقاف هذا الحساب ومنعه من إرسال طلبات جديدة؟'))return;
- }else if(!confirm('تأكيد إعادة تفعيل حساب العميل؟'))return;
  try{
+  let reason=null;
+  if(blocked){
+   reason=prompt('اكتب سبب إيقاف حساب العميل (سيظهر للإدارة):');
+   if(reason===null)return;
+   reason=reason.trim();
+   if(!reason){alert('سبب الإيقاف مطلوب.');return;}
+   if(reason.length>500){alert('الحد الأقصى لسبب الإيقاف 500 حرف.');return;}
+   if(!confirm('تأكيد إيقاف هذا الحساب ومنعه من إرسال طلبات جديدة؟'))return;
+  }else if(!confirm('تأكيد إعادة تفعيل حساب العميل؟'))return;
   await api('/rest/v1/rpc/mixone_set_customer_block',{method:'POST',body:JSON.stringify({p_customer_id:customerId,p_blocked:blocked,p_reason:reason})});
   await refreshAdminCustomers();
   toast(blocked?'تم إيقاف حساب العميل':'تمت إعادة تفعيل حساب العميل');
