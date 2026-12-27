@@ -244,6 +244,8 @@ function markCustomerRegistered(){
 function syncCustomerAuthTabs(){
  const tab=document.getElementById('customerRegisterTab');
  if(tab)tab.classList.toggle('hidden',customerHasRegistered());
+ const accessButton=document.querySelector('.customer-access-btn');
+ if(accessButton&&!customerSession)accessButton.textContent=customerHasRegistered()?'تسجيل الدخول':'دخول / إنشاء حساب العميل';
 }
 function showCustomerAuth(mode){
  if(mode==='register'&&customerHasRegistered())mode='login';
@@ -487,7 +489,7 @@ document.getElementById('adminCustomerMessageForm').addEventListener('submit',as
 
 async function toggleCustomerOrders(){const panel=document.getElementById('customerOrdersPanel');if(!customerSession?.access_token){alert('سجّل الدخول أولاً.');return;}const opening=panel.classList.contains('hidden');panel.classList.toggle('hidden');if(!opening)return;const box=document.getElementById('customerOrdersList');box.textContent='جارٍ تحميل طلباتك...';try{const rows=await customerRequest('/rest/v1/orders?select=id,order_number,customer_name,payment_method,payment_status,order_status,subtotal_yer,delivery_fee_yer,total_yer,created_at,order_items(product_name,quantity,unit_price_yer,line_total_yer)&order=created_at.desc');if(!rows?.length){box.innerHTML='<div class="empty">لا توجد طلبات سابقة في حسابك.</div>';return;}box.innerHTML=rows.map(o=>'<div class="adminitem" style="display:block;margin-bottom:10px"><b>طلب رقم '+esc(o.order_number)+'</b><div class="notice">التاريخ: '+esc(new Date(o.created_at).toLocaleString('ar'))+'<br>حالة الطلب: '+esc(o.order_status)+' · حالة الدفع: '+esc(o.payment_status)+'</div><b>المنتجات:</b>'+(o.order_items||[]).map(it=>'<div class="notice">• '+esc(it.product_name)+' — '+esc(it.quantity)+' × '+money(it.unit_price_yer)+' = '+money(it.line_total_yer)+'</div>').join('')+'<div class="notice">قيمة المنتجات: '+money(o.subtotal_yer)+'<br>التوصيل: '+money(o.delivery_fee_yer)+'<br><b class="price">الإجمالي: '+money(o.total_yer)+'</b></div></div>').join('');}catch(err){box.textContent='تعذر تحميل طلباتك: '+err.message;}}
 function logoutCustomer(){
- const accessButton=document.querySelector('.customer-access-btn');if(accessButton)accessButton.textContent='دخول / إنشاء حساب العميل';
+ const accessButton=document.querySelector('.customer-access-btn');if(accessButton)accessButton.textContent=customerHasRegistered()?'تسجيل الدخول':'دخول / إنشاء حساب العميل';
  const token=customerSession?.access_token;
  customerSession=null;customerProfile=null;saveCustomerSession();
  if(token)fetch(SUPABASE_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+token}}).catch(()=>{});
@@ -972,6 +974,6 @@ async function deleteProduct(id,button){
 function showModal(id){document.getElementById(id).classList.add('show')}function closeModal(id){document.getElementById(id).classList.remove('show')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(s){const t=document.createElement('div');t.textContent=s;t.style='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#ff7900;color:#111;padding:12px 18px;border-radius:9px;z-index:30;font-weight:bold';document.body.appendChild(t);setTimeout(()=>t.remove(),1800)}
-toggleCategoryDrawer(false);renderCategories();renderProducts();updateCart();loadServerCatalog();restoreCustomerSession();
+toggleCategoryDrawer(false);renderCategories();renderProducts();updateCart();loadServerCatalog();syncCustomerAuthTabs();restoreCustomerSession();
 setInterval(()=>{if(authSession&&document.getElementById('adminModal')?.classList.contains('show'))refreshAdminRecoveryRequests();},30000);
 </script></body></html>
