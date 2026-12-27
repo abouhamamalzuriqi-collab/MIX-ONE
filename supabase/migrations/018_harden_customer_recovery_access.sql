@@ -3,8 +3,10 @@
 -- RLS controls rows; these grants also remove unnecessary table access from anon/PUBLIC.
 
 alter table public.customer_recovery_requests
-  add column if not exists verified_customer_id uuid
-  references public.profiles(id) on delete set null;
+  add column if not exists verified_customer_id uuid;
+
+-- Keep this immutable ID as an audit reference even if the customer profile
+-- is later deleted; the admin UI will hide the email if the profile is gone.
 
 alter table public.customer_recovery_requests enable row level security;
 
