@@ -66,6 +66,11 @@ begin
 end;
 $$;
 
+-- Preserve the verifier UUID as audit data if the admin Auth user is later deleted.
+-- The UUID is intentionally not a live foreign key after verification is introduced.
+alter table public.customer_recovery_requests
+  drop constraint if exists customer_recovery_requests_verified_by_fkey;
+
 alter table public.customer_recovery_requests
   drop constraint if exists customer_recovery_verified_audit_check;
 
