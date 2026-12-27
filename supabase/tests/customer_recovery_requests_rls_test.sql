@@ -47,6 +47,11 @@ select ok(
 );
 
 select ok(
+  not has_table_privilege('authenticated', 'public.customer_recovery_requests', 'truncate'),
+  'authenticated cannot truncate recovery requests'
+);
+
+select ok(
   exists (
     select 1
     from pg_policies
