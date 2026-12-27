@@ -857,23 +857,10 @@ async function verifyRecoveryRequestOwnership(id,button){
  const field=document.getElementById('recovery-note-'+id);
  const note=String(field?.value||'').trim();
  if(note.length<10){alert('سجّل أولاً ملاحظة توضح كيف تحققت الإدارة من ملكية رقم الهاتف (10 أحرف على الأقل).');field?.focus();return;}
- const old=button?.textContent;if(button){button.disabled=true;button.textContent='جارٍ فحص الحساب...';}
+ if(!confirm('هل تحققت فعلياً وبشكل مستقل من أن مقدم الطلب هو مالك رقم الهاتف؟ تطابق الرقم مع الحساب وحده لا يكفي. سيجري التحقق النهائي داخل قاعدة البيانات قبل إظهار البريد.'))return;
+ const old=button?.textContent;if(button){button.disabled=true;button.textContent='جارٍ تسجيل التحقق الآمن...';}
  try{
-  // Do not mark a request verified unless its phone resolves to exactly one customer profile.
-  const [requestRows,profiles]=await Promise.all([
-   api('/rest/v1/customer_recovery_requests?select=id,phone,status&id=eq.'+encodeURIComponent(id)+'&limit=1'),
-   api('/rest/v1/profiles?select=id,phone&role=eq.customer')
-  ]);
-  const request=requestRows?.[0];
-  if(!request||request.status!=='processing')throw new Error('الطلب لم يعد في حالة التحقق اليدوي؛ حدّث القائمة وحاول مجدداً.');
-  const normalize=value=>String(value||'').replace(/\\D/g,'').replace(/^0/,'').slice(-9);
-  const key=normalize(request.phone);
-  const matches=(profiles||[]).filter(p=>key&&normalize(p.phone)===key);
-  if(matches.length!==1)throw new Error(matches.length>1?'لا يمكن اعتماد التحقق: يوجد أكثر من حساب مرتبط بهذا الرقم. يجب حل التعارض أولاً.':'لا يمكن اعتماد التحقق: لم يُعثر على حساب عميل مطابق لهذا الرقم.');
-  if(!confirm('هل تحققت فعلياً وبشكل مستقل من أن مقدم الطلب هو مالك رقم الهاتف؟ لا يكفي تطابق الرقم مع الحساب وحده. بعد التأكيد سيظهر البريد المرتبط بهذا الحساب داخل لوحة الإدارة.'))return;
-  button&&(button.textContent='جارٍ تسجيل التحقق...');
-  const now=new Date().toISOString();
-  await api('/rest/v1/customer_recovery_requests?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({status:'verified',admin_notes:note,verified_at:now,verified_by:authSession.user.id,updated_at:now})});
+  await api('/rest/v1/rpc/mixone_verify_customer_recovery_request',{method:'POST',body:JSON.stringify({p_request_id:id,p_admin_notes:note})});
   await refreshAdminRecoveryRequests();
   toast('تم تسجيل التحقق من ملكية الهاتف');
  }catch(err){alert('تعذر تسجيل التحقق: '+err.message);}
