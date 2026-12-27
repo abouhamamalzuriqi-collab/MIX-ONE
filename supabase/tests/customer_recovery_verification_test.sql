@@ -1,6 +1,6 @@
 begin;
 
-select plan(7);
+select plan(9);
 
 select ok(
   exists (
@@ -63,6 +63,30 @@ select ok(
       and pg_get_functiondef(p.oid) ilike '%for share%'
   ),
   'verification guard locks the matching customer profile during the check'
+);
+
+select ok(
+  exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'mixone_guard_customer_recovery_verification'
+      and pg_get_functiondef(p.oid) ilike '%old.status <> ''processing''%'
+  ),
+  'verification guard requires the request to be in manual processing first'
+);
+
+select ok(
+  exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'mixone_guard_customer_recovery_verification'
+      and pg_get_functiondef(p.oid) ilike '%old.admin_notes is distinct from new.admin_notes%'
+  ),
+  'verification audit details cannot be edited after approval'
 );
 
 select ok(
