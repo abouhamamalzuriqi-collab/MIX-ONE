@@ -410,6 +410,7 @@ async function loadCityInventory(){
  activeInventoryCityId=cityId;
  const box=document.getElementById('cityInventoryList'),summary=document.getElementById('cityInventorySummary');
  if(!cityId){box.innerHTML='<div class="empty">اختر مدينة نشطة أولاً.</div>';summary.textContent='';return;}
+ summary.textContent='';
  box.textContent='جارٍ تحميل مخزون المدينة...';
  try{
   const [rows,reservedByProduct]=await Promise.all([
