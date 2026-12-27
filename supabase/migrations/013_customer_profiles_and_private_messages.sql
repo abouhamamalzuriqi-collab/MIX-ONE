@@ -7,7 +7,7 @@ alter table public.profiles
   add column if not exists city text,
   add column if not exists location text;
 
-do $
+do $$
 begin
   if not exists (
     select 1
@@ -20,7 +20,7 @@ begin
       check (gender is null or gender in ('male','female'));
   end if;
 end;
-$;
+$$;
 
 update public.profiles p
 set email = u.email
