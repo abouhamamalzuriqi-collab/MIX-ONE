@@ -458,7 +458,7 @@ document.getElementById('cityForm').addEventListener('submit',async e=>{
  finally{b.disabled=false;}
 });
 async function getCityReservedQuantities(cityId){
- const rows=await api('/rest/v1/orders?select=payment_status,order_status,stock_deducted_at,order_items(product_id,quantity)&city_id=eq.'+encodeURIComponent(cityId)+'&stock_deducted_at=is.null&order_status=not.eq.cancelled');
+ const rows=await api('/rest/v1/orders?select=payment_status,order_status,stock_deducted_at,order_items(product_id,quantity)&city_id=eq.'+encodeURIComponent(cityId)+'&stock_deducted_at=is.null');
  const reserved=new Map();
  (rows||[]).forEach(order=>{
   if(['failed','refunded'].includes(String(order.payment_status||'')))return;
