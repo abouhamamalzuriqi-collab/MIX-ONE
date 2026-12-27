@@ -281,7 +281,7 @@ async function loadCustomerProfile(){
 document.getElementById('customerLoginForm').addEventListener('submit',async e=>{
  e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
  try{
-  const response=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:d.email,password:d.password})});
+  const response=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:String(d.email||'').trim().toLowerCase(),password:d.password})});
   const data=await response.json();if(!response.ok)throw new Error(data.msg||data.message||'تعذر تسجيل الدخول');
   customerSession=data;await loadCustomerProfile();e.target.reset();
  }catch(err){customerSession=null;customerProfile=null;alert(err.message)}
@@ -289,7 +289,7 @@ document.getElementById('customerLoginForm').addEventListener('submit',async e=>
 document.getElementById('customerRegisterForm').addEventListener('submit',async e=>{
  e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
  try{
-  const response=await fetch(SUPABASE_URL+'/auth/v1/signup',{method:'POST',headers:{'apikey':SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:d.email,password:d.password,data:{display_name:d.display_name,phone:d.phone,city:d.city,location:d.location,gender:d.gender}})});
+  const response=await fetch(SUPABASE_URL+'/auth/v1/signup',{method:'POST',headers:{'apikey':SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:String(d.email||'').trim().toLowerCase(),password:d.password,data:{display_name:d.display_name,phone:d.phone,city:d.city,location:d.location,gender:d.gender}})});
   const data=await response.json();if(!response.ok)throw new Error(data.msg||data.message||'تعذر إنشاء الحساب');
   e.target.reset();
   if(data.access_token){customerSession=data;await loadCustomerProfile();}
