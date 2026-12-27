@@ -367,7 +367,7 @@ async function refreshAdminCities(){
  const rows=await api('/rest/v1/cities?select=id,name,governorate,sort_order,is_active&order=sort_order.asc,name.asc');
  adminCitiesData=rows||[];
  const box=document.getElementById('adminCities');
- box.innerHTML=adminCitiesData.length?adminCitiesData.map(c=>'<div class="adminitem"><div style="flex:1"><b>'+esc(c.name)+'</b><div class="notice">'+esc(c.governorate||'')+' · '+(c.is_active?'نشطة':'متوقفة')+' · الترتيب '+Number(c.sort_order||0)+'</div></div><div class="tools"><button class="btn secondary small" data-city-id="'+esc(c.id)+'" onclick="editCity(this.dataset.cityId)">تعديل</button><button class="btn '+(c.is_active?'secondary':'success')+' small" data-city-id="'+esc(c.id)+'" onclick="toggleCityActive(this.dataset.cityId)">'+(c.is_active?'إيقاف':'تفعيل')+'</button></div></div>').join(''):'<div class="empty">لم تُضف أي مدينة بعد.</div>';
+ box.innerHTML=adminCitiesData.length?adminCitiesData.map(c=>'<div class="adminitem"><div style="flex:1"><b>'+esc(c.name)+'</b><div class="notice">'+esc(c.governorate||'')+' · '+(c.is_active?'نشطة':'متوقفة')+' · الترتيب '+Number(c.sort_order||0)+'</div></div><div class="tools"><button class="btn secondary small" data-city-id="'+esc(c.id)+'" onclick="editCity(this.dataset.cityId)">تعديل</button><button class="btn '+(c.is_active?'secondary':'success')+' small" data-city-id="'+esc(c.id)+'" onclick="toggleCityActive(this.dataset.cityId,this)">'+(c.is_active?'إيقاف':'تفعيل')+'</button></div></div>').join(''):'<div class="empty">لم تُضف أي مدينة بعد.</div>';
  const sel=document.getElementById('cityInventorySelect'),previous=activeInventoryCityId||sel.value;
  sel.innerHTML=adminCitiesData.filter(c=>c.is_active).map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
  if(adminCitiesData.some(c=>c.is_active&&c.id===previous))sel.value=previous;
@@ -384,10 +384,20 @@ function editCity(id){
  document.getElementById('saveCityButton').textContent='حفظ التعديلات';document.getElementById('cancelCityEdit').classList.remove('hidden');
  f.scrollIntoView({behavior:'smooth',block:'center'});
 }
-async function toggleCityActive(id){
- const c=adminCitiesData.find(x=>String(x.id)===String(id));if(!c)return;
- try{await api('/rest/v1/cities?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({is_active:!c.is_active})});await refreshAdminCities();toast(c.is_active?'تم إيقاف المدينة':'تم تفعيل المدينة');}
- catch(err){alert('تعذر تغيير حالة المدينة: '+err.message);}
+const cityActionLocks=new Set();
+async function toggleCityActive(id,button){
+ const key=String(id),c=adminCitiesData.find(x=>String(x.id)===key);
+ if(!c||cityActionLocks.has(key))return;
+ cityActionLocks.add(key);
+ const oldText=button?.textContent;
+ if(button){button.disabled=true;button.textContent='جارٍ التحديث...';}
+ try{
+  const changed=await api('/rest/v1/cities?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({is_active:!c.is_active})});
+  if(!Array.isArray(changed)||changed.length!==1)throw new Error('لم تؤكد قاعدة البيانات تحديث حالة المدينة.');
+  await refreshAdminCities();
+  toast(c.is_active?'تم إيقاف المدينة':'تم تفعيل المدينة');
+ }catch(err){alert('تعذر تغيير حالة المدينة: '+err.message);}
+ finally{cityActionLocks.delete(key);if(button){button.disabled=false;button.textContent=oldText||(c.is_active?'إيقاف':'تفعيل');}}
 }
 document.getElementById('cityForm').addEventListener('submit',async e=>{
  e.preventDefault();if(!authSession){alert('سجّل الدخول بحساب المدير.');return;}
