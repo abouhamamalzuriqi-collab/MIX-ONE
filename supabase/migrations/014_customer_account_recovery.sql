@@ -111,3 +111,26 @@ begin
   return new;
 end;
 $$;
+
+
+-- Customer phone numbers are login identities and must not be changed through profile edits.
+create or replace function public.mixone_guard_customer_phone_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if old.role = 'customer' and new.phone is distinct from old.phone then
+    raise exception 'رقم الهاتف الموثق لا يمكن تغييره من الملف الشخصي';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists mixone_guard_customer_phone_change_trigger on public.profiles;
+create trigger mixone_guard_customer_phone_change_trigger
+before update of phone on public.profiles
+for each row execute function public.mixone_guard_customer_phone_change();
+
+revoke all on function public.mixone_guard_customer_phone_change() from public;
