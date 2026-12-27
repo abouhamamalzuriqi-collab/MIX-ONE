@@ -1,6 +1,6 @@
 begin;
 
-select plan(18);
+select plan(19);
 
 select ok(
   exists (
@@ -194,6 +194,20 @@ select ok(
       and pg_get_functiondef(p.oid) ilike '%new.status <> ''resolved''%'
   ),
   'a verified recovery request cannot be reopened or moved to another status except resolved'
+);
+
+select ok(
+  not exists (
+    select 1
+    from public.customer_recovery_requests
+    where status = 'verified'
+      and (
+        verified_at is null
+        or verified_by is null
+        or verified_customer_id is null
+      )
+  ),
+  'no legacy recovery request remains verified without a complete audit trail'
 );
 
 select ok(
