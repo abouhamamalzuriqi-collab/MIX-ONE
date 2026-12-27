@@ -345,7 +345,7 @@ async function toggleCategoryActive(id,active){if(!confirm(active?'تفعيل ه
 document.getElementById('categoryForm').addEventListener('submit',async e=>{e.preventDefault();if(!authSession){alert('سجّل الدخول أولاً');return}const f=e.target,d=Object.fromEntries(new FormData(f));const name=(d.name||'').trim();if(!name){alert('اكتب اسم التصنيف');return}const payload={name,parent_id:d.parent_id||null,sort_order:Number(d.sort_order)||0,is_active:f.elements.is_active.checked};const id=d.id;const btn=document.getElementById('saveCategoryButton');btn.disabled=true;try{if(id){const updated=await api('/rest/v1/categories?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify(payload)});if(!Array.isArray(updated)||updated.length!==1)throw new Error('لم يتم تحديث التصنيف')}else{const slug='cat-'+Date.now().toString(36);const created=await api('/rest/v1/categories',{method:'POST',body:JSON.stringify({...payload,slug,icon:'🛍️'})});if(!Array.isArray(created)||created.length!==1)throw new Error('لم تؤكد قاعدة البيانات إنشاء التصنيف')}resetCategoryForm();await refreshAdminProducts();toast(id?'تم تحديث التصنيف':'تم إنشاء التصنيف')}catch(err){alert('تعذر حفظ التصنيف: '+err.message+' — تأكد من صلاحيات المدير وأن التصنيف الأعلى صحيح')}finally{btn.disabled=false}});
 
 
-let adminCitiesData=[],activeInventoryCityId='';
+let adminCitiesData=[],activeInventoryCityId='',cityInventoryLoadSequence=0;
 async function initAdminCities(){
  const list=document.getElementById('adminCities');list.textContent='جارٍ تحميل المدن والمنتجات...';
  try{await refreshAdminProducts();await refreshAdminCities();}catch(err){list.textContent='تعذر تحميل بيانات المدن: '+err.message;}
@@ -406,6 +406,7 @@ async function getCityReservedQuantities(cityId){
 async function loadCityInventory(){
  if(!authSession)return;
  const cityId=document.getElementById('cityInventorySelect').value;
+ const requestSequence=++cityInventoryLoadSequence;
  activeInventoryCityId=cityId;
  const box=document.getElementById('cityInventoryList'),summary=document.getElementById('cityInventorySummary');
  if(!cityId){box.innerHTML='<div class="empty">اختر مدينة نشطة أولاً.</div>';summary.textContent='';return;}
@@ -415,6 +416,7 @@ async function loadCityInventory(){
    api('/rest/v1/product_city_inventory?select=id,product_id,quantity&city_id=eq.'+encodeURIComponent(cityId)),
    getCityReservedQuantities(cityId)
   ]);
+  if(requestSequence!==cityInventoryLoadSequence||document.getElementById('cityInventorySelect').value!==cityId)return;
   const byProduct=new Map((rows||[]).map(x=>[String(x.product_id),x]));
   const activeProducts=products.filter(p=>p.is_active);
   const assigned=activeProducts.reduce((n,p)=>n+Number(byProduct.get(String(p.id))?.quantity||0),0);
@@ -424,7 +426,7 @@ async function loadCityInventory(){
    const row=byProduct.get(String(p.id)),qty=row?Number(row.quantity):0,reserved=Number(reservedByProduct.get(String(p.id))||0),available=Math.max(0,qty-reserved);
    return '<div class="adminitem stock-admin-item"><div style="flex:1;min-width:0"><b>'+esc(p.name)+'</b><div class="stock-meta">السعر: '+money(p.price_yer??p.price)+'</div><div class="stock-meta">المخزون: <b>'+qty+'</b> · المحجوز: <b>'+reserved+'</b> · المتاح: <b>'+available+'</b></div></div><div class="stock-edit"><input class="field" id="cityqty-'+esc(p.id)+'" type="number" min="'+reserved+'" step="1" value="'+qty+'" aria-label="كمية '+esc(p.name)+'" title="لا يمكن أن تقل الكمية عن المحجوز: '+reserved+'"><button type="button" class="btn small" data-product-id="'+esc(p.id)+'" onclick="saveCityStock(this.dataset.productId,this)"><span aria-hidden="true">✓</span> حفظ</button><span id="citysave-status-'+esc(p.id)+'" class="notice" role="status"></span></div></div>';
   }).join(''):'<div class="empty">لا توجد منتجات نشطة حالياً.</div>';
- }catch(err){box.textContent='تعذر تحميل مخزون المدينة: '+err.message;}
+ }catch(err){if(requestSequence===cityInventoryLoadSequence&&document.getElementById('cityInventorySelect').value===cityId)box.textContent='تعذر تحميل مخزون المدينة: '+err.message;}
 }
 async function saveCityStock(productId,button){
  const citySelect=document.getElementById('cityInventorySelect');
