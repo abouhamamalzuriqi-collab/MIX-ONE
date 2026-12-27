@@ -59,13 +59,17 @@ begin
     raise exception 'نوع طلب الاستعادة غير صحيح';
   end if;
 
+  -- Serialize submissions for the same normalized phone and request type.
+  -- This closes the race where concurrent requests both pass the duplicate check.
+  perform pg_advisory_xact_lock(hashtextextended(v_phone || ':' || v_type, 0));
+
   -- Avoid repeated notifications for the same number in a short period.
   if exists (
     select 1
     from public.customer_recovery_requests r
     where r.phone = v_phone
       and r.request_type = v_type
-      and r.status in ('pending','processing')
+      and r.status in ('pending','processing','verified')
       and r.created_at > now() - interval '10 minutes'
   ) then
     return jsonb_build_object('accepted', true, 'duplicate', true);
