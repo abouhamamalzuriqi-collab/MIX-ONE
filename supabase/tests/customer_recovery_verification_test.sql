@@ -1,6 +1,6 @@
 begin;
 
-select plan(19);
+select plan(20);
 
 select ok(
   exists (
@@ -194,6 +194,18 @@ select ok(
       and pg_get_functiondef(p.oid) ilike '%new.status <> ''resolved''%'
   ),
   'a verified recovery request cannot be reopened or moved to another status except resolved'
+);
+
+select ok(
+  exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'mixone_guard_customer_recovery_verification'
+      and pg_get_functiondef(p.oid) ilike '%old.request_type is distinct from new.request_type%'
+  ),
+  'original phone, request type, and submission time cannot be rewritten'
 );
 
 select ok(
