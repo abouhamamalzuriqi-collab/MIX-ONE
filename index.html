@@ -412,7 +412,7 @@ document.getElementById('customerPasswordResetForm').addEventListener('submit',a
 document.getElementById('customerEmailRecoveryForm').addEventListener('submit',async e=>{
  e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
  try{
-  const response=await fetch(SUPABASE_URL+'/auth/v1/verify',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({phone:String(d.phone||'').trim(),token:String(d.token||'').trim(),type:'sms'})});
+  const response=await fetch(SUPABASE_URL+'/auth/v1/verify',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({phone:toE164Phone(d.phone),token:String(d.token||'').trim(),type:'sms'})});
   const session=await response.json();if(!response.ok)throw new Error(session.msg||session.message||'رمز SMS غير صحيح');
   customerSession=session;saveCustomerSession();await loadCustomerProfile();
   alert(customerProfile.email?'البريد الإلكتروني المرتبط بحسابك هو: '+customerProfile.email:'لا يوجد بريد إلكتروني محفوظ في حسابك. يمكنك استخدام رقم الهاتف لتسجيل الدخول.');
