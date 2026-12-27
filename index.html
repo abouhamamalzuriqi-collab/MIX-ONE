@@ -789,22 +789,20 @@ async function refreshAdminRecoveryRequests(){
    const p=byPhone.get(normalizeRecoveryPhone(r.phone));
    const type=r.request_type==='password'?'نسيان كلمة المرور':'نسيان البريد الإلكتروني';
    const status={pending:'جديد',processing:'قيد المعالجة',resolved:'مكتمل'}[r.status]||r.status;
-   return '<div class="adminitem" style="display:block;margin-bottom:9px"><div class="section-title"><b>'+type+'</b><span class="muted">'+status+'</span></div><div class="notice">رقم الهاتف: <b>'+esc(r.phone)+'</b><br>العميل: '+esc(p?.display_name||'لم يُعثر على حساب مطابق')+'<br>البريد المرتبط: '+(r.request_type==='email'?'يظهر للعميل بعد تأكيد رقم الهاتف':esc(p?.email||'غير متوفر'))+'<br>وقت الطلب: '+esc(new Date(r.created_at).toLocaleString('ar'))+(r.admin_notes?'<br>ملاحظات الإدارة: '+esc(r.admin_notes):'')+'</div>'+'<button type="button" class="btn small" data-phone="'+esc(r.phone)+'" data-request-id="'+esc(r.id)+'" onclick="sendCustomerPasswordResetOtp(this.dataset.phone,this.dataset.requestId,this)">'+(r.request_type==='password'?'إرسال رمز SMS لاستعادة كلمة المرور':'إرسال رمز SMS للتحقق من الهاتف')+'</button> '+(r.status!=='resolved'?'<button type="button" class="btn success small" data-request-id="'+esc(r.id)+'" onclick="updateRecoveryRequestStatus(this.dataset.requestId,\'resolved\',this)">تحديد كمكتمل</button>':'')+'</div>';
+   return '<div class="adminitem" style="display:block;margin-bottom:9px"><div class="section-title"><b>'+type+'</b><span class="muted">'+status+'</span></div><div class="notice">رقم الهاتف: <b>'+esc(r.phone)+'</b><br>العميل: '+esc(p?.display_name||'لم يُعثر على حساب مطابق')+'<br>البريد المرتبط: '+(r.request_type==='email'?'لا يُعرض قبل التحقق من ملكية الحساب':esc(p?.email||'غير متوفر'))+'<br>وقت الطلب: '+esc(new Date(r.created_at).toLocaleString('ar'))+'</div><label class="notice">ملاحظات التحقق اليدوي<textarea class="field" id="recovery-note-'+esc(r.id)+'" rows="2" maxlength="1000">'+esc(r.admin_notes||'')+'</textarea></label><button type="button" class="btn secondary small" data-request-id="'+esc(r.id)+'" onclick="saveRecoveryAdminNote(this.dataset.requestId,this)">حفظ الملاحظة</button> '+(r.status==='pending'?'<button type="button" class="btn small" data-request-id="'+esc(r.id)+'" onclick="updateRecoveryRequestStatus(this.dataset.requestId,\\'processing\\',this)">بدء التحقق اليدوي</button>':'')+' '+(r.status!=='resolved'?'<button type="button" class="btn success small" data-request-id="'+esc(r.id)+'" onclick="updateRecoveryRequestStatus(this.dataset.requestId,\\'resolved\\',this)">تحديد كمكتمل</button>':'')+'</div>'
   }).join('');
  }catch(err){box.textContent='تعذر تحميل طلبات الاستعادة: '+err.message;}
 }
-async function sendCustomerPasswordResetOtp(phone,requestId,button){
- if(!authSession||!phone)return;
- if(!confirm('إرسال رمز تحقق برسالة SMS إلى '+phone+'؟'))return;
- const old=button?.textContent;if(button){button.disabled=true;button.textContent='جارٍ الإرسال...';}
+async function saveRecoveryAdminNote(id,button){
+ if(!authSession||!id)return;
+ const field=document.getElementById('recovery-note-'+id);
+ if(!field)return;
+ const old=button?.textContent;if(button){button.disabled=true;button.textContent='جارٍ الحفظ...';}
  try{
-  const response=await fetch(SUPABASE_URL+'/auth/v1/otp',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({phone:toE164Phone(phone),create_user:false})});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.msg||data.message||'تعذر إرسال رمز SMS. تحقق من إعداد مزود الرسائل.');
-  await updateRecoveryRequestStatus(requestId,'processing');
-  toast('تم إرسال رمز التحقق إلى هاتف العميل');
- }catch(err){alert('تعذر إرسال الرمز: '+err.message);}
- finally{if(button){button.disabled=false;button.textContent=old||'إرسال رمز SMS للتحقق أو الاستعادة';}}
+  await api('/rest/v1/customer_recovery_requests?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({admin_notes:field.value.trim(),updated_at:new Date().toISOString()})});
+  toast('تم حفظ ملاحظة التحقق');
+ }catch(err){alert('تعذر حفظ الملاحظة: '+err.message);}
+ finally{if(button){button.disabled=false;button.textContent=old||'حفظ الملاحظة';}}
 }
 async function updateRecoveryRequestStatus(id,status,button){
  if(!authSession||!id)return;
