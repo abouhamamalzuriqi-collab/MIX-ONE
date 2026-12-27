@@ -1,6 +1,6 @@
 begin;
 
-select plan(6);
+select plan(7);
 
 select ok(
   exists (
@@ -51,6 +51,18 @@ select ok(
     'execute'
   ),
   'authenticated can invoke the RPC and database admin checks authorize it'
+);
+
+select ok(
+  exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'mixone_guard_customer_recovery_verification'
+      and pg_get_functiondef(p.oid) ilike '%for share%'
+  ),
+  'verification guard locks the matching customer profile during the check'
 );
 
 select ok(
