@@ -1,6 +1,6 @@
 begin;
 
-select plan(11);
+select plan(12);
 
 select ok(
   exists (
@@ -99,6 +99,16 @@ select ok(
       and pg_get_functiondef(p.oid) ilike '%new.verified_customer_id := v_profile_id%'
   ),
   'verification stores the exact matched customer profile ID'
+);
+
+select ok(
+  exists (
+    select 1
+    from pg_constraint
+    where conrelid = 'public.customer_recovery_requests'::regclass
+      and conname = 'customer_recovery_verified_audit_check'
+  ),
+  'verified recovery rows require timestamp, verifier, and exact customer ID'
 );
 
 set local role authenticated;
