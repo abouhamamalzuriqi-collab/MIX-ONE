@@ -49,6 +49,7 @@ begin
   v_phone := case
     when v_digits like '00967%' then substr(v_digits, 3)
     when v_digits like '0%' and length(v_digits) = 10 then '967' || substr(v_digits, 2)
+    when length(v_digits) = 9 and v_digits like '7%' then '967' || v_digits
     else v_digits
   end;
   if length(v_phone) < 7 or length(v_phone) > 20 then
