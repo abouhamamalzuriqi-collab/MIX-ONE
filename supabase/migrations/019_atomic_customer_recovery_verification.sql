@@ -30,6 +30,7 @@ begin
        or old.verified_at is distinct from new.verified_at
        or old.verified_by is distinct from new.verified_by
        or old.verified_customer_id is distinct from new.verified_customer_id
+       or (old.status is distinct from new.status and new.status <> 'resolved')
      ) then
     raise exception 'لا يمكن تعديل بيانات التحقق بعد اعتماد ملكية الحساب';
   end if;
