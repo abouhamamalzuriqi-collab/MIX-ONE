@@ -421,7 +421,7 @@ document.getElementById('customerPasswordResetForm').addEventListener('submit',a
   const session=await verify.json();if(!verify.ok)throw new Error(session.msg||session.message||'رمز SMS غير صحيح');
   const change=await fetch(SUPABASE_URL+'/auth/v1/user',{method:'PUT',headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({password:d.password})});
   const changed=await change.json().catch(()=>({}));if(!change.ok)throw new Error(changed.msg||changed.message||'تعذر تغيير كلمة المرور');
-  customerSession=session;saveCustomerSession();await loadCustomerProfile();e.target.reset();toast('تم تغيير كلمة المرور بنجاح');
+  customerSession=session;saveCustomerSession();await loadCustomerProfile();markCustomerRegistered();e.target.reset();toast('تم تغيير كلمة المرور بنجاح');
  }catch(err){alert(err.message)}
 });
 document.getElementById('customerEmailRecoveryForm').addEventListener('submit',async e=>{
@@ -429,7 +429,7 @@ document.getElementById('customerEmailRecoveryForm').addEventListener('submit',a
  try{
   const response=await fetch(SUPABASE_URL+'/auth/v1/verify',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({phone:toE164Phone(d.phone),token:String(d.token||'').trim(),type:'sms'})});
   const session=await response.json();if(!response.ok)throw new Error(session.msg||session.message||'رمز SMS غير صحيح');
-  customerSession=session;saveCustomerSession();await loadCustomerProfile();
+  customerSession=session;saveCustomerSession();await loadCustomerProfile();markCustomerRegistered();
   alert(customerProfile.email?'البريد الإلكتروني المرتبط بحسابك هو: '+customerProfile.email:'لا يوجد بريد إلكتروني محفوظ في حسابك. يمكنك استخدام رقم الهاتف لتسجيل الدخول.');
   e.target.reset();
  }catch(err){alert(err.message)}
