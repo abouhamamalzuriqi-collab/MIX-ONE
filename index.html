@@ -312,6 +312,7 @@ function handleCustomerPasswordRecoveryRedirect(){
  const params=new URLSearchParams(window.location.hash.slice(1));
  if(params.get('type')!=='recovery'||!params.get('access_token'))return false;
  showModal('customerModal');showCustomerRecovery();
+ document.getElementById('customerLoginForm')?.classList.add('hidden');
  document.getElementById('customerPasswordRecoveryForm')?.classList.add('hidden');
  document.getElementById('customerSetNewPasswordForm')?.classList.remove('hidden');
  return true;
