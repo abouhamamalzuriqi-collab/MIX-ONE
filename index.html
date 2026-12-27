@@ -841,7 +841,7 @@ async function refreshAdminRecoveryRequests(){
   if(!(requests||[]).length){box.innerHTML='<div class="empty">لا توجد طلبات استعادة حالياً.</div>';return;}
   box.innerHTML=requests.map(r=>{
    const matches=profilesByPhone.get(normalizeRecoveryPhone(r.phone))||[];
-   const verified=Boolean(r.verified_at&&r.verified_by&&r.verified_customer_id);
+   const verified=['verified','resolved'].includes(r.status)&&Boolean(r.verified_at&&r.verified_by&&r.verified_customer_id);
    const p=verified?(profiles||[]).find(profile=>profile.id===r.verified_customer_id):(matches.length===1?matches[0]:null);
    const type=r.request_type==='password'?'نسيان كلمة المرور':'نسيان البريد الإلكتروني';
    const status={pending:'جديد',processing:'قيد التحقق اليدوي',verified:'تم التحقق من ملكية الهاتف',resolved:'مكتمل'}[r.status]||r.status;
