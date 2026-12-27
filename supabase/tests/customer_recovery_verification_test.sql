@@ -1,6 +1,6 @@
 begin;
 
-select plan(10);
+select plan(11);
 
 select ok(
   exists (
@@ -100,6 +100,21 @@ select ok(
   ),
   'verification stores the exact matched customer profile ID'
 );
+
+set local role authenticated;
+set local request.jwt.claim.sub = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
+
+select throws_ok(
+  $select public.mixone_verify_customer_recovery_request(
+      'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid,
+      'تمت مراجعة ملكية الهاتف يدوياً'
+    )$,
+  'P0001',
+  'غير مصرح: اعتماد ملكية الحساب متاح للمدير فقط',
+  'a signed-in non-admin cannot verify a recovery request'
+);
+
+reset role;
 
 select ok(
   exists (
