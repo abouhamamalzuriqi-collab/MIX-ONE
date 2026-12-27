@@ -11,27 +11,44 @@ as $$
 declare
   v_reserved_quantity bigint := 0;
 begin
-  if new.city_id is null then
-    return new;
+  -- A row cannot be removed while active orders still depend on its stock.
+  if tg_op = 'DELETE' then
+    if old.city_id is null then
+      return old;
+    end if;
+  else
+    if new.city_id is null then
+      return new;
+    end if;
   end if;
 
   select coalesce(sum(oi.quantity), 0)::bigint
     into v_reserved_quantity
   from public.order_items oi
   join public.orders o on o.id = oi.order_id
-  where oi.product_id = new.product_id
-    and o.city_id = new.city_id
+  where oi.product_id = case when tg_op = 'DELETE' then old.product_id else new.product_id end
+    and o.city_id = case when tg_op = 'DELETE' then old.city_id else new.city_id end
     and o.stock_deducted_at is null
     and coalesce(o.order_status, '') <> 'cancelled'
     and coalesce(o.payment_status, '') not in ('failed', 'refunded');
 
-  if new.quantity < v_reserved_quantity then
+  if v_reserved_quantity > 0 and tg_op = 'DELETE' then
+    raise exception
+      'لا يمكن حذف سجل المخزون؛ توجد % قطعة محجوزة في طلبات نشطة',
+      v_reserved_quantity
+      using errcode = '23514';
+  end if;
+
+  if tg_op <> 'DELETE' and new.quantity < v_reserved_quantity then
     raise exception
       'لا يمكن خفض مخزون المدينة إلى %؛ توجد % قطعة محجوزة في طلبات نشطة',
       new.quantity, v_reserved_quantity
       using errcode = '23514';
   end if;
 
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
   return new;
 end;
 $$;
@@ -42,6 +59,14 @@ drop trigger if exists mixone_guard_city_inventory_reservations_trigger
 create trigger mixone_guard_city_inventory_reservations_trigger
 before insert or update of quantity, product_id, city_id
 on public.product_city_inventory
+for each row
+execute function public.mixone_guard_city_inventory_reservations();
+
+drop trigger if exists mixone_prevent_delete_reserved_city_inventory_trigger
+  on public.product_city_inventory;
+
+create trigger mixone_prevent_delete_reserved_city_inventory_trigger
+before delete on public.product_city_inventory
 for each row
 execute function public.mixone_guard_city_inventory_reservations();
 
