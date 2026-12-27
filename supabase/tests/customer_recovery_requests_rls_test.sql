@@ -1,6 +1,6 @@
 begin;
 
-select plan(9);
+select plan(10);
 
 select ok(
   exists (
@@ -41,7 +41,8 @@ select ok(
 );
 
 select ok(
-  not has_table_privilege('authenticated', 'public.customer_recovery_requests', 'insert,delete'),
+  not has_table_privilege('authenticated', 'public.customer_recovery_requests', 'insert')
+  and not has_table_privilege('authenticated', 'public.customer_recovery_requests', 'delete'),
   'authenticated cannot insert or delete recovery requests directly'
 );
 
