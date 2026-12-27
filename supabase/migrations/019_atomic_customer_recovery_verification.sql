@@ -14,12 +14,21 @@ declare
   v_match_count integer := 0;
   v_profile_id uuid;
 begin
-  if new.status = 'verified'
+  if old.status = 'verified'
      and (
-       old.status is distinct from new.status
+       old.phone is distinct from new.phone
+       or old.admin_notes is distinct from new.admin_notes
        or old.verified_at is distinct from new.verified_at
        or old.verified_by is distinct from new.verified_by
      ) then
+    raise exception 'لا يمكن تعديل بيانات التحقق بعد اعتماد ملكية الحساب';
+  end if;
+
+  if new.status = 'verified' and old.status is distinct from 'verified' then
+    if old.status <> 'processing' then
+      raise exception 'يجب أن يكون الطلب قيد التحقق اليدوي قبل اعتماده';
+    end if;
+
     if auth.uid() is null or not public.is_admin() then
       raise exception 'غير مصرح: اعتماد ملكية الحساب متاح للمدير فقط';
     end if;
