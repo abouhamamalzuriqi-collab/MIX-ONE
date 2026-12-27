@@ -258,6 +258,7 @@ function showCustomerAuth(mode){
 function showCustomerLegacyUpgrade(){
  document.getElementById('customerAuthView').classList.remove('hidden');
  document.getElementById('customerProfileView').classList.add('hidden');
+ document.getElementById('customerRecoveryView').classList.add('hidden');
  ['customerLoginForm','customerRegisterForm','customerOtpForm','customerLegacyOtpForm'].forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById('customerLegacyUpgradeForm').classList.remove('hidden');
 }
