@@ -1,6 +1,6 @@
 begin;
 
-select plan(15);
+select plan(17);
 
 select ok(
   exists (
@@ -158,6 +158,30 @@ select ok(
       and pg_get_functiondef(p.oid) ilike '%لا يمكن تسجيل بيانات التحقق قبل اعتماد الطلب%'
   ),
   'verification audit fields cannot be set before the request is approved'
+);
+
+select ok(
+  exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'mixone_guard_customer_recovery_verification'
+      and pg_get_functiondef(p.oid) ilike '%old.status = ''verified'' and new.status not in (''verified'', ''resolved'')%'
+  ),
+  'verified requests cannot be reverted to pending or processing'
+);
+
+select ok(
+  exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'mixone_guard_customer_recovery_verification'
+      and pg_get_functiondef(p.oid) ilike '%old.status = ''resolved'' and new.status is distinct from ''resolved''%'
+  ),
+  'resolved requests cannot be reopened'
 );
 
 select ok(
