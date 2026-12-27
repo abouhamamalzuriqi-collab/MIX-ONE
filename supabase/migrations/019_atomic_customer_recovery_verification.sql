@@ -1,5 +1,6 @@
 -- MIX ONE: enforce verified ownership checks inside the database transaction.
--- Apply after 018_harden_customer_recovery_access.sql.
+-- Apply after 015_passwordless_phone_accounts.sql, 016_unique_customer_phone.sql,
+-- 017_verified_customer_recovery.sql, and 018_harden_customer_recovery_access.sql.
 -- The client confirmation is not the security boundary: the database also
 -- requires an admin session, a processing request, a sufficiently detailed
 -- manual verification note, and exactly one matching customer profile.
