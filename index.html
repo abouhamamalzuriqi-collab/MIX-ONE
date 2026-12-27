@@ -85,10 +85,14 @@ body{background:radial-gradient(ellipse at 50% -20%,#263447 0,transparent 48%),v
 <div class="modal" id="cartModal" onclick="if(event.target===this)closeModal('cartModal')"><div class="dialog"><div class="section-title"><h2>سلة المشتريات</h2><button class="btn secondary small" onclick="closeModal('cartModal')">إغلاق</button></div><div id="cartItems"></div><div class="rowline"><b>الإجمالي</b><b class="price" id="cartTotal">0 ر.ي</b></div><button class="btn" style="width:100%;margin-top:14px" onclick="openCheckout()">متابعة وإتمام الطلب</button></div></div>
 <div class="modal" id="checkoutModal" onclick="if(event.target===this)closeModal('checkoutModal')"><div class="dialog"><div class="section-title"><h2>بيانات التوصيل</h2><button class="btn secondary small" onclick="closeModal('checkoutModal')">إغلاق</button></div><form class="formgrid" id="checkoutForm"><label>الاسم الكامل<input class="field" name="name" required></label><label>رقم الهاتف<input class="field" name="phone" inputmode="tel" required></label><label>المحافظة<input class="field" name="governorate" required></label><label>المدينة / المديرية<input class="field" name="district" required></label><label>العنوان بالتفصيل<textarea class="field" name="address" rows="2" required></textarea></label><label>طريقة الدفع<select class="field" name="payment"><option value="الدفع عند الاستلام">الدفع عند الاستلام</option><option value="الدفع الإلكتروني (يُفعّل لاحقاً)" disabled>الدفع الإلكتروني (يُفعّل لاحقاً)</option></select></label><button class="btn" type="submit">تأكيد الطلب</button></form><p class="notice" id="checkoutCityInfo">مدينة التوصيل: لم يتم الاختيار بعد.</p></div></div>
 <div class="modal" id="customerModal" onclick="if(event.target===this)closeModal('customerModal')"><div class="dialog"><div class="section-title"><h2>حساب العميل</h2><button class="btn secondary small" onclick="closeModal('customerModal')">إغلاق</button></div>
-<div id="customerAuthView"><div class="tools"><button id="customerLoginTab" class="btn small" type="button" onclick="showCustomerAuth('login')">تسجيل الدخول</button><button id="customerRegisterTab" class="btn secondary small" type="button" onclick="showCustomerAuth('register')">إنشاء حساب</button></div>
-<form id="customerLoginForm" class="formgrid"><label>البريد الإلكتروني أو رقم الهاتف<input class="field" name="identifier" type="text" autocomplete="username" required></label><label>كلمة المرور<input class="field" name="password" type="password" autocomplete="current-password" required minlength="6"></label><button class="btn" type="submit">دخول</button><div class="tools"><button class="btn secondary small" type="button" onclick="showCustomerRecovery('password')">نسيت كلمة المرور؟</button><button class="btn secondary small" type="button" onclick="showCustomerRecovery('email')">نسيت البريد الإلكتروني؟</button></div><button class="btn secondary" type="button" style="width:100%" onclick="customerGoogleLogin()">الدخول باستخدام Google</button></form>
-<form id="customerRegisterForm" class="formgrid hidden"><label>الاسم الكامل<input class="field" name="display_name" required maxlength="100"></label><label>البريد الإلكتروني (اختياري)<input class="field" name="email" type="email" autocomplete="email"></label><label>رقم الهاتف<input class="field" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="30"></label><label>المدينة<input class="field" name="city" required maxlength="100"></label><label>الموقع / العنوان<input class="field" name="location" required maxlength="300" placeholder="الحي أو أقرب معلم"></label><label>النوع<select class="field" name="gender" required><option value="">اختر النوع</option><option value="male">ذكر</option><option value="female">أنثى</option></select></label><label>كلمة المرور<input class="field" name="password" type="password" autocomplete="new-password" required minlength="6"></label><button class="btn" type="submit">إنشاء الحساب وإرسال رمز SMS</button><p class="notice">سيتم إرسال رمز تأكيد إلى رقم الهاتف. البريد الإلكتروني اختياري.</p></form><form id="customerOtpForm" class="formgrid hidden"><p class="notice">أدخل رمز التأكيد الذي وصلك برسالة SMS.</p><label>رمز التأكيد<input class="field" name="token" inputmode="numeric" autocomplete="one-time-code" required minlength="4" maxlength="10"></label><button class="btn" type="submit">تأكيد الهاتف وإكمال التسجيل</button><button class="btn secondary small" type="button" onclick="showCustomerAuth('register')">رجوع</button></form>
-<div id="customerRecoveryView" class="hidden"><h3 id="customerRecoveryTitle">استعادة الحساب</h3><p class="notice" id="customerRecoveryDescription"></p><form id="customerRecoveryForm" class="formgrid"><label>رقم الهاتف المسجل في الحساب<input class="field" name="phone" type="tel" inputmode="tel" required maxlength="30" placeholder="+967..."></label><button class="btn" type="submit">إرسال طلب الاستعادة للإدارة</button></form><form id="customerPasswordResetForm" class="formgrid hidden" style="margin-top:12px"><label>رقم الهاتف<input class="field" name="phone" type="tel" inputmode="tel" required></label><label>رمز SMS المرسل إليك<input class="field" name="token" inputmode="numeric" autocomplete="one-time-code" required minlength="4" maxlength="10"></label><label>كلمة المرور الجديدة<input class="field" name="password" type="password" autocomplete="new-password" required minlength="6"></label><button class="btn" type="submit">تأكيد الرمز وتغيير كلمة المرور</button></form><form id="customerEmailRecoveryForm" class="formgrid hidden" style="margin-top:12px"><label>رقم الهاتف<input class="field" name="phone" type="tel" inputmode="tel" required></label><label>رمز SMS المرسل إليك<input class="field" name="token" inputmode="numeric" autocomplete="one-time-code" required minlength="4" maxlength="10"></label><button class="btn" type="submit">تأكيد الهاتف وعرض بريدي الإلكتروني</button></form><button class="btn secondary small" type="button" style="margin-top:10px" onclick="showCustomerAuth('login')">العودة لتسجيل الدخول</button></div></div>
+<div id="customerAuthView">
+<div class="tools"><button id="customerLoginTab" class="btn small" type="button" onclick="showCustomerAuth('login')">دخول برقم الهاتف</button><button id="customerRegisterTab" class="btn secondary small" type="button" onclick="showCustomerAuth('register')">إنشاء حساب</button></div>
+<form id="customerLoginForm" class="formgrid"><label>رقم الهاتف المسجل<input class="field" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="30" placeholder="+967..."></label><button class="btn" type="submit">إرسال رمز الدخول</button><p class="notice">أدخل رقم هاتف حسابك. سنرسل رمز تحقق لتسجيل الدخول أو استعادة الوصول إلى حسابك.</p><button class="btn secondary small" type="button" onclick="showCustomerLegacyUpgrade()">لدي حساب قديم بالبريد وأريد ربطه برقم الهاتف</button></form>
+<form id="customerRegisterForm" class="formgrid hidden"><label>الاسم الكامل<input class="field" name="display_name" required maxlength="100"></label><label>رقم الهاتف<input class="field" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="30" placeholder="+967..."></label><label>البريد الإلكتروني (اختياري)<input class="field" name="email" type="email" autocomplete="email"></label><label>المدينة<input class="field" name="city" required maxlength="100"></label><label>الموقع / العنوان<input class="field" name="location" required maxlength="300" placeholder="الحي أو أقرب معلم"></label><label>النوع<select class="field" name="gender" required><option value="">اختر النوع</option><option value="male">ذكر</option><option value="female">أنثى</option></select></label><button class="btn" type="submit">إنشاء الحساب وإرسال رمز التحقق</button><p class="notice">رقم الهاتف هو أساس الحساب، والبريد الإلكتروني اختياري. لا تحتاج إلى كلمة مرور.</p></form>
+<form id="customerOtpForm" class="formgrid hidden"><p class="notice" id="customerOtpDescription">أدخل رمز التحقق الذي وصلك.</p><label>رمز التحقق<input class="field" name="token" inputmode="numeric" autocomplete="one-time-code" required minlength="4" maxlength="10"></label><button class="btn" type="submit">تأكيد الرمز والدخول</button><button class="btn secondary small" type="button" onclick="showCustomerAuth(pendingCustomerMode==='register'?'register':'login')">رجوع</button></form>
+<form id="customerLegacyUpgradeForm" class="formgrid hidden"><p class="notice">هذه خطوة انتقالية للحسابات القديمة فقط. سجّل الدخول مرة واحدة ببياناتك السابقة، ثم أكّد رقم هاتفك. بعدها سيكون دخولك برقم الهاتف ورمز التحقق دون كلمة مرور.</p><label>البريد الإلكتروني القديم<input class="field" name="email" type="email" autocomplete="username" required></label><label>كلمة المرور الحالية<input class="field" name="password" type="password" autocomplete="current-password" required></label><label>رقم الهاتف الذي تريد ربطه بالحساب<input class="field" name="phone" type="tel" inputmode="tel" required maxlength="30" placeholder="+967..."></label><button class="btn" type="submit">التحقق من الحساب وإرسال رمز الهاتف</button><button class="btn secondary small" type="button" onclick="showCustomerAuth('login')">رجوع</button></form>
+<form id="customerLegacyOtpForm" class="formgrid hidden"><p class="notice">أدخل الرمز المرسل لتأكيد ربط رقم الهاتف بحسابك القديم.</p><label>رمز التحقق<input class="field" name="token" inputmode="numeric" autocomplete="one-time-code" required minlength="4" maxlength="10"></label><button class="btn" type="submit">تأكيد ربط الهاتف</button></form>
+<div id="customerRecoveryView" class="hidden"><h3>استعادة الحساب</h3><p class="notice">استعادة الحساب تتم بإدخال رقم الهاتف واستلام رمز التحقق. إذا كان حسابك قديماً ولم تربط هاتفك بعد، استخدم خيار ربط الحساب القديم.</p><button class="btn secondary small" type="button" onclick="showCustomerAuth('login')">العودة للدخول برقم الهاتف</button></div></div>
 <div id="customerProfileView" class="hidden"><p class="notice" id="customerWelcome"></p><p class="notice" id="customerEmailView"></p><div style="display:flex;justify-content:center;margin:10px 0"><img id="customerAvatarPreview" class="hidden" alt="الصورة الشخصية للعميل" style="width:104px;height:104px;object-fit:cover;border-radius:50%;border:2px solid #777"></div><form id="customerProfileForm" class="formgrid"><label>الاسم الكامل<input class="field" name="display_name" required maxlength="100"></label><label>رقم الهاتف الموثق<input class="field" name="phone" type="tel" inputmode="tel" readonly><span class="notice">للحفاظ على أمان الحساب، لا يمكن تغيير رقم الهاتف الموثق من الملف الشخصي.</span></label><label>المدينة<input class="field" name="city" maxlength="100"></label><label>الموقع / العنوان<input class="field" name="location" maxlength="300"></label><label>المحافظة<input class="field" name="governorate"></label><label>المديرية<input class="field" name="district"></label><label>العنوان بالتفصيل<textarea class="field" name="address" rows="2"></textarea></label><label>النوع<select class="field" name="gender"><option value="">غير محدد</option><option value="male">ذكر</option><option value="female">أنثى</option></select></label><label>رابط الصورة الشخصية (اختياري)<input class="field" name="avatar_url" type="url" placeholder="https://..."></label><button class="btn" type="submit">حفظ بياناتي</button></form><div class="section-title" style="margin-top:16px"><h3>مراسلة المدير</h3><button class="btn secondary small" type="button" onclick="refreshCustomerMessages()">تحديث</button></div><div class="adminlist" id="customerMessages" style="max-height:260px;overflow:auto">جارٍ تحميل المحادثة...</div><form id="customerMessageForm" class="formgrid" style="margin-top:8px"><textarea class="field" name="body" rows="2" maxlength="4000" required placeholder="اكتب رسالتك للمدير..."></textarea><button class="btn" type="submit">إرسال الرسالة</button></form><button class="btn secondary" style="width:100%;margin-top:12px" onclick="toggleCustomerOrders()">طلباتي السابقة</button><div id="customerOrdersPanel" class="hidden"><div class="adminlist" id="customerOrdersList"></div></div><button class="btn secondary" style="width:100%;margin-top:12px" onclick="logoutCustomer()">تسجيل الخروج</button></div></div></div>
 <div class="modal" id="adminModal" onclick="if(event.target===this)closeModal('adminModal')"><div class="dialog"><div class="section-title"><h2>إدارة MIX ONE</h2><button class="btn secondary small" onclick="closeModal('adminModal')">إغلاق</button></div><div id="adminLogin" class="formgrid"><p class="notice">سجّل الدخول بحساب المدير الذي أنشأته في Supabase Authentication.</p><label>البريد الإلكتروني<input class="field" id="adminEmail" type="email" autocomplete="username" required></label><label>كلمة المرور<input class="field" id="adminPass" type="password" autocomplete="current-password" required></label><button class="btn" onclick="loginAdmin()">دخول آمن</button></div><div id="adminPanel" class="hidden"><div class="rowline"><b>إدارة المنتجات على قاعدة البيانات</b><button class="btn secondary small" onclick="logoutAdmin()">تسجيل الخروج</button></div><div id="adminHome"><h3>لوحة الإدارة الرئيسية</h3><div class="formgrid admin-home-actions"><button class="btn" onclick="showAdminPage('categories')"><span class="action-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></span><span>إدارة المنتجات والأقسام</span></button><button class="btn" onclick="showAdminPage('add')"><span class="action-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg></span><span>إضافة المنتجات</span></button><button class="btn" onclick="showAdminPage('orders')"><span class="action-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span>صندوق الطلبات</span></button><button class="btn" onclick="showAdminPage('sales')"><span class="action-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="m7 15 4-4 3 2 5-6"/><path d="M15 7h4v4"/></svg></span><span>قائمة المبيعات</span></button><button class="btn" onclick="showAdminPage('inventory')"><span class="action-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12v9"/></svg></span><span>المخزون</span></button><button class="btn" onclick="showAdminPage('cities')"><span class="action-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span>إدارة المدن ومخزونها</span></button><button class="btn" onclick="showAdminPage('customers')"><span class="action-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 20c.5-3 2.3-4.5 5.5-4.5s5 1.5 5.5 4.5"/><path d="M16 5.5a3 3 0 0 1 0 5.8M17 15.5c2.1.5 3.3 2 3.5 4.5"/></svg></span><span>إدارة العملاء وحالات الحسابات <span id="recoveryNavBadge" class="notice"></span></span></button></div></div>
 <div id="adminCategoriesPage" class="hidden"><button class="btn secondary small" onclick="showAdminPage('home')">رجوع إلى لوحة الإدارة</button><h3>إدارة التصنيفات والمنتجات</h3><div class="notice">أنشئ أقساماً رئيسية، ثم أضف داخلها أقساماً فرعية وأصنافاً بأي عدد من المستويات. لا تحذف التصنيف الذي يحتوي منتجات؛ يمكنك إيقافه مؤقتاً.</div><form class="formgrid" id="categoryForm" style="margin:14px 0;padding:12px;background:#202020;border-radius:10px"><input type="hidden" name="id"><label>اسم التصنيف<input class="field" name="name" required maxlength="120" placeholder="مثال: أجهزة منزلية"></label><label>التصنيف الأعلى (اتركه فارغاً ليكون رئيسياً)<select class="field" name="parent_id" id="categoryParent"><option value="">قسم رئيسي</option></select></label><label>ترتيب الظهور<input class="field" name="sort_order" type="number" step="1" value="0"></label><label><input type="checkbox" name="is_active" checked> التصنيف نشط</label><div class="tools"><button class="btn" type="submit" id="saveCategoryButton">إضافة التصنيف</button><button class="btn secondary hidden" type="button" id="cancelCategoryEdit" onclick="resetCategoryForm()">إلغاء التعديل</button></div></form><div class="section-title"><h3>شجرة التصنيفات</h3><button class="btn secondary small" onclick="refreshAdminProducts()">تحديث</button></div><div class="adminlist" id="adminCategories"></div><div class="section-title"><h3 id="adminSelectedCategoryTitle">منتجات التصنيف</h3></div><div class="adminlist" id="adminCategoryProducts"></div></div>
@@ -252,23 +256,19 @@ function showCustomerAuth(mode){
  document.getElementById('customerAuthView').classList.remove('hidden');
  document.getElementById('customerProfileView').classList.add('hidden');
  document.getElementById('customerRecoveryView').classList.add('hidden');
- document.getElementById('customerOtpForm').classList.add('hidden');
- document.getElementById('customerPasswordResetForm').classList.add('hidden');
- document.getElementById('customerEmailRecoveryForm').classList.add('hidden');
- document.getElementById('customerLoginForm').classList.toggle('hidden',mode!=='login');
- document.getElementById('customerRegisterForm').classList.toggle('hidden',mode!=='register');
+ ['customerLoginForm','customerRegisterForm','customerOtpForm','customerLegacyUpgradeForm','customerLegacyOtpForm'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+ document.getElementById(mode==='register'?'customerRegisterForm':'customerLoginForm').classList.remove('hidden');
  syncCustomerAuthTabs();
 }
-let customerRecoveryType='password';
-function showCustomerRecovery(type){
- customerRecoveryType=type==='email'?'email':'password';
+function showCustomerLegacyUpgrade(){
  document.getElementById('customerAuthView').classList.remove('hidden');
  document.getElementById('customerProfileView').classList.add('hidden');
- document.getElementById('customerLoginForm').classList.add('hidden');
- document.getElementById('customerRegisterForm').classList.add('hidden');
- document.getElementById('customerRecoveryView').classList.remove('hidden');
- document.getElementById('customerRecoveryTitle').textContent=customerRecoveryType==='password'?'طلب استعادة كلمة المرور':'طلب استعادة البريد الإلكتروني';
- document.getElementById('customerRecoveryDescription').textContent=customerRecoveryType==='password'?'أدخل رقم هاتفك المسجل. ستصل الإدارة رسالة بطلبك، وبعد التحقق من هويتك ستساعدك في استعادة الدخول.':'أدخل رقم هاتفك المسجل. ستصل الإدارة رسالة بطلبك، وستتحقق من هويتك قبل مساعدتك في معرفة البريد المرتبط بحسابك.';
+ ['customerLoginForm','customerRegisterForm','customerOtpForm','customerLegacyOtpForm'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+ document.getElementById('customerLegacyUpgradeForm').classList.remove('hidden');
+}
+function showCustomerRecovery(){
+ showCustomerAuth('login');
+ document.getElementById('customerLoginForm').querySelector('input[name="phone"]').focus();
 }
 function saveCustomerSession(){
  try{
@@ -371,70 +371,86 @@ function toE164Phone(value){
  if(digits.length===9&&digits.startsWith('7'))return '+967'+digits;
  return digits?'+'+digits:'';
 }
-let pendingCustomerPhone='';
+let pendingCustomerPhone='',pendingCustomerMode='login',pendingCustomerMeta=null;
+async function requestCustomerOtp(phone,mode,metadata=null){
+ const payload={phone,create_user:mode==='register'};
+ if(metadata)payload.data=metadata;
+ const response=await fetch(SUPABASE_URL+'/auth/v1/otp',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.msg||data.message||data.error_description||'تعذر إرسال رمز التحقق');
+ pendingCustomerPhone=phone;pendingCustomerMode=mode;pendingCustomerMeta=metadata;
+ document.getElementById('customerLoginForm').classList.add('hidden');
+ document.getElementById('customerRegisterForm').classList.add('hidden');
+ document.getElementById('customerLegacyUpgradeForm').classList.add('hidden');
+ document.getElementById('customerOtpForm').classList.remove('hidden');
+ document.getElementById('customerOtpDescription').textContent=mode==='register'?'أدخل رمز التحقق الذي وصلك لإكمال إنشاء حسابك.':'أدخل رمز التحقق الذي وصلك للدخول إلى حسابك.';
+ document.getElementById('customerOtpForm').elements.namedItem('token').focus();
+}
+async function syncVerifiedCustomerPhoneAndOrders(){
+ await customerRequest('/rest/v1/rpc/mixone_sync_verified_customer_phone',{method:'POST',body:'{}'});
+ await customerRequest('/rest/v1/rpc/mixone_claim_legacy_orders_by_phone',{method:'POST',body:'{}'});
+}
 document.getElementById('customerLoginForm').addEventListener('submit',async e=>{
- e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
- try{
-  const response=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify(String(d.identifier||'').trim().includes('@')?{email:String(d.identifier).trim().toLowerCase(),password:d.password}:{phone:toE164Phone(d.identifier),password:d.password})});
-  const data=await response.json();if(!response.ok)throw new Error(data.msg||data.message||'تعذر تسجيل الدخول');
-  customerSession=data;saveCustomerSession();await loadCustomerProfile();markCustomerRegistered();e.target.reset();
- }catch(err){customerSession=null;customerProfile=null;saveCustomerSession();alert(err.message)}
+ e.preventDefault();const phone=toE164Phone(new FormData(e.target).get('phone'));
+ const btn=e.submitter;if(btn){btn.disabled=true;btn.textContent='جارٍ إرسال الرمز...';}
+ try{if(!phone)throw new Error('أدخل رقم هاتف صحيحاً.');await requestCustomerOtp(phone,'login');}
+ catch(err){alert(err.message);}
+ finally{if(btn){btn.disabled=false;btn.textContent='إرسال رمز الدخول';}}
 });
 document.getElementById('customerRegisterForm').addEventListener('submit',async e=>{
- e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+ e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const phone=toE164Phone(d.phone);
+ const btn=e.submitter;if(btn){btn.disabled=true;btn.textContent='جارٍ إنشاء الطلب...';}
  try{
-  pendingCustomerPhone=toE164Phone(d.phone);
-  const payload={phone:pendingCustomerPhone,password:d.password,data:{display_name:d.display_name,contact_email:String(d.email||'').trim().toLowerCase(),phone:pendingCustomerPhone,city:d.city,location:d.location,gender:d.gender}};
-  const response=await fetch(SUPABASE_URL+'/auth/v1/signup',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify(payload)});
-  const data=await response.json();if(!response.ok)throw new Error(data.msg||data.message||'تعذر إنشاء الحساب');
-  if(data.access_token){customerSession=data;saveCustomerSession();await loadCustomerProfile();markCustomerRegistered();e.target.reset();}
-  else{document.getElementById('customerRegisterForm').classList.add('hidden');document.getElementById('customerOtpForm').classList.remove('hidden');document.getElementById('customerOtpForm').elements.namedItem('token').focus();alert('تم إرسال رمز التأكيد إلى هاتفك.');}
- }catch(err){alert(err.message)}
+  if(!phone)throw new Error('أدخل رقم هاتف صحيحاً.');
+  const metadata={display_name:String(d.display_name||'').trim(),contact_email:String(d.email||'').trim().toLowerCase(),phone,city:String(d.city||'').trim(),location:String(d.location||'').trim(),gender:d.gender};
+  await requestCustomerOtp(phone,'register',metadata);
+ }catch(err){alert(err.message);}
+ finally{if(btn){btn.disabled=false;btn.textContent='إنشاء الحساب وإرسال رمز التحقق';}}
 });
 document.getElementById('customerOtpForm').addEventListener('submit',async e=>{
  e.preventDefault();const token=String(new FormData(e.target).get('token')||'').trim();
+ const btn=e.submitter;if(btn){btn.disabled=true;btn.textContent='جارٍ التحقق...';}
  try{
   const response=await fetch(SUPABASE_URL+'/auth/v1/verify',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({phone:pendingCustomerPhone,token,type:'sms'})});
-  const data=await response.json();if(!response.ok)throw new Error(data.msg||data.message||'رمز التأكيد غير صحيح أو انتهت صلاحيته');
-  customerSession=data;saveCustomerSession();await loadCustomerProfile();markCustomerRegistered();e.target.reset();document.getElementById('customerRegisterForm').reset();pendingCustomerPhone='';
- }catch(err){alert(err.message)}
+  const data=await response.json();if(!response.ok)throw new Error(data.msg||data.message||'رمز التحقق غير صحيح أو انتهت صلاحيته');
+  customerSession=data;saveCustomerSession();
+  await syncVerifiedCustomerPhoneAndOrders();
+  await loadCustomerProfile();markCustomerRegistered();
+  e.target.reset();document.getElementById('customerRegisterForm').reset();pendingCustomerPhone='';pendingCustomerMode='login';pendingCustomerMeta=null;
+  toast('تم التحقق والدخول إلى حسابك بنجاح');
+ }catch(err){alert(err.message);}
+ finally{if(btn){btn.disabled=false;btn.textContent='تأكيد الرمز والدخول';}}
 });
-document.getElementById('customerRecoveryForm').addEventListener('submit',async e=>{
- e.preventDefault();const phone=toE164Phone(new FormData(e.target).get('phone'));
- const button=e.submitter;if(button){button.disabled=true;button.textContent='جارٍ إرسال الطلب...';}
+document.getElementById('customerLegacyUpgradeForm').addEventListener('submit',async e=>{
+ e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const phone=toE164Phone(d.phone);
+ const btn=e.submitter;if(btn){btn.disabled=true;btn.textContent='جارٍ التحقق...';}
  try{
-  const response=await fetch(SUPABASE_URL+'/rest/v1/rpc/mixone_submit_account_recovery_request',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_phone:phone,p_request_type:customerRecoveryType})});
-  const raw=await response.text();let data;try{data=raw?JSON.parse(raw):null}catch{data=raw}if(!response.ok)throw new Error(data?.message||data?.details||raw||'تعذر إرسال الطلب');
-  if(customerRecoveryType==='password'){
-   document.getElementById('customerPasswordResetForm').classList.remove('hidden');
-   document.getElementById('customerPasswordResetForm').elements.namedItem('phone').value=phone;
-  }else{
-   document.getElementById('customerEmailRecoveryForm').classList.remove('hidden');
-   document.getElementById('customerEmailRecoveryForm').elements.namedItem('phone').value=phone;
-  }
-  e.target.reset();alert('تم استلام طلبك وإشعار الإدارة. بعد أن ترسل الإدارة رمز SMS، أدخله هنا. لا تشارك الرمز مع أي شخص.');
- }catch(err){alert(err.message)}
- finally{if(button){button.disabled=false;button.textContent='إرسال طلب الاستعادة للإدارة';}}
+  if(!phone)throw new Error('أدخل رقم هاتف صحيحاً.');
+  const login=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:String(d.email||'').trim().toLowerCase(),password:d.password})});
+  const session=await login.json();if(!login.ok)throw new Error(session.msg||session.message||'بيانات الحساب القديم غير صحيحة');
+  customerSession=session;saveCustomerSession();await loadCustomerProfile();
+  if(customerProfile.role!=='customer')throw new Error('هذا الحساب ليس حساب عميل.');
+  const update=await fetch(SUPABASE_URL+'/auth/v1/user',{method:'PUT',headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+customerSession.access_token,'Content-Type':'application/json'},body:JSON.stringify({phone})});
+  const changed=await update.json();if(!update.ok)throw new Error(changed.msg||changed.message||'تعذر إرسال رمز تأكيد الهاتف');
+  pendingCustomerPhone=phone;pendingCustomerMode='legacy';
+  document.getElementById('customerLegacyUpgradeForm').classList.add('hidden');
+  document.getElementById('customerLegacyOtpForm').classList.remove('hidden');
+  document.getElementById('customerLegacyOtpForm').elements.namedItem('token').focus();
+  alert('تم إرسال رمز إلى رقم الهاتف. أدخله لتفعيل الدخول بالهاتف لحسابك القديم.');
+ }catch(err){alert(err.message);}
+ finally{if(btn){btn.disabled=false;btn.textContent='التحقق من الحساب وإرسال رمز الهاتف';}}
 });
-document.getElementById('customerPasswordResetForm').addEventListener('submit',async e=>{
- e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+document.getElementById('customerLegacyOtpForm').addEventListener('submit',async e=>{
+ e.preventDefault();const token=String(new FormData(e.target).get('token')||'').trim();
+ const btn=e.submitter;if(btn){btn.disabled=true;btn.textContent='جارٍ تأكيد الهاتف...';}
  try{
-  const verify=await fetch(SUPABASE_URL+'/auth/v1/verify',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({phone:toE164Phone(d.phone),token:String(d.token||'').trim(),type:'sms'})});
-  const session=await verify.json();if(!verify.ok)throw new Error(session.msg||session.message||'رمز SMS غير صحيح');
-  const change=await fetch(SUPABASE_URL+'/auth/v1/user',{method:'PUT',headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({password:d.password})});
-  const changed=await change.json().catch(()=>({}));if(!change.ok)throw new Error(changed.msg||changed.message||'تعذر تغيير كلمة المرور');
-  customerSession=session;saveCustomerSession();await loadCustomerProfile();markCustomerRegistered();e.target.reset();toast('تم تغيير كلمة المرور بنجاح');
- }catch(err){alert(err.message)}
-});
-document.getElementById('customerEmailRecoveryForm').addEventListener('submit',async e=>{
- e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
- try{
-  const response=await fetch(SUPABASE_URL+'/auth/v1/verify',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({phone:toE164Phone(d.phone),token:String(d.token||'').trim(),type:'sms'})});
-  const session=await response.json();if(!response.ok)throw new Error(session.msg||session.message||'رمز SMS غير صحيح');
-  customerSession=session;saveCustomerSession();await loadCustomerProfile();markCustomerRegistered();
-  alert(customerProfile.email?'البريد الإلكتروني المرتبط بحسابك هو: '+customerProfile.email:'لا يوجد بريد إلكتروني محفوظ في حسابك. يمكنك استخدام رقم الهاتف لتسجيل الدخول.');
-  e.target.reset();
- }catch(err){alert(err.message)}
+  const response=await fetch(SUPABASE_URL+'/auth/v1/verify',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({phone:pendingCustomerPhone,token,type:'phone_change'})});
+  const data=await response.json();if(!response.ok)throw new Error(data.msg||data.message||'رمز الهاتف غير صحيح');
+  if(data.access_token)customerSession=data;saveCustomerSession();
+  await syncVerifiedCustomerPhoneAndOrders();await loadCustomerProfile();markCustomerRegistered();
+  e.target.reset();pendingCustomerPhone='';pendingCustomerMode='login';toast('تم ربط رقم الهاتف بحسابك القديم. يمكنك الآن الدخول بالرمز فقط.');
+ }catch(err){alert(err.message);}
+ finally{if(btn){btn.disabled=false;btn.textContent='تأكيد ربط الهاتف';}}
 });
 document.getElementById('customerProfileForm').addEventListener('submit',async e=>{
  e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
