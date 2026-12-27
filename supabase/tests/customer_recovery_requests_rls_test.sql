@@ -1,6 +1,17 @@
 begin;
 
-select plan(8);
+select plan(9);
+
+select ok(
+  exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'customer_recovery_requests'
+      and column_name = 'verified_customer_id'
+  ),
+  'verified recovery request stores the exact customer profile ID'
+);
 
 select ok(
   (select c.relrowsecurity
