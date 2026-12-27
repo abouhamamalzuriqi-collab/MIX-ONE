@@ -15,6 +15,12 @@ declare
   v_match_count integer := 0;
   v_profile_id uuid;
 begin
+  if old.phone is distinct from new.phone
+     or old.request_type is distinct from new.request_type
+     or old.created_at is distinct from new.created_at then
+    raise exception 'لا يمكن تعديل بيانات الطلب الأصلية بعد استلامه';
+  end if;
+
   if old.status = 'verified' and new.status not in ('verified', 'resolved') then
     raise exception 'لا يمكن إعادة طلب تم التحقق منه إلى حالة سابقة';
   end if;
