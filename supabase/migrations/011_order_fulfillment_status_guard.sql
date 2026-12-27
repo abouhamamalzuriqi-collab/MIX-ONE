@@ -72,7 +72,7 @@ begin
     raise exception 'غير مصرح: تحديث حالة الطلب متاح للمدير فقط';
   end if;
 
-  if p_order_id is null or p_new_status not in ('preparing', 'shipped', 'delivered') then
+  if p_order_id is null or p_new_status is null or p_new_status not in ('preparing', 'shipped', 'delivered') then
     raise exception 'بيانات تحديث حالة الطلب غير صحيحة';
   end if;
 
