@@ -32,6 +32,39 @@ begin
     and coalesce(o.order_status, '') <> 'cancelled'
     and coalesce(o.payment_status, '') not in ('failed', 'refunded');
 
+  -- Moving an inventory row must not detach reservations from its old city/product.
+  if tg_op = 'UPDATE'
+     and (old.product_id is distinct from new.product_id
+          or old.city_id is distinct from new.city_id) then
+    select coalesce(sum(oi.quantity), 0)::bigint
+      into v_reserved_quantity
+    from public.order_items oi
+    join public.orders o on o.id = oi.order_id
+    where oi.product_id = old.product_id
+      and o.city_id = old.city_id
+      and o.stock_deducted_at is null
+      and coalesce(o.order_status, '') <> 'cancelled'
+      and coalesce(o.payment_status, '') not in ('failed', 'refunded');
+
+    if v_reserved_quantity > 0 then
+      raise exception
+        'لا يمكن نقل سجل المخزون؛ توجد % قطعة محجوزة في المدينة والمنتج الحاليين',
+        v_reserved_quantity
+        using errcode = '23514';
+    end if;
+
+    v_reserved_quantity := 0;
+    select coalesce(sum(oi.quantity), 0)::bigint
+      into v_reserved_quantity
+    from public.order_items oi
+    join public.orders o on o.id = oi.order_id
+    where oi.product_id = new.product_id
+      and o.city_id = new.city_id
+      and o.stock_deducted_at is null
+      and coalesce(o.order_status, '') <> 'cancelled'
+      and coalesce(o.payment_status, '') not in ('failed', 'refunded');
+  end if;
+
   if v_reserved_quantity > 0 and tg_op = 'DELETE' then
     raise exception
       'لا يمكن حذف سجل المخزون؛ توجد % قطعة محجوزة في طلبات نشطة',
