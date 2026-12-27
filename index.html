@@ -451,6 +451,7 @@ async function loadCityInventory(){
   }).join(''):'<div class="empty">لا توجد منتجات نشطة حالياً.</div>';
  }catch(err){if(requestSequence===cityInventoryLoadSequence&&document.getElementById('cityInventorySelect').value===cityId)box.textContent='تعذر تحميل مخزون المدينة: '+err.message;}
 }
+const cityStockSaveLocks=new Set();
 async function saveCityStock(productId,button){
  const citySelect=document.getElementById('cityInventorySelect');
  const cityId=citySelect?.value;
@@ -462,6 +463,9 @@ async function saveCityStock(productId,button){
  if(!authSession?.access_token){showStatus('انتهت جلسة المدير؛ سجّل الدخول مجدداً','#ff7777');return;}
  const quantity=Number(input.value);
  if(!Number.isInteger(quantity)||quantity<0){showStatus('أدخل كمية صحيحة لا تقل عن صفر','#ff7777');return;}
+ const lockKey=String(cityId)+':'+String(productId);
+ if(cityStockSaveLocks.has(lockKey))return;
+ cityStockSaveLocks.add(lockKey);
  const oldText=button?.textContent;
  if(button){button.disabled=true;button.textContent='جارٍ الحفظ...';}
  showStatus('جارٍ التحقق من الحجوزات...');
@@ -490,6 +494,7 @@ async function saveCityStock(productId,button){
   showStatus('فشل الحفظ: '+(err?.message||String(err)),'#ff7777');
   alert('تعذر حفظ الكمية:\n'+(err?.message||String(err)));
  }finally{
+  cityStockSaveLocks.delete(lockKey);
   if(button){button.disabled=false;button.textContent=oldText||'حفظ';}
  }
 }
