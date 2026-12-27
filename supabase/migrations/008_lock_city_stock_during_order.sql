@@ -211,7 +211,7 @@ begin
     raise exception 'لا يمكن تأكيد بيع طلب فشل دفعه أو تم استرداده';
   end if;
 
-  if v_order.payment_method = 'online' and v_order.payment_status <> 'paid' then
+  if v_order.payment_method = 'online' and coalesce(v_order.payment_status, '') <> 'paid' then
     raise exception 'لا يمكن تأكيد بيع طلب الدفع الإلكتروني قبل تأكيد السداد';
   end if;
 
