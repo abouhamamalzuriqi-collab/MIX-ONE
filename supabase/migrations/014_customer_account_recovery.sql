@@ -42,11 +42,16 @@ security definer
 set search_path = public, pg_temp
 as $$
 declare
-  v_phone text := regexp_replace(coalesce(p_phone, ''), '[^0-9+]', '', 'g');
+  v_digits text := regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g');
+  v_phone text;
   v_type text := lower(trim(coalesce(p_request_type, '')));
 begin
-  if length(regexp_replace(v_phone, '[^0-9]', '', 'g')) < 7
-     or length(v_phone) > 20 then
+  v_phone := case
+    when v_digits like '00967%' then substr(v_digits, 3)
+    when v_digits like '0%' and length(v_digits) = 10 then '967' || substr(v_digits, 2)
+    else v_digits
+  end;
+  if length(v_phone) < 7 or length(v_phone) > 20 then
     raise exception 'يرجى إدخال رقم هاتف صحيح';
   end if;
   if v_type not in ('password','email') then
