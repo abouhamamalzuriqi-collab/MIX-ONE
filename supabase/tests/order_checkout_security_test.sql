@@ -1,6 +1,6 @@
 begin;
 
-select plan(40);
+select plan(52);
 
 select ok(
   not has_function_privilege('anon', 'public.mixone_create_order(jsonb)', 'execute'),
@@ -241,7 +241,8 @@ create temporary table order_admin_test_context (
   city_id uuid,
   product_id uuid,
   cancel_order_id uuid,
-  delete_order_id uuid
+  delete_order_id uuid,
+  sale_order_id uuid
 ) on commit drop;
 
 grant select, insert, update on order_admin_test_context to authenticated;
@@ -312,6 +313,19 @@ set delete_order_id = (
   )) ->> 'id'
 )::uuid;
 
+update order_admin_test_context
+set sale_order_id = (
+  public.mixone_create_order(jsonb_build_object(
+    'customer_name', 'MIX ONE test customer',
+    'phone', '967700000001',
+    'governorate', 'Test',
+    'district', 'Test',
+    'address', 'Temporary sale test address',
+    'city_id', city_id,
+    'items', jsonb_build_array(jsonb_build_object('product_id', product_id, 'quantity', 1))
+  )) ->> 'id'
+)::uuid;
+
 select throws_ok(
   format('select public.mixone_cancel_order(%L::uuid)',
          (select cancel_order_id from order_admin_test_context)),
@@ -326,6 +340,14 @@ select throws_ok(
   'P0001',
   'غير مصرح: حذف الطلبات متاح للمدير فقط',
   'a signed-in customer cannot delete an order'
+);
+
+select throws_ok(
+  format('select public.mixone_confirm_order_sale(%L::uuid)',
+         (select sale_order_id from order_admin_test_context)),
+  'P0001',
+  'غير مصرح: هذه العملية للمدير فقط',
+  'a signed-in customer cannot confirm a sale'
 );
 
 reset role;
@@ -405,6 +427,91 @@ select is(
   ),
   false,
   'administrator deletion removes the eligible order row'
+);
+
+select is(
+  public.mixone_confirm_order_sale(
+    (select sale_order_id from order_admin_test_context)
+  ) ->> 'success',
+  'true',
+  'an administrator can confirm a valid order sale'
+);
+
+select is(
+  public.mixone_confirm_order_sale(
+    (select sale_order_id from order_admin_test_context)
+  ) ->> 'already_deducted',
+  'false',
+  'the first sale confirmation reports a new stock deduction'
+);
+
+select is(
+  (select quantity from public.product_city_inventory
+   where product_id = (select product_id from order_admin_test_context)
+     and city_id = (select city_id from order_admin_test_context)),
+  4,
+  'sale confirmation deducts the ordered quantity from city inventory'
+);
+
+select is(
+  public.mixone_confirm_order_sale(
+    (select sale_order_id from order_admin_test_context)
+  ) ->> 'already_deducted',
+  'true',
+  'repeating sale confirmation is idempotent'
+);
+
+select is(
+  (select quantity from public.product_city_inventory
+   where product_id = (select product_id from order_admin_test_context)
+     and city_id = (select city_id from order_admin_test_context)),
+  4,
+  'repeating sale confirmation does not deduct inventory twice'
+);
+
+select is(
+  public.mixone_advance_order_status(
+    (select sale_order_id from order_admin_test_context), 'preparing'
+  ) ->> 'order_status',
+  'preparing',
+  'an administrator can move a confirmed sale into preparation'
+);
+
+select is(
+  public.mixone_advance_order_status(
+    (select sale_order_id from order_admin_test_context), 'shipped'
+  ) ->> 'order_status',
+  'shipped',
+  'an administrator can advance a prepared order to shipped'
+);
+
+select is(
+  public.mixone_advance_order_status(
+    (select sale_order_id from order_admin_test_context), 'delivered'
+  ) ->> 'order_status',
+  'delivered',
+  'an administrator can advance a shipped order to delivered'
+);
+
+select throws_ok(
+  format('select public.mixone_advance_order_status(%L::uuid, %L)',
+         (select sale_order_id from order_admin_test_context), 'preparing'),
+  'P0001',
+  'انتقال حالة الطلب غير مسموح من delivered إلى preparing',
+  'the database rejects an invalid backwards fulfilment transition'
+);
+
+select is(
+  (select order_status from public.orders
+   where id = (select sale_order_id from order_admin_test_context)),
+  'delivered',
+  'the final delivered order status is persisted'
+);
+
+select ok(
+  (select stock_deducted_at is not null from public.orders
+   where id = (select sale_order_id from order_admin_test_context)),
+  'the confirmed sale retains its stock deduction timestamp'
 );
 
 reset role;
