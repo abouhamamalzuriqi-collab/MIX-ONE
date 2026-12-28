@@ -19,3 +19,18 @@ alter function public.mixone_guard_order_status_transition()
 
 alter function public.mixone_advance_order_status(uuid, text)
   set search_path = '';
+
+-- Legacy/profile and inventory-trigger SECURITY DEFINER routines still used
+-- by existing triggers or retained for compatibility also receive the same
+-- fixed path, even where client EXECUTE has already been revoked.
+alter function public.mixone_set_order_customer()
+  set search_path = '';
+
+alter function public.mixone_update_my_profile(text, text, text, text, text, text)
+  set search_path = '';
+
+alter function public.mixone_set_customer_block(uuid, boolean, text)
+  set search_path = '';
+
+alter function public.mixone_guard_city_inventory_reservations()
+  set search_path = '';
