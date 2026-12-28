@@ -163,3 +163,23 @@ end;
 $$;
 
 revoke all on function public.mixone_validate_customer_message() from public, anon, authenticated;
+
+-- Trigger functions are invoked by PostgreSQL triggers, not through client RPC.
+-- Remove their default API execution grants, including the legacy trigger
+-- function retained by older installations when it exists.
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+revoke all on function public.mixone_set_order_customer() from public, anon, authenticated;
+
+do $
+begin
+  if pg_catalog.to_regprocedure('public.mixone_attach_order_customer()') is not null then
+    execute 'revoke all on function public.mixone_attach_order_customer() from public, anon, authenticated';
+  end if;
+end;
+$;
+
+-- is_admin is used by authenticated RLS policies and admin workflows.
+-- It must not be callable by anonymous clients.
+revoke all on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+
