@@ -65,6 +65,11 @@ requireCondition(html.includes('d.password!==d.confirm_password'),
   'customer signup must compare password confirmation');
 requireCondition(html.includes("submitCustomerRecoveryRequest('password',this)"),
   'customer recovery must submit the password-help request type');
+requireCondition(
+  html.includes("loginForm.querySelector('input[name=\"password\"]').closest('label').classList.add('hidden')") &&
+  html.includes("loginForm.querySelector('button[type=\"submit\"]').classList.add('hidden')"),
+  'password recovery view must show the phone field without the password/login controls'
+);
 requireCondition(html.includes("r.request_type==='password'?(verified?"),
   'password recovery must use the phone-only admin disclosure path');
 requireCondition(
