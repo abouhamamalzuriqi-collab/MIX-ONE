@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: mix-one-supabase-tests-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: mix-one-supabase-tests-v2-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -66,4 +66,4 @@ jobs:
 
       - name: Stop local Supabase stack
         if: always() && steps.setup_supabase.outcome == 'success'
-        run: supabase stop --no-backup
+        run: timeout 90s supabase stop --no-backup || true
