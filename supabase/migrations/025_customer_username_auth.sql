@@ -47,7 +47,7 @@ as $$
 declare
   v_username text;
 begin
-  v_username := lower(regexp_replace(normalize(btrim(new.display_name), NFKC), '\\s+', ' ', 'g'));
+  v_username := lower(regexp_replace(normalize(btrim(new.display_name), NFKC), '\s+', ' ', 'g'));
   if char_length(v_username) < 2 or char_length(v_username) > 100 then
     raise exception 'اسم العميل يجب أن يكون بين حرفين و100 حرف';
   end if;
