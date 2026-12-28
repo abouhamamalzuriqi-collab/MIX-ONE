@@ -1,6 +1,6 @@
 begin;
 
-select plan(4);
+select plan(5);
 
 select ok(
   exists (
@@ -42,8 +42,9 @@ select ok(
     where n.nspname='public' and p.proname='mixone_update_my_profile_v2'
       and position('is distinct from public.mixone_normalize_phone(v_current_phone)' in p.prosrc) > 0
       and position('phone =' in p.prosrc) = 0
+      and position('role =' in pg_catalog.lower(p.prosrc)) = 0
   ),
-  'profile RPC rejects phone identity changes and does not update profiles.phone'
+  'profile RPC cannot change phone identity or customer role'
 );
 
 select * from finish();
