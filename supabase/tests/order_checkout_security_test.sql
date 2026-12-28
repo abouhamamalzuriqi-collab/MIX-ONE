@@ -1,6 +1,6 @@
 begin;
 
-select plan(38);
+select plan(40);
 
 select ok(
   not has_function_privilege('anon', 'public.mixone_create_order(jsonb)', 'execute'),
@@ -333,6 +333,44 @@ update public.profiles
 set role = 'admin'
 where id = (select admin_id from order_admin_test_context);
 
+set local role authenticated;
+select set_config('request.jwt.claim.sub',
+                  (select admin_id::text from order_admin_test_context), true);
+
+select lives_ok(
+  format('select public.mixone_set_customer_block(%L::uuid, true, %L)',
+         (select customer_id from order_admin_test_context),
+         'Temporary pgTAP blocked-customer fixture'),
+  'an administrator can block a customer for checkout enforcement testing'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub',
+                  (select customer_id::text from order_admin_test_context), true);
+
+select throws_ok(
+  format(
+    'select public.mixone_create_order(%L::jsonb)',
+    jsonb_build_object(
+      'customer_name', 'MIX ONE blocked test customer',
+      'phone', '967700000001',
+      'governorate', 'Test',
+      'district', 'Test',
+      'address', 'Temporary blocked test address',
+      'city_id', (select city_id from order_admin_test_context),
+      'items', jsonb_build_array(jsonb_build_object(
+        'product_id', (select product_id from order_admin_test_context),
+        'quantity', 1
+      ))
+    )::text
+  ),
+  'P0001',
+  'هذا الحساب موقوف عن إرسال الطلبات',
+  'a blocked customer cannot create a new order'
+);
+
+reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub',
                   (select admin_id::text from order_admin_test_context), true);
