@@ -211,3 +211,9 @@ $$;
 revoke all on function public.is_admin() from public, anon;
 grant execute on function public.is_admin() to authenticated;
 
+-- Supabase may grant EXECUTE to the anon role through default privileges.
+-- Explicitly revoke anonymous execution from administrative order RPCs while
+-- preserving authenticated access; each RPC also checks the administrator role.
+revoke all on function public.mixone_confirm_order_sale(uuid) from anon;
+revoke all on function public.mixone_cancel_order(uuid) from anon;
+revoke all on function public.mixone_advance_order_status(uuid, text) from anon;
