@@ -35,6 +35,13 @@ alter function public.mixone_set_customer_block(uuid, boolean, text)
 alter function public.mixone_guard_city_inventory_reservations()
   set search_path = '';
 
+-- These two SECURITY DEFINER routines are trigger-only, never client RPCs.
+-- Remove the default EXECUTE grants that otherwise expose them to anon.
+revoke all on function public.mixone_guard_order_status_transition()
+  from public, anon, authenticated;
+revoke all on function public.mixone_guard_city_inventory_reservations()
+  from public, anon, authenticated;
+
 -- Older installations may still retain the previous order-ownership trigger
 -- function name. Harden it only when present so clean rebuilds remain portable.
 do $$
