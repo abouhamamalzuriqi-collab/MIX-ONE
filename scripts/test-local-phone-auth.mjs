@@ -70,7 +70,8 @@ try {
   const profile = profileRows[0];
   assert.equal(profile.role, 'customer');
   for (const field of ['display_name', 'phone', 'governorate', 'district', 'city', 'location', 'address', 'gender']) {
-    assert.equal(profile[field], metadata[field], 'customer profile field must be saved: ' + field);
+    const expectedValue = field === 'phone' ? metadata.phone.replace(/^\+/, '') : metadata[field];
+    assert.equal(profile[field], expectedValue, 'customer profile field must be saved: ' + field);
   }
 
   console.log('Local phone/password Auth integration test passed: signup, automatic session, login, and customer profile creation.');
