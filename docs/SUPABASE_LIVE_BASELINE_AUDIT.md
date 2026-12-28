@@ -1,0 +1,58 @@
+# MIX ONE — Live Supabase baseline audit
+
+Audit date: 2026-12-28
+
+## Scope and safety
+
+This document records read-only observations from the configured live Supabase project. No SQL writes, migrations, schema changes, or data updates were executed during this audit.
+
+**Do not apply migrations 009 or 013–022 blindly to the live project.** The live database is a hybrid/partially migrated state, and its migration history does not identify which SQL files were applied.
+
+## Observed live state
+
+- Supabase migration history returned an empty list.
+- The public schema currently contains eight application tables: `categories`, `cities`, `customer_messages`, `order_items`, `orders`, `product_city_inventory`, `products`, and `profiles`.
+- RLS is enabled on all eight tables.
+- `profiles` already contains extended fields including `email`, `phone`, `city`, `location`, `governorate`, `district`, `address`, `gender`, `avatar_url`, `is_blocked`, and `block_reason`.
+- `customer_messages` exists, indicating that at least part of the extended customer-profile/message schema is present.
+- `customer_recovery_requests` does not exist.
+- `public.mixone_normalize_phone(text)` does not exist.
+- No customer profile currently has a non-null phone value in the audited table.
+- The orders table still has the legacy trigger `mixone_attach_order_customer_trigger` invoking `mixone_attach_order_customer()`.
+- The newer `mixone_set_order_customer()` function was not found in the live project.
+- The live project has a `mixone_update_my_profile_v2` RPC, but its current definition uses a mutable `search_path` and calls the missing phone-normalization function. Its behavior therefore must not be assumed to match migration 022.
+- The legacy `mixone_update_my_profile(...)` RPC remains callable by authenticated users in the live project.
+- The shared `set_updated_at()` trigger function has no pinned `search_path`.
+
+## Consequences
+
+1. Recovery migrations 017–020 cannot be applied safely because their prerequisite recovery table and columns are absent.
+2. Migration 016 depends on `mixone_normalize_phone(text)`, which is introduced by migration 015 and is absent from the live database.
+3. Migration 009 has not been reflected in the current order trigger: the live project still uses the legacy attachment trigger.
+4. Migration 022 is intended to harden several of these live functions, but it must only run after its prerequisite functions and tables are confirmed.
+5. The empty migration history is not proof that no migrations were ever run; it means the project cannot be reconciled by trusting the migration ledger alone.
+
+## Required safe reconciliation sequence
+
+1. Take and verify a restorable database backup before any write operation.
+2. Export the complete live schema, including tables, constraints, indexes, triggers, functions, grants, policies, extensions, and Storage policies.
+3. Compare the export against the intended baseline and migrations 002–022. Identify which objects are present, absent, or different.
+4. Prepare a reviewed baseline/reconciliation plan that preserves existing customer, order, product, and inventory data.
+5. Test the plan against a separate disposable Supabase database before touching production.
+6. Apply the approved reconciliation in controlled, ordered steps; then record a truthful migration baseline so future deployments can use migration history safely.
+7. Run pgTAP/SQL tests, Auth OTP and email tests, and customer/admin end-to-end tests before declaring the recovery flow ready.
+
+## Current branch changes to include in the next validation
+
+- Migration 022 uses conditional revokes for either the newer or legacy order trigger function.
+- Migration 022 revokes the obsolete customer profile RPC and hardens `set_updated_at()` with an empty `search_path` and trigger-only execution.
+- Migration 022 fixes the dollar-quoted `DO` block.
+- The customer profile security test covers 11 assertions. The count has been checked statically; the pgTAP suite has not yet been executed.
+- The recovery UI now labels a registration contact email as potentially unverified and not necessarily linked to Supabase Auth.
+
+## Explicitly not done
+
+- No live migration was applied.
+- No production data was changed.
+- No migration baseline was fabricated or inserted.
+- No claim is made that pgTAP, OTP, email recovery, or full end-to-end tests have passed.
