@@ -248,10 +248,15 @@ function markCustomerRegistered(){
  syncCustomerAuthTabs();
 }
 function syncCustomerAuthTabs(){
+ const signedIn=!!(customerSession&&customerProfile);
  const tab=document.getElementById('customerRegisterTab');
- if(tab)tab.classList.remove('hidden');
+ if(tab){
+  tab.classList.toggle('hidden',!!customerSession);
+  tab.setAttribute('aria-hidden',String(!!customerSession));
+  tab.disabled=!!customerSession;
+ }
  const accessButton=document.querySelector('.customer-access-btn');
- if(accessButton&&!customerSession)accessButton.textContent='دخول / إنشاء حساب العميل';
+ if(accessButton)accessButton.textContent=signedIn?'حسابي':'دخول / إنشاء حساب العميل';
 }
 function showCustomerAuth(mode){
  document.getElementById('customerAuthView').classList.remove('hidden');
