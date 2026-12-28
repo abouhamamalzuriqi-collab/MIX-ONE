@@ -21,7 +21,11 @@ begin
         nullif(pg_catalog.btrim(new.raw_user_meta_data ->> 'name'), ''),
         ''
       ),
-      nullif(pg_catalog.btrim(coalesce(new.phone, new.raw_user_meta_data ->> 'phone')), ''),
+      case
+        when new.phone_confirmed_at is not null
+          then nullif(pg_catalog.btrim(new.phone), '')
+        else null
+      end,
       nullif(pg_catalog.btrim(new.raw_user_meta_data ->> 'city'), ''),
       nullif(pg_catalog.btrim(new.raw_user_meta_data ->> 'location'), ''),
       nullif(pg_catalog.btrim(new.raw_user_meta_data ->> 'governorate'), ''),
