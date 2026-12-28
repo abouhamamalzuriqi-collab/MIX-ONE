@@ -1,6 +1,6 @@
 begin;
 
-select plan(9);
+select plan(10);
 
 select ok(
   exists (
@@ -87,6 +87,12 @@ select ok(
   not has_function_privilege('anon', 'public.is_admin()', 'execute')
   and has_function_privilege('authenticated', 'public.is_admin()', 'execute'),
   'admin predicate is available to authenticated RLS but not anonymous clients'
+);
+
+select ok(
+  not has_function_privilege('anon', 'public.mixone_update_my_profile(text,text,text,text,text,text)', 'execute')
+  and not has_function_privilege('authenticated', 'public.mixone_update_my_profile(text,text,text,text,text,text)', 'execute'),
+  'obsolete profile RPC is no longer callable through the client API'
 );
 
 select * from finish();
