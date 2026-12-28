@@ -6,7 +6,7 @@ on:
       - fix-customer-auth-recovery-flow-clean
   pull_request:
     branches:
-      - feat/customer-account-recovery
+      - fix/order-stock-concurrency
 
 permissions:
   contents: read
