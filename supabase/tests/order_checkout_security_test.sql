@@ -1,6 +1,6 @@
 begin;
 
-select plan(37);
+select plan(38);
 
 select ok(
   not has_function_privilege('anon', 'public.mixone_create_order(jsonb)', 'execute'),
@@ -220,6 +220,16 @@ select ok(
    from pg_catalog.pg_proc p
    where p.oid = 'public.mixone_guard_city_inventory_reservations()'::regprocedure),
   'inventory reservation trigger pins an empty search_path'
+);
+
+
+select ok(
+  not exists (
+    select 1 from pg_catalog.pg_proc p
+    where p.oid = pg_catalog.to_regprocedure('public.mixone_attach_order_customer()')
+      and not (p.proconfig @> array['search_path=""'])
+  ),
+  'legacy order ownership trigger pins an empty search_path when present'
 );
 
 -- Exercise the order-management RPCs with real JWT identities and temporary
