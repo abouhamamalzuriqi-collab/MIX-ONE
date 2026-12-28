@@ -313,7 +313,12 @@ async function refreshCustomerSessionIfNeeded(force=false){
  customerRefreshPromise=(async()=>{
   const response=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:customerSession.refresh_token})});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.msg||data.message||'انتهت جلسة الدخول. سجّل الدخول مجدداً.');
+  if(!response.ok){
+   if(response.status===400||response.status===401){
+    customerSession=null;customerProfile=null;saveCustomerSession();
+   }
+   throw new Error(data.msg||data.message||'انتهت جلسة الدخول. سجّل الدخول مجدداً.');
+  }
   customerSession=data;saveCustomerSession();
  })();
  try{await customerRefreshPromise;}finally{customerRefreshPromise=null;}
