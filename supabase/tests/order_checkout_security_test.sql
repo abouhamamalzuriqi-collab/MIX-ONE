@@ -1,6 +1,6 @@
 begin;
 
-select plan(27);
+select plan(33);
 
 select ok(
   not has_function_privilege('anon', 'public.mixone_create_order(jsonb)', 'execute'),
@@ -156,6 +156,45 @@ select ok(
   'sale confirmation and cancellation enforce the administrator role in the database'
 );
 
+
+
+-- SECURITY DEFINER order routines must not inherit a caller-controlled path.
+select ok(
+  (select p.proconfig @> array['search_path=""']
+   from pg_catalog.pg_proc p
+   where p.oid = 'public.mixone_create_order(jsonb)'::regprocedure),
+  'order creation pins an empty search_path'
+);
+select ok(
+  (select p.proconfig @> array['search_path=""']
+   from pg_catalog.pg_proc p
+   where p.oid = 'public.mixone_confirm_order_sale(uuid)'::regprocedure),
+  'sale confirmation pins an empty search_path'
+);
+select ok(
+  (select p.proconfig @> array['search_path=""']
+   from pg_catalog.pg_proc p
+   where p.oid = 'public.mixone_cancel_order(uuid)'::regprocedure),
+  'order cancellation pins an empty search_path'
+);
+select ok(
+  (select p.proconfig @> array['search_path=""']
+   from pg_catalog.pg_proc p
+   where p.oid = 'public.mixone_delete_orders(uuid[])'::regprocedure),
+  'bulk order deletion pins an empty search_path'
+);
+select ok(
+  (select p.proconfig @> array['search_path=""']
+   from pg_catalog.pg_proc p
+   where p.oid = 'public.mixone_guard_order_status_transition()'::regprocedure),
+  'order status trigger pins an empty search_path'
+);
+select ok(
+  (select p.proconfig @> array['search_path=""']
+   from pg_catalog.pg_proc p
+   where p.oid = 'public.mixone_advance_order_status(uuid,text)'::regprocedure),
+  'order status RPC pins an empty search_path'
+);
 
 -- Exercise the order-management RPCs with real JWT identities and temporary
 -- fixtures. The surrounding transaction rolls back users, catalogue rows,
