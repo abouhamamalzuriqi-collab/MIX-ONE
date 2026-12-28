@@ -2,6 +2,21 @@
 -- Customer phone identity may only change through the verified Auth OTP flow;
 -- profile editing may update descriptive fields but never change the phone.
 
+-- Shared timestamp trigger: pin name resolution and keep it trigger-only.
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.updated_at := pg_catalog.now();
+  return new;
+end;
+$$;
+
+revoke all on function public.set_updated_at() from public, anon, authenticated;
+
+
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
