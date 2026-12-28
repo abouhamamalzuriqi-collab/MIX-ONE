@@ -13,7 +13,7 @@ function reply(status: number, body: Record<string, unknown>) {
 function normalizeUsername(value: unknown): { display: string; normalized: string } | null {
   if (typeof value !== "string") return null;
   const display = value.normalize("NFC").trim().replace(/\s+/gu, " ");
-  const normalized = display.normalize("NFKC").toLocaleLowerCase("und");
+  const normalized = display.normalize("NFKC").toLowerCase();
   if (display.length < 2 || display.length > 100 || /[\u0000-\u001f\u007f]/u.test(display)) return null;
   return { display, normalized };
 }
@@ -51,6 +51,9 @@ const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: 
 const publicAuth = createClient(supabaseUrl, anonKey, { auth: { autoRefreshToken: false, persistSession: false } });
 
 async function throttle(ip: string, identity: string): Promise<boolean> {
+  const retentionCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const cleanup = await admin.from("customer_auth_attempts").delete().lt("created_at", retentionCutoff);
+  if (cleanup.error) throw cleanup.error;
   const ipHash = await sha256(ip);
   const identityHash = await sha256(identity);
   const inserted = await admin.from("customer_auth_attempts").insert({ ip_hash: ipHash, identity_hash: identityHash });
@@ -76,7 +79,7 @@ Deno.serve(async (req: Request) => {
   const username = normalizeUsername(body.username);
   const password = typeof body.password === "string" ? body.password : "";
   if (!username || password.length < 8 || password.length > 128) return reply(400, { error: "تحقق من اسم العميل وكلمة المرور." });
-  const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? req.headers.get("x-real-ip") ?? "unknown";
   try {
     if (!(await throttle(forwarded, username.normalized))) return reply(429, { error: "محاولات كثيرة. انتظر 15 دقيقة ثم حاول مجدداً." });
   } catch {
