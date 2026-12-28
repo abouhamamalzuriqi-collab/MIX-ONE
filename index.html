@@ -390,11 +390,11 @@ async function loadCustomerProfile(){
 }
 function toE164Phone(value){
  let digits=String(value||'').replace(/\D/g,'');
- if(digits.startsWith('00967'))digits=digits.slice(2);
- if(digits.startsWith('967'))return '+'+digits;
- if(digits.startsWith('0')&&digits.length===10)return '+967'+digits.slice(1);
- if(digits.length===9&&digits.startsWith('7'))return '+967'+digits;
- return digits?'+'+digits:'';
+ if(digits.startsWith('00967'))digits=digits.slice(5);
+ else if(digits.startsWith('967'))digits=digits.slice(3);
+ else if(digits.startsWith('0')&&digits.length===10)digits=digits.slice(1);
+ if(digits.length!==9||!digits.startsWith('7'))return '';
+ return '+967'+digits;
 }
 async function customerAuthRequest(path,payload){
  const response=await fetch(SUPABASE_URL+path,{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify(payload)});
