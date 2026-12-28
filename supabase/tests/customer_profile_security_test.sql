@@ -1,6 +1,6 @@
 begin;
 
-select plan(10);
+select plan(11);
 
 select ok(
   exists (
@@ -93,6 +93,18 @@ select ok(
   not has_function_privilege('anon', 'public.mixone_update_my_profile(text,text,text,text,text,text)', 'execute')
   and not has_function_privilege('authenticated', 'public.mixone_update_my_profile(text,text,text,text,text,text)', 'execute'),
   'obsolete profile RPC is no longer callable through the client API'
+);
+
+select ok(
+  exists (
+    select 1 from pg_catalog.pg_proc p
+    join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+    where n.nspname='public' and p.proname='set_updated_at'
+      and coalesce(array_to_string(p.proconfig, ','), '') like '%search_path=""%'
+      and not has_function_privilege('anon', p.oid, 'execute')
+      and not has_function_privilege('authenticated', p.oid, 'execute')
+  ),
+  'shared timestamp trigger pins search_path and is not a client RPC'
 );
 
 select * from finish();
