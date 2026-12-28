@@ -14,5 +14,5 @@ enabled = false
 enable_signup = true
 
 [auth.sms]
-enable_signup = true
+enabled = true
 enable_confirmations = false
