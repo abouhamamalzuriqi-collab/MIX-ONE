@@ -124,6 +124,12 @@ revoke all on function public.mixone_update_my_profile_v2(text,text,text,text,te
 grant execute on function public.mixone_update_my_profile_v2(text,text,text,text,text,text,text,text,text)
   to authenticated;
 
+-- The storefront now uses the hardened v2 RPC. Retire the older profile RPC,
+-- which still accepts a phone argument and does not enforce the current
+-- customer moderation checks.
+revoke all on function public.mixone_update_my_profile(text,text,text,text,text,text)
+  from public, anon, authenticated;
+
 create or replace function public.mixone_validate_customer_message()
 returns trigger
 language plpgsql
