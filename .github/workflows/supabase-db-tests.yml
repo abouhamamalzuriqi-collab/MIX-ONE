@@ -3,7 +3,7 @@ name: Supabase Database Tests
 on:
   push:
     branches:
-      - fix-customer-auth-recovery-flow-clean
+      - feat/customer-account-recovery
   pull_request:
     branches:
       - fix/order-stock-concurrency
