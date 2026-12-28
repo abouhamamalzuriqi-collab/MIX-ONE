@@ -89,3 +89,41 @@ This follow-up queried the configured live project again. It performed reads onl
 Prepare a separately reviewed reconciliation migration/plan from the actual exported live schema, not from the empty migration ledger. It must account for legacy trigger names and function signatures, verify every prerequisite before each DDL statement, preserve all existing rows and stock/order state, and be rehearsed against a disposable database. No production migration should be run until that plan and a restorable backup are verified and separately approved.
 
 **Safety boundary:** This document is an audit record only. It does not authorize production schema changes, Auth configuration changes, or data writes.
+
+
+## Follow-up read-only privilege and trigger audit — 2026-12-28
+
+This follow-up inspected the live function definitions, effective EXECUTE ACL entries, and public-schema triggers. Reads only; no database writes or privilege changes were made.
+
+### Confirmed live SECURITY DEFINER grants
+
+The live ACL explicitly grants EXECUTE to `PUBLIC` (and therefore makes the routines callable through inherited public privileges) on:
+
+- `public.handle_new_user()` — trigger function.
+- `public.is_admin()` — helper used by authenticated RLS policies.
+- `public.mixone_attach_order_customer()` — order INSERT trigger function.
+
+The live ACL has explicit `authenticated` grants on the customer/admin RPCs `mixone_create_order(jsonb)`, `mixone_confirm_order_sale(uuid)`, `mixone_delete_orders(uuid[])`, and both profile-update RPCs. The latter legacy profile RPC remains callable on live production until the appropriate reconciled hardening is safely applied.
+
+The live `mixone_validate_customer_message()` trigger function is SECURITY DEFINER but its ACL is limited to the owner (`postgres`); it is not exposed as a client RPC.
+
+### Trigger inventory confirmed
+
+- `orders` INSERT uses the legacy `mixone_attach_order_customer()` trigger.
+- `customer_messages` INSERT uses `mixone_validate_customer_message()`.
+- `categories` INSERT/UPDATE uses `mixone_prevent_category_cycle()`.
+- Timestamp triggers on categories, cities, orders, inventory, products, and profiles use `set_updated_at()`.
+
+The live definitions show `is_admin()` has an empty search_path and checks `auth.uid()` against the admin role in `profiles`. The live `handle_new_user()` and `mixone_attach_order_customer()` definitions have pinned but non-empty search paths. The live `set_updated_at()` function has no pinned search_path.
+
+### Migration 024 interaction that must be preserved
+
+Migration 024 removes `PUBLIC` and `anon` EXECUTE from every public SECURITY DEFINER routine except the recovery-submission RPC. On a database where migration 022 has already explicitly granted `is_admin()` to `authenticated`, this preserves that explicit authenticated grant. However, the current live ACL has only the `PUBLIC` grant for `is_admin()` and no explicit `authenticated` grant. Applying migration 024 by itself after satisfying its recovery-function prerequisite would therefore remove the privilege that authenticated RLS policies need to call `is_admin()`.
+
+Migration 024 also references `public.mixone_submit_account_recovery_request(text,text)` through an unconditional `::regprocedure` cast in its loop predicate and a direct GRANT. The function is absent from the current live database, so migration 024 is not independently portable to this baseline.
+
+**Required correction before any live rollout:** make migration 024 conditional on the recovery RPC existing, and explicitly grant `is_admin()` to `authenticated` after revoking inherited public/anonymous execution. Keep trigger-only functions unavailable to client roles, while preserving explicit authenticated grants on intended RPCs. Test the final privilege matrix against the exact live baseline and verify representative authenticated RLS reads before production approval.
+
+### Safety boundary
+
+These findings are diagnostic only. No ACLs, functions, triggers, tables, customer records, orders, inventory, Auth settings, or migration history were changed.
