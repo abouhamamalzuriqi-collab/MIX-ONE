@@ -21,7 +21,7 @@ while ((match = scriptPattern.exec(html)) !== null) {
 }
 
 // Static customer-auth and checkout contract checks. These catch accidental
-// regressions in the temporary phone/password flow without touching production.
+// regressions in the customer username/password flow without touching production.
 function requireCondition(condition, description) {
   if (!condition) {
     console.error('Customer flow contract failed: ' + description);
@@ -56,12 +56,12 @@ if (phoneNormalizerMatch) {
 const loginForm = formSource('customerLoginForm');
 const registerForm = formSource('customerRegisterForm');
 
-requireCondition(loginForm.includes('name="phone"') && loginForm.includes('name="password"'),
-  'customer login must collect phone and password');
+requireCondition(loginForm.includes('name="username"') && loginForm.includes('name="password"'),
+  'customer login must collect customer name and password');
 requireCondition(
-  ['display_name','phone','governorate','district','city','location','address','gender','password','confirm_password']
+  ['username','phone','location','password','confirm_password']
     .every(name => registerForm.includes('name="' + name + '"')),
-  'customer registration must retain all agreed profile fields and password confirmation'
+  'customer registration must collect customer name, contact phone, one location field, password, and confirmation'
 );
 requireCondition(!registerForm.includes('name="email"'),
   'customer registration must not request email');
@@ -71,12 +71,12 @@ requireCondition(
   'legacy OTP and email-upgrade forms must stay removed'
 );
 requireCondition(
-  html.includes("customerAuthRequest('/auth/v1/token?grant_type=password',{phone,password:d.password})"),
-  'customer login must use phone/password Auth'
+  html.includes("customerUsernameAuth('login',{username:d.username,password:d.password})"),
+  'customer login must use the username/password Edge Function'
 );
 requireCondition(
-  html.includes("customerAuthRequest('/auth/v1/signup',{phone,password:d.password,data:metadata})"),
-  'customer signup must send phone, password, and profile metadata'
+  html.includes("customerUsernameAuth('register',{username:d.username,phone,location:d.location,password:d.password})"),
+  'customer signup must send customer name, contact phone, location, and password to the Edge Function'
 );
 const finishAuthStart = html.indexOf('async function finishCustomerPasswordAuth(data){');
 const finishAuthEnd = html.indexOf("\ndocument.getElementById('customerLoginForm').addEventListener", finishAuthStart);
