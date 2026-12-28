@@ -1,0 +1,9 @@
+# Local Supabase configuration for MIX ONE.
+# The local database uses the same major PostgreSQL version as production.
+project_id = "mix-one"
+
+[db]
+major_version = 17
+
+[db.seed]
+enabled = false
