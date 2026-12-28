@@ -1,0 +1,63 @@
+name: Supabase Database Tests
+
+on:
+  push:
+    branches:
+      - feat/customer-account-recovery
+  pull_request:
+    branches:
+      - fix/order-stock-concurrency
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mix-one-supabase-tests-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  database-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Configure Git SHA-256 object format
+        run: git config --global init.defaultObjectFormat sha256
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          # Avoid the synthetic pull-request merge ref; check out the source branch instead.
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+
+      - name: Check inline JavaScript syntax
+        run: node scripts/check-inline-js.mjs
+
+      - name: Set up Supabase CLI
+        id: setup_supabase
+        uses: supabase/setup-cli@v3.2.0
+        with:
+          version: 3.8.0
+
+      - name: Start isolated local Supabase stack
+        run: supabase start
+
+      - name: Rebuild local database from migrations
+        run: supabase db reset
+
+      - name: Run pgTAP database tests
+        run: supabase test db
+
+      - name: Lint local database
+        run: supabase db lint --schema public --fail-on error
+
+      - name: Test local phone/password Auth flow
+        run: |
+          eval "$(supabase status -o env)"
+          SUPABASE_URL="$API_URL" \
+          SUPABASE_ANON_KEY="$ANON_KEY" \
+          SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
+          node scripts/test-local-phone-auth.mjs
+
+      - name: Stop local Supabase stack
+        if: always() && steps.setup_supabase.outcome == 'success'
+        run: supabase stop --no-backup

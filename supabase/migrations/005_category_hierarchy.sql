@@ -48,7 +48,7 @@ begin
       from public.categories c
       where c.id = new.parent_id
 
-      union all
+      union
 
       select c.id, c.parent_id
       from public.categories c
