@@ -15,13 +15,13 @@ set search_path = ''
 as $$
 declare
   v_digits text := pg_catalog.regexp_replace(
-    pg_catalog.coalesce(p_phone, ''),
+    coalesce(p_phone, ''),
     '[^0-9]',
     '',
     'g'
   );
   v_phone text;
-  v_type text := pg_catalog.lower(pg_catalog.btrim(pg_catalog.coalesce(p_request_type, '')));
+  v_type text := pg_catalog.lower(pg_catalog.btrim(coalesce(p_request_type, '')));
 begin
   v_phone := case
     when v_digits like '00967%' then pg_catalog.substr(v_digits, 3)
