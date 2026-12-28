@@ -14,5 +14,12 @@ enabled = false
 enable_signup = true
 
 [auth.sms]
-enabled = true
+enable_signup = true
 enable_confirmations = false
+
+# Local-only provider activation; confirmations are disabled, so no SMS is sent.
+[auth.sms.twilio]
+enabled = true
+account_sid = "placeholder"
+message_service_sid = "placeholder"
+auth_token = "placeholder"
