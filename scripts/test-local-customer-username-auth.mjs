@@ -86,7 +86,8 @@ try {
   const wrongPassword = await invoke({ action: 'login', username, password: password + 'wrong' });
   assert.equal(wrongPassword.response.status, 401, 'wrong password must be rejected');
 
-  const duplicate = await invoke({ action: 'register', username: username.toUpperCase(), phone, location, password });
+  const duplicatePhone = '7' + String(randomInt(10_000_000, 99_999_999));
+  const duplicate = await invoke({ action: 'register', username: username.toUpperCase(), phone: duplicatePhone, location, password });
   assert.equal(duplicate.response.status, 409, 'duplicate normalized username must be rejected');
 
   const refresh = await request('/auth/v1/token?grant_type=refresh_token', {
