@@ -37,7 +37,7 @@ function formSource(id) {
 }
 
 // Exercise the actual phone normalizer extracted from the application script.
-const phoneNormalizerMatch = html.match(/function toE164Phone\\(value\\)\\{[\\s\\S]*?\\n\\}/);
+const phoneNormalizerMatch = html.match(/function toE164Phone\(value\)\{[\s\S]*?\n\}/);
 requireCondition(!!phoneNormalizerMatch, 'customer phone normalizer must exist');
 if (phoneNormalizerMatch) {
   const phoneContext = {};
