@@ -100,6 +100,11 @@ try {
 } finally {
   if (userId && serviceRoleKey) {
     try {
+      await request('/rest/v1/rpc/mixone_customer_auth_remove_login', {
+        body: { p_user_id: userId },
+        token: serviceRoleKey,
+        apiKey: serviceRoleKey,
+      });
       const cleanup = await request('/auth/v1/admin/users/' + encodeURIComponent(userId), {
         method: 'DELETE',
         token: serviceRoleKey,
