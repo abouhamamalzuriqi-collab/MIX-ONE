@@ -47,5 +47,17 @@ select ok(
   'profile RPC cannot change phone identity or customer role'
 );
 
+
+select ok(
+  exists (
+    select 1 from pg_catalog.pg_proc p
+    join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+    where n.nspname='public' and p.proname='handle_new_user'
+      and position('new.phone_confirmed_at is not null' in p.prosrc) > 0
+      and position("raw_user_meta_data ->> 'phone'" in p.prosrc) = 0
+  ),
+  'new-user trigger only copies Auth-confirmed phone numbers'
+);
+
 select * from finish();
 rollback;
