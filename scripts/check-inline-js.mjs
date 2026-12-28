@@ -41,7 +41,7 @@ const phoneNormalizerMatch = html.match(/function toE164Phone\(value\)\{[\s\S]*?
 requireCondition(!!phoneNormalizerMatch, 'customer phone normalizer must exist');
 if (phoneNormalizerMatch) {
   const phoneContext = {};
-  new Script(phoneNormalizerMatch[0] + '\\nthis.normalizePhone = toE164Phone;', { filename: 'customer-phone-normalizer.js' }).runInNewContext(phoneContext);
+  new Script(phoneNormalizerMatch[0] + '\nthis.normalizePhone = toE164Phone;', { filename: 'customer-phone-normalizer.js' }).runInNewContext(phoneContext);
   const normalize = phoneContext.normalizePhone;
   requireCondition(normalize('777123456') === '+967777123456', '9-digit Yemen mobile number must normalize');
   requireCondition(normalize('0777123456') === '+967777123456', 'local leading-zero Yemen mobile number must normalize');
