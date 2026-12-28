@@ -3,10 +3,11 @@ name: Supabase Database Tests
 on:
   push:
     branches:
+      - main
       - feat/customer-account-recovery
   pull_request:
     branches:
-      - fix/order-stock-concurrency
+      - main
 
 permissions:
   contents: read
