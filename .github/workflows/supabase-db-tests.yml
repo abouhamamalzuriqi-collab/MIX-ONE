@@ -50,6 +50,14 @@ jobs:
       - name: Lint local database
         run: supabase db lint --schema public --fail-on error
 
+      - name: Test local phone/password Auth flow
+        run: |
+          eval "$(supabase status -o env)"
+          SUPABASE_URL="$API_URL" \
+          SUPABASE_ANON_KEY="$ANON_KEY" \
+          SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
+          node scripts/test-local-phone-auth.mjs
+
       - name: Stop local Supabase stack
         if: always() && steps.setup_supabase.outcome == 'success'
         run: supabase stop --no-backup
