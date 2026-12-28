@@ -53,7 +53,7 @@ try {
   userId = signup?.user?.id;
   assert.ok(userId, 'phone signup must return a user ID');
   assert.ok(signup?.access_token, 'temporary phone signup must return a session without OTP confirmation');
-  assert.equal(signup.user.phone, phone.replace(/^\\+/, ''), 'Auth must store the normalized phone digits');
+  assert.equal(signup.user.phone, phone.replace(/^\+/, ''), 'Auth must store the normalized phone digits');
 
   const login = await request('/auth/v1/token?grant_type=password', {
     body: { phone, password },
