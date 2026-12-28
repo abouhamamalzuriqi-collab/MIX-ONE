@@ -56,3 +56,9 @@ This document records read-only observations from the configured live Supabase p
 - No production data was changed.
 - No migration baseline was fabricated or inserted.
 - No claim is made that pgTAP, OTP, email recovery, or full end-to-end tests have passed.
+
+## Read-only check of the other existing Supabase project
+
+A second Supabase project was visible in the same account during the follow-up environment check. Its public schema is a different, older application model (`categories`, `products`, `orders`, `cart`, `store_settings`, and `admins`), with zero rows in those tables and no recorded migrations. It does not match the current MIX ONE schema (`profiles`, city-level inventory, order items, customer messages, and UUID-based customer/auth relationships). Therefore it must not be treated as a ready-made MIX ONE staging database or have the current migrations applied to it without an explicit decision and separate compatibility review.
+
+The configured MIX ONE project remains the live project referenced by `index.html`; its existing customer/order/catalog data and empty migration history make it unsuitable for destructive test setup. No project was created, no branch was created, and no database writes were made during this check.
