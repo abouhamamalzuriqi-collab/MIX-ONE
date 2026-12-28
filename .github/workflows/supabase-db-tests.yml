@@ -22,8 +22,12 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          # Avoid the synthetic pull-request merge ref; check out the source branch instead.
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
 
       - name: Set up Supabase CLI
+        id: setup_supabase
         uses: supabase/setup-cli@v1
         with:
           version: latest
@@ -41,5 +45,5 @@ jobs:
         run: supabase db lint --fail-on error
 
       - name: Stop local Supabase stack
-        if: always()
+        if: always() && steps.setup_supabase.outcome == 'success'
         run: supabase stop --no-backup
