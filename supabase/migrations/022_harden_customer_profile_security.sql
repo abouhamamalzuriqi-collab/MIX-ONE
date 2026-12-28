@@ -78,7 +78,7 @@ begin
     raise exception 'هذا الحساب موقوف عن تعديل بياناته';
   end if;
 
-  if public.mixone_normalize_phone(p_phone)
+  if public.mixone_normalize_phone(nullif(pg_catalog.btrim(p_phone), ''))
      is distinct from public.mixone_normalize_phone(v_current_phone) then
     raise exception 'لا يمكن تغيير رقم الهاتف من الملف الشخصي؛ استخدم مسار التحقق برمز الهاتف';
   end if;
