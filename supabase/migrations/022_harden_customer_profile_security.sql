@@ -36,11 +36,13 @@ begin
         nullif(pg_catalog.btrim(new.raw_user_meta_data ->> 'name'), ''),
         ''
       ),
-      case
-        when new.phone_confirmed_at is not null
-          then nullif(pg_catalog.btrim(new.phone), '')
-        else null
-      end,
+      -- Temporary password-based onboarding: retain the submitted phone on
+      -- initial profile creation even before ownership verification. The
+      -- phone-change trigger still prevents changing it later without OTP.
+      coalesce(
+        nullif(pg_catalog.btrim(new.phone), ''),
+        nullif(pg_catalog.btrim(new.raw_user_meta_data ->> 'phone'), '')
+      ),
       nullif(pg_catalog.btrim(new.raw_user_meta_data ->> 'city'), ''),
       nullif(pg_catalog.btrim(new.raw_user_meta_data ->> 'location'), ''),
       nullif(pg_catalog.btrim(new.raw_user_meta_data ->> 'governorate'), ''),
