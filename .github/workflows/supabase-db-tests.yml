@@ -45,7 +45,7 @@ jobs:
         run: supabase test db
 
       - name: Lint local database
-        run: supabase db lint --fail-on error
+        run: supabase db lint --schema public --fail-on error
 
       - name: Stop local Supabase stack
         if: always() && steps.setup_supabase.outcome == 'success'
