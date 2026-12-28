@@ -81,6 +81,16 @@ requireCondition(
   html.includes("if(!customerSession?.access_token||!customerProfile)"),
   'checkout must require an authenticated customer session'
 );
+requireCondition(
+  html.includes('function prefillCheckoutFromCustomerProfile()') &&
+  html.includes('name:customerProfile.display_name') &&
+  html.includes('phone:customerProfile.phone') &&
+  html.includes('governorate:customerProfile.governorate') &&
+  html.includes('district:customerProfile.district') &&
+  html.includes('address:customerProfile.address') &&
+  html.includes('prefillCheckoutFromCustomerProfile();'),
+  'checkout must prefill saved customer contact and delivery details'
+);
 
 if (count === 0) {
   console.error('No inline JavaScript blocks were found in index.html.');
