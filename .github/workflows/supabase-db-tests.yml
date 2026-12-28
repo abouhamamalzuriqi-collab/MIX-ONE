@@ -29,6 +29,9 @@ jobs:
           # Avoid the synthetic pull-request merge ref; check out the source branch instead.
           ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
 
+      - name: Check inline JavaScript syntax
+        run: node scripts/check-inline-js.mjs
+
       - name: Set up Supabase CLI
         id: setup_supabase
         uses: supabase/setup-cli@v1
