@@ -193,3 +193,69 @@ $$;
 revoke all on function public.mixone_guard_city_inventory_reservations() from public;
 revoke all on function public.mixone_confirm_order_sale(uuid) from public;
 grant execute on function public.mixone_confirm_order_sale(uuid) to authenticated;
+
+-- Protect the legacy global product balance used by old orders without a city.
+-- Also prevent deleting a product while any active order still references it;
+-- order_items.product_id is ON DELETE SET NULL, which would otherwise make
+-- those pending orders impossible to confirm as sales.
+create or replace function public.mixone_guard_product_reservations()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_reserved_quantity bigint := 0;
+begin
+  if tg_op = 'DELETE' then
+    select coalesce(sum(oi.quantity), 0)::bigint
+      into v_reserved_quantity
+    from public.order_items oi
+    join public.orders o on o.id = oi.order_id
+    where oi.product_id = old.id
+      and o.stock_deducted_at is null
+      and coalesce(o.order_status, '') <> 'cancelled'
+      and coalesce(o.payment_status, '') not in ('failed', 'refunded');
+
+    if v_reserved_quantity > 0 then
+      raise exception
+        'لا يمكن حذف المنتج؛ توجد % قطعة مرتبطة بطلبات نشطة',
+        v_reserved_quantity
+        using errcode = '23514';
+    end if;
+
+    return old;
+  end if;
+
+  -- The global stock_quantity is retained only for legacy orders without city_id.
+  select coalesce(sum(oi.quantity), 0)::bigint
+    into v_reserved_quantity
+  from public.order_items oi
+  join public.orders o on o.id = oi.order_id
+  where oi.product_id = old.id
+    and o.city_id is null
+    and o.stock_deducted_at is null
+    and coalesce(o.order_status, '') <> 'cancelled'
+    and coalesce(o.payment_status, '') not in ('failed', 'refunded');
+
+  if new.stock_quantity < v_reserved_quantity then
+    raise exception
+      'لا يمكن خفض الرصيد العام إلى %؛ توجد % قطعة محجوزة في الطلبات القديمة',
+      new.stock_quantity, v_reserved_quantity
+      using errcode = '23514';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists mixone_guard_product_reservations_trigger
+  on public.products;
+
+create trigger mixone_guard_product_reservations_trigger
+before delete or update of stock_quantity
+on public.products
+for each row
+execute function public.mixone_guard_product_reservations();
+
+revoke all on function public.mixone_guard_product_reservations() from public, anon, authenticated;
