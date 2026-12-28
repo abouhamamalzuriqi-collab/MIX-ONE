@@ -1,6 +1,6 @@
 begin;
 
-select plan(12);
+select plan(13);
 
 select ok(
   exists (
@@ -117,6 +117,30 @@ select ok(
       and has_function_privilege('anon', p.oid, 'execute')
   ),
   'no public SECURITY DEFINER routine is executable by anonymous clients except the intentional recovery submission RPC'
+);
+
+
+select ok(
+  not exists (
+    select 1 from pg_catalog.pg_proc p
+    join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'mixone_submit_account_recovery_request'
+      and p.proargtypes = '25 25'::oidvector
+  )
+  or (
+    has_function_privilege(
+      'anon',
+      'public.mixone_submit_account_recovery_request(text,text)',
+      'execute'
+    )
+    and has_function_privilege(
+      'authenticated',
+      'public.mixone_submit_account_recovery_request(text,text)',
+      'execute'
+    )
+  ),
+  'recovery submission is public only when installed and remains callable by intended client roles'
 );
 
 select * from finish();
