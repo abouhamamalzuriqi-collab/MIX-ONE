@@ -1,6 +1,6 @@
 begin;
 
-select plan(52);
+select plan(54);
 
 select ok(
   not has_function_privilege('anon', 'public.mixone_create_order(jsonb)', 'execute'),
@@ -428,6 +428,31 @@ select is(
   false,
   'administrator deletion removes the eligible order row'
 );
+
+reset role;
+
+select throws_ok(
+  format(
+    'update public.product_city_inventory set quantity = 0 where product_id = %L::uuid and city_id = %L::uuid',
+    (select product_id from order_admin_test_context),
+    (select city_id from order_admin_test_context)
+  ),
+  '23514',
+  'لا يمكن خفض مخزون المدينة إلى 0؛ توجد 1 قطعة محجوزة في طلبات نشطة',
+  'the database rejects reducing city inventory below an active order reservation'
+);
+
+select is(
+  (select quantity from public.product_city_inventory
+   where product_id = (select product_id from order_admin_test_context)
+     and city_id = (select city_id from order_admin_test_context)),
+  5,
+  'rejected inventory reduction leaves the city stock quantity unchanged'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub',
+                  (select admin_id::text from order_admin_test_context), true);
 
 select ok(
   (
