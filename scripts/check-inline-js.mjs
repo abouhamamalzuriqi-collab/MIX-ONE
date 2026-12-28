@@ -36,6 +36,23 @@ function formSource(id) {
   return end < 0 ? '' : html.slice(start, end + '</form>'.length);
 }
 
+// Exercise the actual phone normalizer extracted from the application script.
+const phoneNormalizerMatch = html.match(/function toE164Phone\\(value\\)\\{[\\s\\S]*?\\n\\}/);
+requireCondition(!!phoneNormalizerMatch, 'customer phone normalizer must exist');
+if (phoneNormalizerMatch) {
+  const phoneContext = {};
+  new Script(phoneNormalizerMatch[0] + '\\nthis.normalizePhone = toE164Phone;', { filename: 'customer-phone-normalizer.js' }).runInNewContext(phoneContext);
+  const normalize = phoneContext.normalizePhone;
+  requireCondition(normalize('777123456') === '+967777123456', '9-digit Yemen mobile number must normalize');
+  requireCondition(normalize('0777123456') === '+967777123456', 'local leading-zero Yemen mobile number must normalize');
+  requireCondition(normalize('967777123456') === '+967777123456', '967-prefixed Yemen mobile number must normalize');
+  requireCondition(normalize('00967777123456') === '+967777123456', '00967-prefixed Yemen mobile number must normalize');
+  requireCondition(normalize('+967 777 123 456') === '+967777123456', 'formatted Yemen mobile number must normalize');
+  requireCondition(normalize('123456789') === '', 'invalid non-mobile phone must be rejected');
+  requireCondition(normalize('77712345') === '', 'short phone number must be rejected');
+  requireCondition(normalize('') === '', 'empty phone number must be rejected');
+}
+
 const loginForm = formSource('customerLoginForm');
 const registerForm = formSource('customerRegisterForm');
 
