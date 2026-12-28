@@ -31,21 +31,15 @@ async function sha256(value: string): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 function getSecretKey(): string {
-  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (legacy) return legacy;
-  const keys = Deno.env.get("SUPABASE_SECRET_KEYS");
-  if (keys) {
-    try {
-      const parsed = JSON.parse(keys);
-      if (typeof parsed.default === "string") return parsed.default;
-    } catch { /* ignore malformed env */ }
-  }
-  throw new Error("Server secret key is not configured");
+  // Supabase injects this legacy backend-only key into Edge Function runtimes.
+  // Never fall back to a publishable key or place a secret in client code.
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!key) throw new Error("SUPABASE_SERVICE_ROLE_KEY is not configured");
+  return key;
 }
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = getSecretKey();
-const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ??
-  JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}").default;
+const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
 if (!supabaseUrl || !anonKey) throw new Error("Supabase runtime configuration is incomplete");
 const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
 const publicAuth = createClient(supabaseUrl, anonKey, { auth: { autoRefreshToken: false, persistSession: false } });
