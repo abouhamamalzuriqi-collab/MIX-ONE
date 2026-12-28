@@ -10,6 +10,9 @@ enabled = false
 
 # Match the temporary customer onboarding flow used by the storefront.
 # This is local CI configuration only; hosted project settings are separate.
+[auth]
+enable_signup = true
+
 [auth.sms]
 enable_signup = true
 enable_confirmations = false
