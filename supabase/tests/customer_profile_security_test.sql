@@ -1,6 +1,6 @@
 begin;
 
-select plan(5);
+select plan(9);
 
 select ok(
   exists (
@@ -57,6 +57,36 @@ select ok(
       and position('raw_user_meta_data ->> ''phone''' in p.prosrc) = 0
   ),
   'new-user trigger only copies Auth-confirmed phone numbers'
+);
+
+
+select ok(
+  not has_function_privilege('anon', 'public.handle_new_user()', 'execute')
+  and not has_function_privilege('authenticated', 'public.handle_new_user()', 'execute'),
+  'new-user trigger cannot be invoked through the client API'
+);
+
+select ok(
+  not has_function_privilege('anon', 'public.mixone_set_order_customer()', 'execute')
+  and not has_function_privilege('authenticated', 'public.mixone_set_order_customer()', 'execute'),
+  'order ownership trigger cannot be invoked through the client API'
+);
+
+select ok(
+  not exists (
+    select 1 from pg_catalog.pg_proc p
+    join pg_catalog.pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.proname='mixone_attach_order_customer'
+      and (has_function_privilege('anon', p.oid, 'execute')
+        or has_function_privilege('authenticated', p.oid, 'execute'))
+  ),
+  'legacy order trigger has no client API execution grant'
+);
+
+select ok(
+  not has_function_privilege('anon', 'public.is_admin()', 'execute')
+  and has_function_privilege('authenticated', 'public.is_admin()', 'execute'),
+  'admin predicate is available to authenticated RLS but not anonymous clients'
 );
 
 select * from finish();
