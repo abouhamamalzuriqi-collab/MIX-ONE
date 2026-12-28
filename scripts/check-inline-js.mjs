@@ -78,6 +78,18 @@ requireCondition(
   html.includes("customerAuthRequest('/auth/v1/signup',{phone,password:d.password,data:metadata})"),
   'customer signup must send phone, password, and profile metadata'
 );
+const finishAuthStart = html.indexOf('async function finishCustomerPasswordAuth(data){');
+const finishAuthEnd = html.indexOf("\ndocument.getElementById('customerLoginForm').addEventListener", finishAuthStart);
+const finishAuthSource = finishAuthStart >= 0 && finishAuthEnd > finishAuthStart
+  ? html.slice(finishAuthStart, finishAuthEnd)
+  : '';
+requireCondition(
+  finishAuthSource.includes('try{') &&
+  finishAuthSource.includes('customerSession=null;customerProfile=null;saveCustomerSession();') &&
+  finishAuthSource.includes("'/auth/v1/logout'") &&
+  finishAuthSource.includes('throw err;'),
+  'failed customer profile initialization must clear and revoke the incomplete auth session'
+);
 requireCondition(html.includes('d.password!==d.confirm_password'),
   'customer signup must compare password confirmation');
 requireCondition(html.includes("submitCustomerRecoveryRequest('password',this)"),
