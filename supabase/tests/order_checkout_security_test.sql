@@ -1,6 +1,6 @@
 begin;
 
-select plan(15);
+select plan(18);
 
 select ok(
   not has_function_privilege('anon', 'public.mixone_create_order(jsonb)', 'execute'),
@@ -54,21 +54,30 @@ select ok(
 );
 
 select ok(
-  not has_function_privilege('anon', 'public.mixone_confirm_order_sale(uuid)', 'execute')
-  and has_function_privilege('authenticated', 'public.mixone_confirm_order_sale(uuid)', 'execute'),
-  'only authenticated sessions can invoke the sale confirmation RPC'
+  not has_function_privilege('anon', 'public.mixone_confirm_order_sale(uuid)', 'execute'),
+  'anonymous sessions cannot invoke the sale confirmation RPC'
+);
+select ok(
+  has_function_privilege('authenticated', 'public.mixone_confirm_order_sale(uuid)', 'execute'),
+  'authenticated sessions have execute permission for the sale confirmation RPC'
 );
 
 select ok(
-  not has_function_privilege('anon', 'public.mixone_cancel_order(uuid)', 'execute')
-  and has_function_privilege('authenticated', 'public.mixone_cancel_order(uuid)', 'execute'),
-  'only authenticated sessions can invoke order cancellation'
+  not has_function_privilege('anon', 'public.mixone_cancel_order(uuid)', 'execute'),
+  'anonymous sessions cannot invoke order cancellation'
+);
+select ok(
+  has_function_privilege('authenticated', 'public.mixone_cancel_order(uuid)', 'execute'),
+  'authenticated sessions have execute permission for order cancellation'
 );
 
 select ok(
-  not has_function_privilege('anon', 'public.mixone_advance_order_status(uuid,text)', 'execute')
-  and has_function_privilege('authenticated', 'public.mixone_advance_order_status(uuid,text)', 'execute'),
-  'only authenticated sessions can invoke fulfilment status transitions'
+  not has_function_privilege('anon', 'public.mixone_advance_order_status(uuid,text)', 'execute'),
+  'anonymous sessions cannot invoke fulfilment status transitions'
+);
+select ok(
+  has_function_privilege('authenticated', 'public.mixone_advance_order_status(uuid,text)', 'execute'),
+  'authenticated sessions have execute permission for fulfilment status transitions'
 );
 
 select ok(
