@@ -4,7 +4,9 @@ on:
   push:
     branches:
       - main
+      - fix/customer-session-register-visibility
       - feat/customer-account-recovery
+      - feat/customer-username-password-auth
   pull_request:
     branches:
       - main
@@ -51,14 +53,20 @@ jobs:
       - name: Lint local database
         run: supabase db lint --schema public --fail-on error
 
-      - name: Test local phone/password Auth flow
+      - name: Start local customer-auth Edge Function
         run: |
           eval "$(supabase status -o env)"
-          SUPABASE_URL="$API_URL" \
-          SUPABASE_ANON_KEY="$ANON_KEY" \
-          SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
-          node scripts/test-local-phone-auth.mjs
+          printf 'SUPABASE_URL=%s\\nSUPABASE_PUBLISHABLE_KEYS={"default":"%s"}\\nSUPABASE_SECRET_KEYS={"default":"%s"}\\n' "$API_URL" "$ANON_KEY" "$SERVICE_ROLE_KEY" > "$RUNNER_TEMP/customer-auth.env"
+          supabase functions serve customer-auth --env-file "$RUNNER_TEMP/customer-auth.env" --no-verify-jwt > "$RUNNER_TEMP/customer-auth.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/customer-auth.pid"
 
+      - name: Test customer username/password Auth flow
+        run: |
+          eval "$(supabase status -o env)"
+          SUPABASE_URL="$API_URL" \\
+          SUPABASE_ANON_KEY="$ANON_KEY" \\
+          SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \\
+          node scripts/test-local-customer-username-auth.mjs
       - name: Stop local Supabase stack
         if: always() && steps.setup_supabase.outcome == 'success'
         run: supabase stop --no-backup
