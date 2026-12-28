@@ -2,13 +2,13 @@ import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const scriptPattern = /<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi;
+const scriptPattern = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
 let count = 0;
 let match;
 
 while ((match = scriptPattern.exec(html)) !== null) {
   const attributes = match[1].trim();
-  if (/\\bsrc\\s*=/.test(attributes)) continue;
+  if (/\bsrc\s*=/.test(attributes)) continue;
 
   count += 1;
   try {
