@@ -27,7 +27,10 @@ begin
   end if;
 
   if old.order_status = 'new' and new.order_status = 'confirmed' then
-    if old.stock_deducted_at is not null or new.stock_deducted_at is null then
+    -- Sale confirmation marks stock as deducted before inventory updates so
+    -- the reservation trigger excludes this order. At this point OLD may
+    -- already carry the marker; only require the new row to retain it.
+    if new.stock_deducted_at is null then
       raise exception 'يجب تأكيد البيع وخصم المخزون قبل تأكيد الطلب';
     end if;
   elsif old.order_status = 'confirmed' and new.order_status = 'preparing' then
