@@ -62,3 +62,30 @@ This document records read-only observations from the configured live Supabase p
 A second Supabase project was visible in the same account during the follow-up environment check. Its public schema is a different, older application model (`categories`, `products`, `orders`, `cart`, `store_settings`, and `admins`), with zero rows in those tables and no recorded migrations. It does not match the current MIX ONE schema (`profiles`, city-level inventory, order items, customer messages, and UUID-based customer/auth relationships). Therefore it must not be treated as a ready-made MIX ONE staging database or have the current migrations applied to it without an explicit decision and separate compatibility review.
 
 The configured MIX ONE project remains the live project referenced by `index.html`; its existing customer/order/catalog data and empty migration history make it unsuitable for destructive test setup. No project was created, no branch was created, and no database writes were made during this check.
+
+
+## Follow-up read-only verification — 2026-12-28 (after migrations 023–024 were added)
+
+This follow-up queried the configured live project again. It performed reads only; no DDL, DML, Auth-setting changes, or migration writes were made.
+
+### Current live inventory
+
+- The migration ledger is still empty (list_migrations returned no entries).
+- The public schema still has eight application tables, all with RLS enabled. The live table inventory currently reports 3 profile rows, 13 categories, 5 products, 1 order, 1 order item, 2 cities, 10 city-inventory rows, and 0 customer-message rows. These counts are observations, not test fixtures.
+- The live function inventory includes mixone_attach_order_customer(), mixone_create_order(jsonb), mixone_confirm_order_sale(uuid), mixone_delete_orders(uuid[]), both legacy and v2 profile RPCs, handle_new_user(), is_admin(), and set_updated_at().
+- The live function inventory does not include mixone_normalize_phone(text), mixone_submit_account_recovery_request(text,text), mixone_set_order_customer(), mixone_cancel_order(uuid), mixone_advance_order_status(uuid,text), mixone_guard_order_status_transition(), mixone_set_customer_block(uuid,boolean,text), or mixone_guard_city_inventory_reservations().
+- Read-only privilege inspection reports anonymous EXECUTE currently available on several SECURITY DEFINER routines, including handle_new_user(), is_admin(), and the legacy order-attachment trigger function. Trigger-only routines should not be treated as callable client APIs; the intended revocations in later migrations have not been applied to this live state.
+
+### Newly confirmed migration blockers
+
+1. Migration 022 is not directly applicable to the current live schema. It contains unconditional revokes for routines such as mixone_cancel_order(uuid) and mixone_advance_order_status(uuid,text), which are absent from the live inventory. Its function body also assumes prerequisites such as mixone_normalize_phone(text), which is absent. Applying it as-is is expected to fail before completing its intended hardening.
+2. Migration 023 is not directly applicable. It unconditionally alters several absent functions, including mixone_cancel_order, mixone_advance_order_status, mixone_guard_order_status_transition, mixone_set_order_customer, mixone_set_customer_block, and mixone_guard_city_inventory_reservations. It also assumes the newer order-customer function name while live currently has the legacy attachment function.
+3. Migration 024 depends on the recovery submission RPC existing. The live inventory does not contain mixone_submit_account_recovery_request(text,text), so the migration's explicit regprocedure reference cannot be assumed to resolve before migration 014 and its prerequisites are installed.
+4. Migrations 017–020 remain dependent on the recovery table and columns introduced by earlier recovery migrations. The recovery table is absent from the live inventory; these files cannot be run independently.
+5. The live function privilege inventory confirms that intended revocations in migrations 021–024 have not been reflected consistently in production. This reinforces the need for a reconciled baseline rather than a blind sequence of migrations.
+
+### Required next action before any production write
+
+Prepare a separately reviewed reconciliation migration/plan from the actual exported live schema, not from the empty migration ledger. It must account for legacy trigger names and function signatures, verify every prerequisite before each DDL statement, preserve all existing rows and stock/order state, and be rehearsed against a disposable database. No production migration should be run until that plan and a restorable backup are verified and separately approved.
+
+**Safety boundary:** This document is an audit record only. It does not authorize production schema changes, Auth configuration changes, or data writes.
