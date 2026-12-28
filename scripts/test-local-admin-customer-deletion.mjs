@@ -33,7 +33,7 @@ try {
     token: serviceRoleKey, apiKey: serviceRoleKey,
   });
   assert.equal(adminCreate.response.status, 200, 'temporary admin user creation failed: ' + adminCreate.raw);
-  adminId = adminCreate.data.user?.id;
+  adminId = (adminCreate.data.user ?? adminCreate.data)?.id;
   assert.ok(adminId, 'temporary admin Auth ID is missing');
 
   const promote = await request('/rest/v1/profiles?id=eq.' + encodeURIComponent(adminId), {
