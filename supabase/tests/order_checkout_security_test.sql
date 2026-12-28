@@ -1,6 +1,6 @@
 begin;
 
-select plan(21);
+select plan(27);
 
 select ok(
   not has_function_privilege('anon', 'public.mixone_create_order(jsonb)', 'execute'),
@@ -155,6 +155,146 @@ select ok(
   ),
   'sale confirmation and cancellation enforce the administrator role in the database'
 );
+
+
+-- Exercise the order-management RPCs with real JWT identities and temporary
+-- fixtures. The surrounding transaction rolls back users, catalogue rows,
+-- inventory, and orders after pgTAP finishes.
+create temporary table order_admin_test_context (
+  customer_id uuid not null,
+  admin_id uuid not null,
+  city_id uuid,
+  product_id uuid,
+  cancel_order_id uuid,
+  delete_order_id uuid
+) on commit drop;
+
+grant select, insert, update on order_admin_test_context to authenticated;
+
+insert into order_admin_test_context(customer_id, admin_id, city_id, product_id)
+values (gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid());
+
+insert into auth.users (
+  id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+)
+select customer_id, 'authenticated', 'authenticated',
+       customer_id::text || '@mixone-test.invalid', '',
+       now(), '{"provider":"email","providers":["email"]}'::jsonb,
+       '{"display_name":"MIX ONE test customer"}'::jsonb, now(), now()
+from order_admin_test_context
+union all
+select admin_id, 'authenticated', 'authenticated',
+       admin_id::text || '@mixone-test.invalid', '',
+       now(), '{"provider":"email","providers":["email"]}'::jsonb,
+       '{"display_name":"MIX ONE test admin"}'::jsonb, now(), now()
+from order_admin_test_context;
+
+update public.profiles
+set role = 'admin'
+where id = (select admin_id from order_admin_test_context);
+
+insert into public.cities(id, name, governorate, is_active)
+select city_id, 'pgTAP-' || city_id::text, 'Test', true
+from order_admin_test_context;
+
+insert into public.products(id, name, description, price_yer, stock_quantity, is_active, sku)
+select product_id, 'pgTAP test product', 'Temporary order RPC fixture',
+       100, 0, true, 'PGTAP-' || product_id::text
+from order_admin_test_context;
+
+insert into public.product_city_inventory(product_id, city_id, quantity)
+select product_id, city_id, 5
+from order_admin_test_context;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub',
+                  (select customer_id::text from order_admin_test_context), true);
+
+update order_admin_test_context
+set cancel_order_id = (
+  public.mixone_create_order(jsonb_build_object(
+    'customer_name', 'MIX ONE test customer',
+    'phone', '967700000001',
+    'governorate', 'Test',
+    'district', 'Test',
+    'address', 'Temporary test address',
+    'city_id', city_id,
+    'items', jsonb_build_array(jsonb_build_object('product_id', product_id, 'quantity', 1))
+  )) ->> 'id'
+)::uuid;
+
+update order_admin_test_context
+set delete_order_id = (
+  public.mixone_create_order(jsonb_build_object(
+    'customer_name', 'MIX ONE test customer',
+    'phone', '967700000001',
+    'governorate', 'Test',
+    'district', 'Test',
+    'address', 'Temporary test address',
+    'city_id', city_id,
+    'items', jsonb_build_array(jsonb_build_object('product_id', product_id, 'quantity', 1))
+  )) ->> 'id'
+)::uuid;
+
+select throws_ok(
+  format('select public.mixone_cancel_order(%L::uuid)',
+         (select cancel_order_id from order_admin_test_context)),
+  'P0001',
+  'غير مصرح: إلغاء الطلبات متاح للمدير فقط',
+  'a signed-in customer cannot cancel an order'
+);
+
+select throws_ok(
+  format('select public.mixone_delete_orders(array[%L::uuid])',
+         (select delete_order_id from order_admin_test_context)),
+  'P0001',
+  'غير مصرح: حذف الطلبات متاح للمدير فقط',
+  'a signed-in customer cannot delete an order'
+);
+
+reset role;
+update public.profiles
+set role = 'admin'
+where id = (select admin_id from order_admin_test_context);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub',
+                  (select admin_id::text from order_admin_test_context), true);
+
+select is(
+  public.mixone_cancel_order(
+    (select cancel_order_id from order_admin_test_context)
+  ) ->> 'success',
+  'true',
+  'an administrator can cancel an eligible pending order'
+);
+
+select is(
+  (select order_status from public.orders
+   where id = (select cancel_order_id from order_admin_test_context)),
+  'cancelled',
+  'administrator cancellation persists the cancelled state'
+);
+
+select is(
+  public.mixone_delete_orders(
+    array[(select delete_order_id from order_admin_test_context)]
+  ) ->> 'deleted_count',
+  '1',
+  'an administrator can delete an eligible unpaid order'
+);
+
+select is(
+  exists (
+    select 1 from public.orders
+    where id = (select delete_order_id from order_admin_test_context)
+  ),
+  false,
+  'administrator deletion removes the eligible order row'
+);
+
+reset role;
 
 select * from finish();
 
