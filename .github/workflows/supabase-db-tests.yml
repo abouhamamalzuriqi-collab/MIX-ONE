@@ -55,7 +55,7 @@ jobs:
       - name: Start local customer-auth Edge Function
         run: |
           eval "$(supabase status -o env)"
-          printf 'SUPABASE_URL=%s\nSUPABASE_PUBLISHABLE_KEYS={"default":"%s"}\nSUPABASE_SECRET_KEYS={"default":"%s"}\n' "$API_URL" "$ANON_KEY" "$SERVICE_ROLE_KEY" > "$RUNNER_TEMP/customer-auth.env"
+          printf 'SUPABASE_URL=http://kong:8000\nSUPABASE_PUBLISHABLE_KEYS={"default":"%s"}\nSUPABASE_SECRET_KEYS={"default":"%s"}\n' "$ANON_KEY" "$SERVICE_ROLE_KEY" > "$RUNNER_TEMP/customer-auth.env"
           supabase functions serve customer-auth --env-file "$RUNNER_TEMP/customer-auth.env" --no-verify-jwt > "$RUNNER_TEMP/customer-auth.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/customer-auth.pid"
 
