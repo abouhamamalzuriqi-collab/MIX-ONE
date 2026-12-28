@@ -405,7 +405,17 @@ async function customerAuthRequest(path,payload){
 async function finishCustomerPasswordAuth(data){
  if(!data?.access_token||!data?.user?.id)throw new Error('لم يتم فتح جلسة تلقائية. يلزم تعطيل تأكيد رقم الهاتف في إعدادات Supabase Auth لهذا الإصدار المؤقت.');
  customerSession=data;saveCustomerSession();
- await loadCustomerProfile();markCustomerRegistered();
+ try{
+  await loadCustomerProfile();
+  markCustomerRegistered();
+ }catch(err){
+  const failedAccessToken=customerSession?.access_token;
+  customerSession=null;customerProfile=null;saveCustomerSession();
+  if(failedAccessToken){
+   try{await fetch(SUPABASE_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+failedAccessToken}});}catch(logoutError){console.warn('تعذر إبطال جلسة المصادقة غير المكتملة:',logoutError);}
+  }
+  throw err;
+ }
 }
 document.getElementById('customerLoginForm').addEventListener('submit',async e=>{
  e.preventDefault();const d=Object.fromEntries(new FormData(e.target)),phone=toE164Phone(d.phone);
