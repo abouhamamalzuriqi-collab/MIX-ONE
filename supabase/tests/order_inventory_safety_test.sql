@@ -94,7 +94,7 @@ select ok(
 );
 
 select ok(
-  position('tg_op = ''DELETE''' in lower(pg_get_functiondef('public.mixone_guard_product_reservations()'::regprocedure))) > 0,
+  position('tg_op = ''delete''' in lower(pg_get_functiondef('public.mixone_guard_product_reservations()'::regprocedure))) > 0,
   'products cannot be deleted while active orders still reference them'
 );
 
