@@ -1,6 +1,6 @@
 begin;
 
-select plan(9);
+select plan(12);
 
 select ok(
   exists (
@@ -72,6 +72,30 @@ select ok(
 select ok(
   position('stock_deducted_at is not null' in lower(pg_get_functiondef('public.mixone_delete_orders(uuid[])'::regprocedure))) > 0,
   'orders with deducted stock cannot be hard-deleted'
+);
+
+select ok(
+  exists (
+    select 1
+    from pg_trigger t
+    join pg_class c on c.oid=t.tgrelid
+    join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public'
+      and c.relname='products'
+      and t.tgname='mixone_guard_product_reservations_trigger'
+      and not t.tgisinternal
+  ),
+  'legacy product stock and active product references are guarded'
+);
+
+select ok(
+  position('o.city_id is null' in lower(pg_get_functiondef('public.mixone_guard_product_reservations()'::regprocedure))) > 0,
+  'global stock edits account for legacy orders without a city'
+);
+
+select ok(
+  position('tg_op = ''DELETE''' in lower(pg_get_functiondef('public.mixone_guard_product_reservations()'::regprocedure))) > 0,
+  'products cannot be deleted while active orders still reference them'
 );
 
 select * from finish();
