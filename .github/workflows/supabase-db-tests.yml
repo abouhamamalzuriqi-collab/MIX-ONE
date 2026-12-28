@@ -56,19 +56,13 @@ jobs:
         run: |
           eval "$(supabase status -o env)"
           printf 'SUPABASE_URL=http://kong:8000\nSUPABASE_PUBLISHABLE_KEYS={"default":"%s"}\nSUPABASE_SECRET_KEYS={"default":"%s"}\n' "$ANON_KEY" "$SERVICE_ROLE_KEY" > "$RUNNER_TEMP/customer-auth.env"
-          supabase functions serve customer-auth --env-file "$RUNNER_TEMP/customer-auth.env" --no-verify-jwt > "$RUNNER_TEMP/customer-auth.log" 2>&1 &
+          supabase functions serve --env-file "$RUNNER_TEMP/customer-auth.env" --no-verify-jwt > "$RUNNER_TEMP/customer-auth.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/customer-auth.pid"
 
       - name: Test customer username/password Auth flow
         run: |
           eval "$(supabase status -o env)"
           SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" node scripts/test-local-customer-username-auth.mjs
-
-      - name: Start local admin-delete-customer Edge Function
-        run: |
-          eval "$(supabase status -o env)"
-          supabase functions serve admin-delete-customer --env-file "$RUNNER_TEMP/customer-auth.env" --no-verify-jwt > "$RUNNER_TEMP/admin-delete-customer.log" 2>&1 &
-          echo $! > "$RUNNER_TEMP/admin-delete-customer.pid"
 
       - name: Test admin-only customer deletion
         run: |
