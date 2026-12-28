@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: mix-one-supabase-tests-${{ github.ref }}
+  group: mix-one-supabase-tests-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
