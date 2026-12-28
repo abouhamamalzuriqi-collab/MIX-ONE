@@ -14,7 +14,7 @@ enabled = false
 enable_signup = true
 
 [auth.sms]
-enable_signup = true
+enabled = true
 enable_confirmations = false
 
 # Local-only provider activation; confirmations are disabled, so no SMS is sent.
