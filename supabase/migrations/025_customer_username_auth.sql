@@ -1,6 +1,22 @@
 -- Customer username/password authentication support.
--- Reuse the existing private.customer_login_names table created by
--- add_private_customer_username_login. Do not create a second username map.
+-- Provision the private schema and username map on fresh databases while
+-- preserving the existing production table and its customer mappings.
+create schema if not exists private;
+
+create table if not exists private.customer_login_names (
+  username_norm text primary key,
+  username_display text not null,
+  user_id uuid not null unique references auth.users(id) on delete cascade,
+  login_email text not null unique,
+  created_at timestamptz not null default now(),
+  constraint customer_login_names_username_length
+    check (char_length(username_norm) >= 2 and char_length(username_norm) <= 100)
+);
+
+alter table private.customer_login_names enable row level security;
+revoke all on table private.customer_login_names from public, anon, authenticated, service_role;
+grant usage on schema private to service_role;
+grant all on table private.customer_login_names to service_role;
 
 create table if not exists private.customer_auth_attempts (
   id bigint generated always as identity primary key,
