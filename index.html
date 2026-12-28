@@ -248,6 +248,9 @@ function showCustomerAuth(mode){
  document.getElementById('customerAuthView').classList.remove('hidden');
  document.getElementById('customerProfileView').classList.add('hidden');
  document.getElementById('customerRecoveryView').classList.add('hidden');
+ const loginForm=document.getElementById('customerLoginForm');
+ loginForm.querySelector('input[name="password"]').closest('label').classList.remove('hidden');
+ loginForm.querySelector('button[type="submit"]').classList.remove('hidden');
  ['customerLoginForm','customerRegisterForm'].forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById(mode==='register'?'customerRegisterForm':'customerLoginForm').classList.remove('hidden');
  syncCustomerAuthTabs();
@@ -256,9 +259,12 @@ function showCustomerRecovery(){
  document.getElementById('customerAuthView').classList.remove('hidden');
  document.getElementById('customerProfileView').classList.add('hidden');
  document.getElementById('customerRecoveryView').classList.remove('hidden');
- ['customerRegisterForm'].forEach(id=>document.getElementById(id).classList.add('hidden'));
- document.getElementById('customerLoginForm').classList.remove('hidden');
- const phoneInput=document.getElementById('customerLoginForm').querySelector('input[name="phone"]');
+ document.getElementById('customerRegisterForm').classList.add('hidden');
+ const loginForm=document.getElementById('customerLoginForm');
+ loginForm.classList.remove('hidden');
+ loginForm.querySelector('input[name="password"]').closest('label').classList.add('hidden');
+ loginForm.querySelector('button[type="submit"]').classList.add('hidden');
+ const phoneInput=loginForm.querySelector('input[name="phone"]');
  phoneInput.focus();
  phoneInput.scrollIntoView({behavior:'smooth',block:'center'});
 }
