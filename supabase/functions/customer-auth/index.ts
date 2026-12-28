@@ -61,8 +61,14 @@ async function throttle(ip: string, identity: string): Promise<boolean> {
   return (ipCount.count ?? 0) <= 12 && (identityCount.count ?? 0) <= 8;
 }
 async function cleanupUser(userId: string) {
-  await admin.from("customer_login_map").delete().eq("user_id", userId);
-  await admin.auth.admin.deleteUser(userId);
+  // profiles.id is not backed by an auth.users foreign key in this project.
+  // Remove the trigger-created profile explicitly before deleting the Auth user.
+  const profileDelete = await admin.from("profiles").delete().eq("id", userId);
+  const mappingDelete = await admin.from("customer_login_map").delete().eq("user_id", userId);
+  const authDelete = await admin.auth.admin.deleteUser(userId);
+  if (profileDelete.error || mappingDelete.error || authDelete.error) {
+    throw profileDelete.error ?? mappingDelete.error ?? authDelete.error;
+  }
 }
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -95,8 +101,8 @@ Deno.serve(async (req: Request) => {
       await cleanupUser(userId);
       return reply(409, { error: "اسم العميل مستخدم بالفعل أو تعذر إتمام التسجيل." });
     }
-    const cleared = await admin.from("profiles").update({ email: null }).eq("id", userId);
-    if (cleared.error) {
+    const cleared = await admin.from("profiles").update({ email: null }).eq("id", userId).select("id");
+    if (cleared.error || !cleared.data?.length) {
       await cleanupUser(userId);
       return reply(500, { error: "تعذر إكمال ملف الحساب. حاول مرة أخرى." });
     }
