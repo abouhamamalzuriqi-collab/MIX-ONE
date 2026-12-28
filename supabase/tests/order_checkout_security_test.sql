@@ -227,7 +227,7 @@ select ok(
   not exists (
     select 1 from pg_catalog.pg_proc p
     where p.oid = pg_catalog.to_regprocedure('public.mixone_attach_order_customer()')
-      and not (p.proconfig @> array['search_path=""'])
+      and not (coalesce(p.proconfig, array[]::text[]) @> array['search_path=""'])
   ),
   'legacy order ownership trigger pins an empty search_path when present'
 );
