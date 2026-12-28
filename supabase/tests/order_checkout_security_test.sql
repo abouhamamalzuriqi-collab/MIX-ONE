@@ -1,6 +1,6 @@
 begin;
 
-select plan(18);
+select plan(21);
 
 select ok(
   not has_function_privilege('anon', 'public.mixone_create_order(jsonb)', 'execute'),
@@ -69,6 +69,24 @@ select ok(
 select ok(
   has_function_privilege('authenticated', 'public.mixone_cancel_order(uuid)', 'execute'),
   'authenticated sessions have execute permission for order cancellation'
+);
+
+select ok(
+  not has_function_privilege('anon', 'public.mixone_delete_orders(uuid[])', 'execute'),
+  'anonymous sessions cannot invoke bulk order deletion'
+);
+select ok(
+  has_function_privilege('authenticated', 'public.mixone_delete_orders(uuid[])', 'execute'),
+  'authenticated sessions have execute permission for the guarded bulk order deletion RPC'
+);
+select ok(
+  exists (
+    select 1 from pg_catalog.pg_proc p
+    join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname = 'mixone_delete_orders'
+      and position('public.is_admin()' in pg_catalog.lower(p.prosrc)) > 0
+  ),
+  'bulk order deletion enforces the administrator role inside the database'
 );
 
 select ok(
