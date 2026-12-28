@@ -175,7 +175,7 @@ revoke all on function public.mixone_validate_customer_message() from public, an
 -- function retained by older installations when it exists.
 revoke all on function public.handle_new_user() from public, anon, authenticated;
 
-do $
+do $$
 begin
   -- Installations may have either trigger-function name depending on the
   -- earlier order-ownership migration that was applied.
@@ -187,7 +187,7 @@ begin
     execute 'revoke all on function public.mixone_attach_order_customer() from public, anon, authenticated';
   end if;
 end;
-$;
+$$;
 
 -- is_admin is used by authenticated RLS policies and admin workflows.
 -- It must not be callable by anonymous clients.
