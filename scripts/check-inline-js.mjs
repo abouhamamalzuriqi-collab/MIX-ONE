@@ -90,6 +90,17 @@ requireCondition(
   finishAuthSource.includes('throw err;'),
   'failed customer profile initialization must clear and revoke the incomplete auth session'
 );
+const refreshStart = html.indexOf('async function refreshCustomerSessionIfNeeded(force=false){');
+const refreshEnd = html.indexOf('\nfunction customerGoogleLogin()', refreshStart);
+const refreshSource = refreshStart >= 0 && refreshEnd > refreshStart
+  ? html.slice(refreshStart, refreshEnd)
+  : '';
+requireCondition(
+  refreshSource.includes('response.status===400||response.status===401') &&
+  refreshSource.includes('customerSession=null;customerProfile=null;saveCustomerSession();') &&
+  refreshSource.includes('throw new Error(data.msg||data.message'),
+  'rejected customer refresh tokens must clear the stale local session without masking transient server errors'
+);
 requireCondition(html.includes('d.password!==d.confirm_password'),
   'customer signup must compare password confirmation');
 requireCondition(html.includes("submitCustomerRecoveryRequest('password',this)"),
