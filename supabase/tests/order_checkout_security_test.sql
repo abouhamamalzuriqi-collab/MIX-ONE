@@ -1,6 +1,6 @@
 begin;
 
-select plan(33);
+select plan(37);
 
 select ok(
   not has_function_privilege('anon', 'public.mixone_create_order(jsonb)', 'execute'),
@@ -194,6 +194,32 @@ select ok(
    from pg_catalog.pg_proc p
    where p.oid = 'public.mixone_advance_order_status(uuid,text)'::regprocedure),
   'order status RPC pins an empty search_path'
+);
+
+
+select ok(
+  (select p.proconfig @> array['search_path=""']
+   from pg_catalog.pg_proc p
+   where p.oid = 'public.mixone_set_order_customer()'::regprocedure),
+  'order ownership trigger pins an empty search_path'
+);
+select ok(
+  (select p.proconfig @> array['search_path=""']
+   from pg_catalog.pg_proc p
+   where p.oid = 'public.mixone_update_my_profile(text,text,text,text,text,text)'::regprocedure),
+  'retired legacy profile RPC pins an empty search_path'
+);
+select ok(
+  (select p.proconfig @> array['search_path=""']
+   from pg_catalog.pg_proc p
+   where p.oid = 'public.mixone_set_customer_block(uuid,boolean,text)'::regprocedure),
+  'customer moderation RPC pins an empty search_path'
+);
+select ok(
+  (select p.proconfig @> array['search_path=""']
+   from pg_catalog.pg_proc p
+   where p.oid = 'public.mixone_guard_city_inventory_reservations()'::regprocedure),
+  'inventory reservation trigger pins an empty search_path'
 );
 
 -- Exercise the order-management RPCs with real JWT identities and temporary
