@@ -429,20 +429,26 @@ select is(
   'administrator deletion removes the eligible order row'
 );
 
-select is(
-  public.mixone_confirm_order_sale(
-    (select sale_order_id from order_admin_test_context)
-  ) ->> 'success',
-  'true',
-  'an administrator can confirm a valid order sale'
+select ok(
+  (
+    select
+      sale_result ->> 'success' = 'true'
+      and sale_result ->> 'already_deducted' = 'false'
+    from (
+      select public.mixone_confirm_order_sale(
+        (select sale_order_id from order_admin_test_context)
+      ) as sale_result
+    ) as first_sale
+  ),
+  'the first administrator sale confirmation succeeds and deducts stock once'
 );
 
 select is(
   public.mixone_confirm_order_sale(
     (select sale_order_id from order_admin_test_context)
   ) ->> 'already_deducted',
-  'false',
-  'the first sale confirmation reports a new stock deduction'
+  'true',
+  'repeating sale confirmation reports that stock was already deducted'
 );
 
 select is(
