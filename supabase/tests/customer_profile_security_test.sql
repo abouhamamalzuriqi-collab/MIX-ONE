@@ -1,6 +1,6 @@
 begin;
 
-select plan(11);
+select plan(12);
 
 select ok(
   exists (
@@ -104,6 +104,19 @@ select ok(
       and not has_function_privilege('authenticated', p.oid, 'execute')
   ),
   'shared timestamp trigger pins search_path and is not a client RPC'
+);
+
+select ok(
+  not exists (
+    select 1
+    from pg_catalog.pg_proc p
+    join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.prosecdef
+      and p.proname <> 'mixone_submit_account_recovery_request'
+      and has_function_privilege('anon', p.oid, 'execute')
+  ),
+  'no public SECURITY DEFINER routine is executable by anonymous clients except the intentional recovery submission RPC'
 );
 
 select * from finish();
