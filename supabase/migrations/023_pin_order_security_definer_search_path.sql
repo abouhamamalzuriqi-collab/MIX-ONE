@@ -34,3 +34,13 @@ alter function public.mixone_set_customer_block(uuid, boolean, text)
 
 alter function public.mixone_guard_city_inventory_reservations()
   set search_path = '';
+
+-- Older installations may still retain the previous order-ownership trigger
+-- function name. Harden it only when present so clean rebuilds remain portable.
+do $$
+begin
+  if pg_catalog.to_regprocedure('public.mixone_attach_order_customer()') is not null then
+    execute 'alter function public.mixone_attach_order_customer() set search_path = ''''';
+  end if;
+end;
+$$;
