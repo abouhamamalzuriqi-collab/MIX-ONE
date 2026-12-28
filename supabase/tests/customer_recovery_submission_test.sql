@@ -17,10 +17,8 @@ values ('7' || lpad((floor(random() * 100000000)::bigint)::text, 8, '0'));
 
 set local role anon;
 
-insert into recovery_submission_test_context(phone, first_result)
-select phone,
-       public.mixone_submit_account_recovery_request(phone, 'email')
-from recovery_submission_test_context;
+update recovery_submission_test_context
+set first_result = public.mixone_submit_account_recovery_request(phone, 'email');
 
 update recovery_submission_test_context
 set second_result = public.mixone_submit_account_recovery_request(phone, 'email');
