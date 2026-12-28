@@ -833,7 +833,7 @@ async function refreshAdminCustomers(){
  try{
   const rows=await api('/rest/v1/profiles?select=id,email,display_name,phone,city,location,governorate,district,address,gender,avatar_url,is_blocked,block_reason,created_at&role=eq.customer&order=created_at.desc');
   const customers=rows||[];
-  box.innerHTML=customers.length?customers.map(c=>'<div class="adminitem" style="display:block;margin-bottom:10px"><div class="section-title"><b>'+esc(c.display_name||'عميل بدون اسم')+'</b><span class="'+(c.is_blocked?'price':'muted')+'">'+(c.is_blocked?'الحساب موقوف':'الحساب نشط')+'</span></div>'+(c.avatar_url?'<div style="margin:8px 0"><img src="'+esc(c.avatar_url)+'" alt="صورة العميل" style="width:72px;height:72px;object-fit:cover;border-radius:50%"></div>':'')+'<div class="notice">البريد الإلكتروني: '+esc(c.email||'غير متوفر')+'<br>الجوال: '+esc(c.phone||'غير مسجل')+'<br>النوع: '+(c.gender==='male'?'ذكر':c.gender==='female'?'أنثى':'غير محدد')+'<br>المدينة: '+esc(c.city||'—')+'<br>الموقع: '+esc(c.location||'—')+'<br>المحافظة: '+esc(c.governorate||'—')+' · المديرية: '+esc(c.district||'—')+'<br>العنوان: '+esc(c.address||'—')+(c.block_reason?'<br>سبب الإيقاف: '+esc(c.block_reason):'')+'</div><button type="button" class="btn small" data-customer-id="'+esc(c.id)+'" data-customer-name="'+esc(c.display_name||'العميل')+'" onclick="openAdminCustomerConversation(this.dataset.customerId,this.dataset.customerName)">فتح المحادثة</button> '+(c.is_blocked?'<button type="button" class="btn success small" data-customer-id="'+esc(c.id)+'" onclick="moderateCustomer(this.dataset.customerId,false,this)">إعادة تفعيل الحساب</button>':'<button type="button" class="btn danger small" data-customer-id="'+esc(c.id)+'" onclick="moderateCustomer(this.dataset.customerId,true,this)">إيقاف الحساب</button>')+'</div>').join(''):'<div class="empty">لا توجد حسابات عملاء حتى الآن.</div>';
+  box.innerHTML=customers.length?customers.map(c=>'<div class="adminitem" style="display:block;margin-bottom:10px"><div class="section-title"><b>'+esc(c.display_name||'عميل بدون اسم')+'</b><span class="'+(c.is_blocked?'price':'muted')+'">'+(c.is_blocked?'الحساب موقوف':'الحساب نشط')+'</span></div>'+(c.avatar_url?'<div style="margin:8px 0"><img src="'+esc(c.avatar_url)+'" alt="صورة العميل" style="width:72px;height:72px;object-fit:cover;border-radius:50%"></div>':'')+'<div class="notice">البريد الإلكتروني: '+esc(c.email||'غير متوفر')+'<br>الجوال: '+esc(c.phone||'غير مسجل')+'<br>النوع: '+(c.gender==='male'?'ذكر':c.gender==='female'?'أنثى':'غير محدد')+'<br>المدينة: '+esc(c.city||'—')+'<br>الموقع: '+esc(c.location||'—')+'<br>المحافظة: '+esc(c.governorate||'—')+' · المديرية: '+esc(c.district||'—')+'<br>العنوان: '+esc(c.address||'—')+(c.block_reason?'<br>سبب الإيقاف: '+esc(c.block_reason):'')+'</div><button type="button" class="btn small" data-customer-id="'+esc(c.id)+'" data-customer-name="'+esc(c.display_name||'العميل')+'" onclick="openAdminCustomerConversation(this.dataset.customerId,this.dataset.customerName)">فتح المحادثة</button> '+(c.is_blocked?'<button type="button" class="btn success small" data-customer-id="'+esc(c.id)+'" onclick="moderateCustomer(this.dataset.customerId,false,this)">إعادة تفعيل الحساب</button>':'<button type="button" class="btn danger small" data-customer-id="'+esc(c.id)+'" onclick="moderateCustomer(this.dataset.customerId,true,this)">إيقاف الحساب</button>')+' <button type="button" class="btn danger small" data-customer-id="'+esc(c.id)+'" data-customer-name="'+esc(c.display_name||'العميل')+'" onclick="deleteCustomerAccount(this.dataset.customerId,this.dataset.customerName,this)">حذف حساب العميل</button></div>').join(''):'<div class="empty">لا توجد حسابات عملاء حتى الآن.</div>';
  }catch(err){box.textContent='تعذر تحميل حسابات العملاء: '+err.message;}
 }
 const customerModerationLocks=new Set();
@@ -858,6 +858,31 @@ async function moderateCustomer(customerId,blocked,button){
  }catch(err){alert('تعذر تحديث حالة الحساب: '+err.message);}
  finally{customerModerationLocks.delete(key);if(button){button.disabled=false;button.textContent=oldText||(blocked?'إيقاف الحساب':'إعادة تفعيل الحساب');}}
 }
+const customerDeletionLocks=new Set();
+async function deleteCustomerAccount(customerId,customerName,button){
+ if(!authSession||!customerId)return;
+ const key=String(customerId);if(customerDeletionLocks.has(key))return;
+ const name=String(customerName||'العميل');
+ const confirmed=confirm('تأكيد حذف حساب العميل "'+name+'" نهائياً؟\\n\\nسيُحذف حساب الدخول وملف العميل وسجل المحادثة. ستبقى الطلبات والفواتير السابقة محفوظة في المتجر، لكن سيُفصل ربطها بحساب العميل. لا يمكن التراجع عن الحذف.');
+ if(!confirmed)return;
+ customerDeletionLocks.add(key);const oldText=button?.textContent;
+ if(button){button.disabled=true;button.textContent='جارٍ الحذف...';}
+ try{
+  const response=await fetch(SUPABASE_URL+'/functions/v1/admin-delete-customer',{
+   method:'POST',
+   headers:authHeaders(),
+   body:JSON.stringify({customer_id:customerId})
+  });
+  const raw=await response.text();let data;
+  try{data=raw?JSON.parse(raw):{};}catch{data={message:raw};}
+  if(!response.ok)throw new Error(data.error||data.message||('HTTP '+response.status));
+  if(activeAdminCustomerId===key)closeAdminCustomerConversation();
+  await refreshAdminCustomers();
+  toast('تم حذف حساب العميل. الطلبات المحفوظة: '+Number(data.preserved_orders||0));
+ }catch(err){alert('تعذر حذف حساب العميل: '+err.message);}
+ finally{customerDeletionLocks.delete(key);if(button){button.disabled=false;button.textContent=oldText||'حذف حساب العميل';}}
+}
+
 async function refreshAdminOrders(){
  if(!authSession)return;
  const box=document.getElementById('adminOrders');
