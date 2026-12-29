@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
                 String scheme = uri.getScheme() == null ? "" : uri.getScheme();
                 String host = uri.getHost() == null ? "" : uri.getHost();
                 if ("https".equalsIgnoreCase(scheme) &&
-                    (host.equals("mix-one-yemen.web.app") || host.equals("mix-one-yemen.firebaseapp.com"))) {
+                    (host.equals("mix-one-yemen.web.app") || host.equals("mix-one-yemen.firebaseapp.com") || host.equals("uanwnanhiwcyivaxzqua.supabase.co"))) {
                     return false;
                 }
                 if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme) ||
