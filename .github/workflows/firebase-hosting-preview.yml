@@ -14,17 +14,28 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: firebase-preview-${{ github.event.pull_request.number }}
+  group: firebase-preview-${{ github.event.pull_request.number || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
   build_and_preview:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out pull request head
-        uses: actions/checkout@v4
+      - name: Download source through GitHub API
+        uses: actions/github-script@v7
         with:
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          script: |
+            const fs = require('fs');
+            const { execFileSync } = require('child_process');
+            const ref = context.payload.pull_request?.head.sha || context.sha;
+            const archive = await github.rest.repos.downloadTarballArchive({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              ref
+            });
+            fs.writeFileSync('/tmp/mix-one-source.tar.gz', Buffer.from(archive.data));
+            execFileSync('mkdir', ['-p', process.env.GITHUB_WORKSPACE]);
+            execFileSync('tar', ['-xzf', '/tmp/mix-one-source.tar.gz', '--strip-components=1', '-C', process.env.GITHUB_WORKSPACE]);
 
       - name: Verify storefront entry point
         run: test -s index.html
