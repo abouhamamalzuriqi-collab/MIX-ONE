@@ -14,12 +14,9 @@ enabled = false
 enable_signup = true
 
 [auth.sms]
-enabled = true
+enabled = false
 enable_confirmations = false
 
-# Local-only provider activation; confirmations are disabled, so no SMS is sent.
-[auth.sms.twilio]
-enabled = true
-account_sid = "placeholder"
-message_service_sid = "placeholder"
-auth_token = "placeholder"
+# Customer username/password auth is handled by a server-side Edge Function.
+[functions.customer-auth]
+verify_jwt = false
