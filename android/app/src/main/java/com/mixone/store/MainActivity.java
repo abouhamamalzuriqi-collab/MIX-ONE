@@ -32,6 +32,9 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportZoom(false);
+        // Refresh web assets on every app start without clearing customer data.
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        webView.clearCache(true);
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -71,8 +74,8 @@ public class MainActivity extends Activity {
             }
         });
 
-        if (savedInstanceState == null) webView.loadUrl(STORE_URL);
-        else webView.restoreState(savedInstanceState);
+        // Always open the current live storefront; do not restore a stale WebView page.
+        webView.loadUrl(STORE_URL);
     }
 
     @Override
