@@ -598,7 +598,7 @@ async function refreshCustomerMessages(){
 document.getElementById('customerMessageForm').addEventListener('submit',async e=>{
  e.preventDefault();const body=String(new FormData(e.target).get('body')||'').trim();if(!body)return;
  const btn=e.submitter;if(btn){btn.disabled=true;btn.textContent='جارٍ الإرسال...';}
- try{await customerRequest('/rest/v1/customer_messages',{method:'POST',body:JSON.stringify({customer_id:customerSession.user.id,body})});e.target.reset();await refreshCustomerMessages();}
+ try{await customerRequest('/rest/v1/customer_messages',{method:'POST',body:JSON.stringify({customer_id:customerSession.user.id,sender_id:customerSession.user.id,sender_role:'customer',body})});e.target.reset();await refreshCustomerMessages();}
  catch(err){alert('تعذر إرسال الرسالة: '+err.message);}
  finally{if(btn){btn.disabled=false;btn.textContent='إرسال الرسالة';}}
 });
@@ -621,7 +621,7 @@ async function refreshAdminCustomerMessages(){
 document.getElementById('adminCustomerMessageForm').addEventListener('submit',async e=>{
  e.preventDefault();if(!activeAdminCustomerId)return;const body=String(new FormData(e.target).get('body')||'').trim();if(!body)return;
  const btn=e.submitter;if(btn){btn.disabled=true;btn.textContent='جارٍ الإرسال...';}
- try{await api('/rest/v1/customer_messages',{method:'POST',body:JSON.stringify({customer_id:activeAdminCustomerId,body})});e.target.reset();await refreshAdminCustomerMessages();}
+ try{await api('/rest/v1/customer_messages',{method:'POST',body:JSON.stringify({customer_id:activeAdminCustomerId,sender_id:authSession.user.id,sender_role:'admin',body})});e.target.reset();await refreshAdminCustomerMessages();}
  catch(err){alert('تعذر إرسال الرسالة: '+err.message);}
  finally{if(btn){btn.disabled=false;btn.textContent='إرسال للعميل';}}
 });
