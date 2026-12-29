@@ -1,6 +1,9 @@
 name: Firebase Hosting Preview
 
 on:
+  push:
+    branches:
+      - firebase-preview-setup
   pull_request:
     branches:
       - feat/customer-username-password-auth
@@ -21,7 +24,7 @@ jobs:
       - name: Check out pull request head
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
 
       - name: Verify storefront entry point
         run: test -s index.html
@@ -32,5 +35,5 @@ jobs:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MIX_ONE_YEMEN }}
           projectId: mix-one-yemen
-          channelId: pr-${{ github.event.pull_request.number }}
+          channelId: preview-${{ github.event.pull_request.number || github.ref_name }}
           expires: 7d
