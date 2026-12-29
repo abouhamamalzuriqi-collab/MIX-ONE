@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - android-apk-webview
+  pull_request:
+    branches:
+      - firebase-preview-setup
   workflow_dispatch:
 
 permissions:
