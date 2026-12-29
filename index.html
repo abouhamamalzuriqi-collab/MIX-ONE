@@ -103,6 +103,95 @@ body{background:radial-gradient(ellipse at 50% -20%,#263447 0,transparent 48%),v
  .hero>.btn{padding:8px;font-size:11px}
 }
 
+
+/* MIX ONE compact visual system v2 */
+:root{
+ --bg:#101318;--panel:#191f28;--panel2:#222b36;--orange:#ff8a1c;
+ --muted:#aeb8c4;--line:#303b48;--focus:#72b7d8;
+ --support-teal:#39a99a;--support-blue:#5688bd;--support-cream:#f2e6d3;
+}
+body{background:radial-gradient(ellipse at 50% -22%,#283544 0,transparent 48%),var(--bg);color:#f4f6f8}
+.top{padding:11px 4%;gap:9px}
+.brand{font-size:26px}
+.tag{font-size:11px}
+.actions{gap:6px}
+.btn,.customer-access-btn{
+ min-height:36px;padding:8px 12px;border-radius:9px;font-size:13px;
+ box-shadow:0 2px 8px #0003
+}
+.btn.small{min-height:30px;padding:6px 9px;font-size:12px;border-radius:8px}
+.btn.secondary{background:#27313d;border-color:#3b4857}
+.btn.success{background:#247d62;border-color:#359b7b}
+.btn.danger{background:#963f48;border-color:#b95760}
+.customer-access-bar{margin:8px auto 0}
+.customer-access-btn{width:auto;padding:8px 13px;font-size:13px}
+.hero{
+ padding:13px 18px;margin:11px auto 10px;border-radius:14px;
+ background:linear-gradient(115deg,#30251b 0%,#202b37 72%);
+ border-color:#ff8a1c55;box-shadow:0 8px 22px #0003
+}
+.hero h1{font-size:clamp(19px,3vw,27px)}
+.hero p{font-size:13px}
+.hero>.btn{min-width:108px}
+.wrap{width:min(1100px,94%)}
+.tools{gap:7px;margin:12px 0}
+.field{min-height:40px;padding:9px 11px;border-radius:9px;font-size:13px}
+.section-title{margin:10px 0;gap:8px}
+.section-title h2{font-size:18px}
+.grid{gap:9px;margin-bottom:28px}
+.product{border-radius:12px;box-shadow:0 4px 13px #0002}
+.product:hover{transform:translateY(-2px)}
+.picture{height:116px;font-size:36px}
+.picture img{width:50%!important;height:50%!important;max-width:100%;object-fit:contain!important}
+.pinfo{padding:9px;gap:7px}
+.pinfo h3{font-size:13px;line-height:1.4}
+.price{font-size:13px;color:#ffbd68}
+.pinfo .btn{min-height:32px;padding:7px 9px;font-size:12px}
+.cat{min-height:40px;padding:7px 10px;border-radius:9px;font-size:13px}
+.cat-icon{width:26px;height:26px;flex-basis:26px;border-radius:8px;font-size:15px}
+.action-icon{width:26px;height:26px;flex-basis:26px;border-radius:8px;font-size:15px}
+.ui-icon{width:17px;height:17px}
+.admin-home-actions{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.admin-home-actions .btn{min-height:48px;padding:8px 10px;gap:8px;font-size:13px;border-radius:10px}
+.admin-home-actions .action-icon{width:25px;height:25px;flex-basis:25px}
+.adminitem{padding:10px;border-radius:11px;gap:8px}
+.rowline{padding:8px 0;gap:8px}
+.qty{gap:6px}
+.qty button{padding:4px 8px}
+.dialog{padding:16px;border-radius:16px}
+.dialog h2{font-size:19px}
+.formgrid{gap:10px}
+.formgrid label{font-size:12px}
+.notice{font-size:12px}
+.empty{padding:22px;border-radius:12px}
+.footer{padding:18px;margin-top:22px}
+:focus-visible{outline-color:#72b7d8!important}
+@media(max-width:600px){
+ .top{padding:9px 3%}.brand{font-size:22px}.tag{font-size:10px}
+ .actions{gap:4px}.actions .btn{min-height:32px;padding:6px 8px;font-size:11px}
+ .actions .action-icon{width:21px;height:21px;flex-basis:21px}
+ .customer-access-btn{min-height:33px;padding:7px 11px;font-size:12px}
+ .hero{padding:11px 12px;column-gap:8px}
+ .hero h1{font-size:17px}.hero p{font-size:11px}
+ .hero>.btn{min-width:0;min-height:32px;padding:7px 9px;font-size:11px}
+ .tools{gap:6px}.field{min-height:37px;padding:8px;font-size:12px}
+ .grid{gap:7px}.picture{height:102px}
+ .pinfo{padding:8px;gap:6px}.pinfo h3{font-size:12px}
+ .pinfo .btn{min-height:30px;padding:6px;font-size:11px}
+ .section-title h2{font-size:16px}
+ .cat{min-height:37px;padding:6px 8px;font-size:12px}
+ .admin-home-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .admin-home-actions .btn{min-height:44px;padding:7px;font-size:11px}
+ .dialog{padding:13px;border-radius:14px}
+}
+@media(max-width:360px){
+ .actions .btn{padding:6px;font-size:10px}
+ .picture{height:92px}
+ .pinfo{padding:7px}
+ .hero h1{font-size:15px}
+ .hero p{font-size:10px}
+}
+
 </style>
 </head>
 <body>
