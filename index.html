@@ -351,6 +351,44 @@ body{
  html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}
 }
 
+/* MIX ONE: visible category navigation and compact product cards */
+.catalog-layout{display:block!important}
+.category-panel{
+ position:static!important;top:auto!important;right:auto!important;
+ width:100%!important;height:auto!important;max-height:none!important;
+ overflow:visible!important;padding:10px 0 12px!important;
+ margin:0 0 10px!important;background:transparent!important;
+ border:0!important;box-shadow:none!important;transform:none!important;
+ visibility:visible!important;pointer-events:auto!important;will-change:auto!important;
+}
+.category-panel .section-title{margin:0 0 8px!important}
+.category-panel .section-title>button{display:none!important}
+.category-panel .cats{
+ display:grid!important;grid-template-columns:repeat(auto-fit,minmax(105px,1fr))!important;
+ gap:6px!important;padding:0!important;max-width:100%!important
+}
+.category-panel .cat{min-height:36px!important;padding:6px 8px!important;font-size:12px!important}
+.category-panel .cat-icon{width:22px!important;height:22px!important;flex-basis:22px!important;font-size:13px!important}
+.category-backdrop{display:none!important}
+.product-panel>.section-title>button[onclick^="toggleCategoryDrawer"]{display:none!important}
+@media(max-width:600px){
+ .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+ .product{border-radius:10px!important}
+ .picture{height:76px!important;font-size:27px!important}
+ .picture img{width:68%!important;height:68%!important;max-width:100%!important;object-fit:contain!important}
+ .pinfo{padding:6px!important;gap:5px!important}
+ .pinfo h3{font-size:10.5px!important;line-height:1.35!important}
+ .pinfo .muted{font-size:9px!important;line-height:1.35!important}
+ .price{font-size:11px!important}
+ .pinfo .btn{min-height:27px!important;padding:5px 4px!important;font-size:9px!important;border-radius:7px!important}
+ .category-panel .cats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ .category-panel .cat{justify-content:flex-start!important;gap:5px!important;font-size:10px!important}
+}
+@media(max-width:350px){
+ .pinfo h3{font-size:9.5px!important}
+ .category-panel .cat{font-size:9px!important}
+}
+</style><h1>MIX ONE</h1><h2>فاتورة مبيعات رقم '+esc(o.order_number)+'</h2><p>التاريخ والوقت: '+esc(new Date(o.stock_deducted_at).toLocaleString('ar'))+'</p><p>العميل: '+esc(o.customer_name)+' — الهاتف: '+esc(o.phone)+'</p><p>العنوان: '+esc(o.governorate||'')+' / '+esc(o.district||'')+' / '+esc(o.address||'')+'</p><table><thead><tr><th>المنتج</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>'+rows+'</tbody></table><p>قيمة المنتجات: '+money(o.subtotal_yer)+'</p><p>التوصيل: '+money(o.delivery_fee_yer)+'</p><p class="total">الإجمالي النهائي: '+money(o.total_yer)+'</p><script>window.onload=()=>window.print()<\/script></html>
 </style>
 </head>
 <body>
@@ -1254,44 +1292,7 @@ function printSale(index){
  const rows=(o.order_items||[]).map(it=>'<tr><td>'+esc(it.product_name)+'</td><td>'+esc(it.quantity)+'</td><td>'+money(it.unit_price_yer)+'</td><td>'+money(it.line_total_yer)+'</td></tr>').join('');
  const w=window.open('','_blank');if(!w){alert('اسمح بفتح النوافذ المنبثقة لطباعة الفاتورة.');return;}
  w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>فاتورة MIX ONE</title><style>body{font-family:Arial,Tahoma;padding:24px;color:#111}h1{text-align:center}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #999;padding:9px;text-align:right}.total{font-size:20px;font-weight:bold;margin-top:20px}
-/* MIX ONE: visible category navigation and compact product cards */
-.catalog-layout{display:block!important}
-.category-panel{
- position:static!important;top:auto!important;right:auto!important;
- width:100%!important;height:auto!important;max-height:none!important;
- overflow:visible!important;padding:10px 0 12px!important;
- margin:0 0 10px!important;background:transparent!important;
- border:0!important;box-shadow:none!important;transform:none!important;
- visibility:visible!important;pointer-events:auto!important;will-change:auto!important;
-}
-.category-panel .section-title{margin:0 0 8px!important}
-.category-panel .section-title>button{display:none!important}
-.category-panel .cats{
- display:grid!important;grid-template-columns:repeat(auto-fit,minmax(105px,1fr))!important;
- gap:6px!important;padding:0!important;max-width:100%!important
-}
-.category-panel .cat{min-height:36px!important;padding:6px 8px!important;font-size:12px!important}
-.category-panel .cat-icon{width:22px!important;height:22px!important;flex-basis:22px!important;font-size:13px!important}
-.category-backdrop{display:none!important}
-.product-panel>.section-title>button[onclick^="toggleCategoryDrawer"]{display:none!important}
-@media(max-width:600px){
- .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
- .product{border-radius:10px!important}
- .picture{height:76px!important;font-size:27px!important}
- .picture img{width:68%!important;height:68%!important;max-width:100%!important;object-fit:contain!important}
- .pinfo{padding:6px!important;gap:5px!important}
- .pinfo h3{font-size:10.5px!important;line-height:1.35!important}
- .pinfo .muted{font-size:9px!important;line-height:1.35!important}
- .price{font-size:11px!important}
- .pinfo .btn{min-height:27px!important;padding:5px 4px!important;font-size:9px!important;border-radius:7px!important}
- .category-panel .cats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
- .category-panel .cat{justify-content:flex-start!important;gap:5px!important;font-size:10px!important}
-}
-@media(max-width:350px){
- .pinfo h3{font-size:9.5px!important}
- .category-panel .cat{font-size:9px!important}
-}
-</style><h1>MIX ONE</h1><h2>فاتورة مبيعات رقم '+esc(o.order_number)+'</h2><p>التاريخ والوقت: '+esc(new Date(o.stock_deducted_at).toLocaleString('ar'))+'</p><p>العميل: '+esc(o.customer_name)+' — الهاتف: '+esc(o.phone)+'</p><p>العنوان: '+esc(o.governorate||'')+' / '+esc(o.district||'')+' / '+esc(o.address||'')+'</p><table><thead><tr><th>المنتج</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>'+rows+'</tbody></table><p>قيمة المنتجات: '+money(o.subtotal_yer)+'</p><p>التوصيل: '+money(o.delivery_fee_yer)+'</p><p class="total">الإجمالي النهائي: '+money(o.total_yer)+'</p><script>window.onload=()=>window.print()<\/script></html>');
+');
  w.document.close();
 }
 function shareOrder(index){
