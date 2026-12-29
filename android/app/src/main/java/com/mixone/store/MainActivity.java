@@ -13,7 +13,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
-    private static final String STORE_URL = "https://mix-one-yemen.web.app";
+    private static final String STORE_URL = "https://mix-one-yemen.web.app/?app_build=20261229-2";
     private WebView webView;
     private ValueCallback<Uri[]> uploadCallback;
     private static final int FILE_CHOOSER_REQUEST = 4102;
@@ -33,7 +33,7 @@ public class MainActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportZoom(false);
         // Refresh web assets on every app start without clearing customer data.
-        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         webView.clearCache(true);
 
         webView.setWebViewClient(new WebViewClient() {
