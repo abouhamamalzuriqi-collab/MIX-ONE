@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Download source
         uses: actions/checkout@v4
+        with:
+          ref: android-apk-webview
 
       - name: Set up Java
         uses: actions/setup-java@v4
