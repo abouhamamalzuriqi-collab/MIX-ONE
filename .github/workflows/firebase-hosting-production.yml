@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Checkout production source
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Verify storefront files
         run: test -s index.html && test -s firebase.json
