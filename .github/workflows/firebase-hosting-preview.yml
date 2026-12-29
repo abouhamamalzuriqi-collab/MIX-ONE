@@ -33,7 +33,17 @@ jobs:
               repo: context.repo.repo,
               ref
             });
-            fs.writeFileSync('/tmp/mix-one-source.tar.gz', Buffer.from(archive.data));
+            let tarball;
+            if (Buffer.isBuffer(archive.data)) {
+              tarball = archive.data;
+            } else if (archive.data && typeof archive.data[Symbol.asyncIterator] === 'function') {
+              const chunks = [];
+              for await (const chunk of archive.data) chunks.push(Buffer.from(chunk));
+              tarball = Buffer.concat(chunks);
+            } else {
+              throw new Error('GitHub did not return a readable source archive.');
+            }
+            fs.writeFileSync('/tmp/mix-one-source.tar.gz', tarball);
             execFileSync('mkdir', ['-p', process.env.GITHUB_WORKSPACE]);
             execFileSync('tar', ['-xzf', '/tmp/mix-one-source.tar.gz', '--strip-components=1', '-C', process.env.GITHUB_WORKSPACE]);
 
