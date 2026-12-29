@@ -1,0 +1,16 @@
+{
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "README.md",
+      "ADMIN_SETUP.md",
+      ".github/**",
+      "supabase/**",
+      "scripts/**",
+      "docs/**"
+    ]
+  }
+}
