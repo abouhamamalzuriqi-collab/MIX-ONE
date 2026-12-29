@@ -592,18 +592,12 @@ function categoryPath(id){const parts=[];let c=serverCategories.find(x=>String(x
 function renderCategories(){
  const el=document.getElementById('categories');if(!el)return;
  const icon=(value)=>'<span class="cat-icon" aria-hidden="true">'+esc(value||'◈')+'</span>';
- if(!catalogFromServer){
-  const rows=categories.map(name=>({id:'name:'+name,name}));
-  el.innerHTML='<button class="cat active">'+icon('▦')+'<span>الكل</span></button>'+rows.map(c=>'<button class="cat" data-id="'+esc(c.id)+'" data-category="'+esc(c.name)+'" onclick="chooseCategory(this.dataset.category,this.dataset.id)">'+icon('◈')+'<span>'+esc(c.name)+'</span></button>').join('');
-  return;
- }
- const current=activeCategoryId==='all'?null:serverCategories.find(c=>String(c.id)===String(activeCategoryId));
- const children=categoryChildren(current?current.id:null).filter(c=>c.is_active);
- let crumbs=[],node=current,guard=0;
- while(node&&guard++<serverCategories.length+1){crumbs.unshift(node);node=serverCategories.find(c=>String(c.id)===String(node.parent_id))}
- el.innerHTML='<button class="cat '+(activeCategoryId==='all'?'active':'')+'" onclick="chooseCategory(\'الكل\',\'all\')">'+icon('▦')+'<span>كل الأقسام</span></button>'+
- crumbs.map((c,i)=>'<button class="cat '+(i===crumbs.length-1?'active':'')+'" data-id="'+esc(c.id)+'" data-name="'+esc(c.name)+'" onclick="chooseCategory(this.dataset.name,this.dataset.id)">'+icon(c.icon)+'<span>'+esc(c.name)+'</span></button>').join('')+
- children.map(c=>'<button class="cat" data-id="'+esc(c.id)+'" data-name="'+esc(c.name)+'" onclick="chooseCategory(this.dataset.name,this.dataset.id)">'+icon(c.icon)+'<span>'+esc(c.name)+(categoryChildren(c.id).length?'　›':'')+'</span></button>').join('');
+ const active=Array.isArray(serverCategories)?serverCategories.filter(c=>c.is_active!==false):[];
+ const rows=catalogFromServer&&active.length
+  ?active.slice().sort((a,b)=>Number(a.sort_order||0)-Number(b.sort_order||0)||String(a.name).localeCompare(String(b.name),'ar')).map(c=>({id:c.id,name:categoryPath(c.id)||c.name,icon:c.icon}))
+  :categories.map(name=>({id:'name:'+name,name,icon:'◈'}));
+ el.innerHTML='<button class="cat '+(activeCategoryId==='all'?'active':'')+'" onclick="chooseCategory(\\'الكل\\',\\'all\\')">'+icon('▦')+'<span>كل الأقسام</span></button>'+
+ rows.map(c=>'<button class="cat '+(String(activeCategoryId)===String(c.id)?'active':'')+'" data-id="'+esc(c.id)+'" data-name="'+esc(c.name)+'" onclick="chooseCategory(this.dataset.name,this.dataset.id)">'+icon(c.icon)+'<span>'+esc(c.name)+'</span></button>').join('');
 }
 function chooseCategoryByPath(name){const c=serverCategories.find(x=>x.name===name);if(c)chooseCategory(c.name,c.id)}
 function toggleCategoryDrawer(open){const panel=document.getElementById('categoryPanel'),backdrop=document.getElementById('categoryBackdrop');if(!panel||!backdrop)return;const show=!!open;panel.classList.toggle('open',show);backdrop.classList.toggle('show',show);panel.setAttribute('aria-hidden',String(!show));document.querySelectorAll('[data-category-drawer-toggle]').forEach(b=>b.setAttribute('aria-expanded',String(show)));document.body.style.overflow=show?'hidden':''}
