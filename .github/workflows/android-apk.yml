@@ -16,6 +16,9 @@ jobs:
   build-apk:
     runs-on: ubuntu-latest
     steps:
+      - name: Configure Git SHA-256 support
+        run: git config --global init.defaultObjectFormat sha256
+
       - name: Download source
         uses: actions/checkout@v4
         with:
