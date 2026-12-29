@@ -596,7 +596,7 @@ function renderCategories(){
  const rows=catalogFromServer&&active.length
   ?active.slice().sort((a,b)=>Number(a.sort_order||0)-Number(b.sort_order||0)||String(a.name).localeCompare(String(b.name),'ar')).map(c=>({id:c.id,name:categoryPath(c.id)||c.name,icon:c.icon}))
   :categories.map(name=>({id:'name:'+name,name,icon:'◈'}));
- el.innerHTML='<button class="cat '+(activeCategoryId==='all'?'active':'')+'" onclick="chooseCategory(\\'الكل\\',\\'all\\')">'+icon('▦')+'<span>كل الأقسام</span></button>'+
+ el.innerHTML='<button class="cat '+(activeCategoryId==='all'?'active':'')+'" onclick="chooseCategory(\'الكل\',\'all\')">'+icon('▦')+'<span>كل الأقسام</span></button>'+
  rows.map(c=>'<button class="cat '+(String(activeCategoryId)===String(c.id)?'active':'')+'" data-id="'+esc(c.id)+'" data-name="'+esc(c.name)+'" onclick="chooseCategory(this.dataset.name,this.dataset.id)">'+icon(c.icon)+'<span>'+esc(c.name)+'</span></button>').join('');
 }
 function chooseCategoryByPath(name){const c=serverCategories.find(x=>x.name===name);if(c)chooseCategory(c.name,c.id)}
