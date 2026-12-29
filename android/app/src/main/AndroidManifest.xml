@@ -4,7 +4,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="MIX ONE"
+        android:label="MIX ONE - محدّث"
         android:icon="@drawable/ic_mix_one"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
