@@ -1304,6 +1304,9 @@ function categoryBranch(category){
  const children=categoryChildren(category.id).filter(x=>x.is_active!==false);
  return '<section class="category-node">'+categoryTile(category)+(children.length?'<div class="category-node-children">'+children.map(categoryBranch).join('')+'</div>':'')+'</section>';
 }
+function departmentHeading(){
+ return '<div class="department-heading" dir="rtl"><strong>جميع الأقسام الرئيسية</strong><span>مرّر جانباً لعرض الأقسام</span></div>';
+}
 function departmentRail(roots,selectedId){
  return '<nav class="department-rail" aria-label="الأقسام الرئيسية">'+roots.map(c=>'<button type="button" class="department-tab '+(String(c.id)===String(selectedId)?'active':'')+'" data-id="'+esc(c.id)+'" onclick="showDepartment(this.dataset.id)">'+categoryArt(c,'department-thumb')+'<span>'+esc(c.name)+'</span></button>').join('')+'</nav>';
 }
@@ -1337,10 +1340,10 @@ function renderCategoryLanding(){
  }
  const grid=children.length?'<div class="subcat-grid">'+children.map(categoryTile).join('')+'</div>':'';
  const back=current?'<div class="category-nav-heading"><button class="btn secondary small" type="button" onclick="showStoreHome()">كل الأقسام</button><strong>'+esc(current.name)+'</strong></div>':'<div class="category-nav-heading"><strong>تسوق حسب الفئات</strong></div>';
- landing.innerHTML=rail+back+(current&&current.parent_id?siblingRail:'')+grid;
+ landing.innerHTML=departmentHeading()+rail+back+(current&&current.parent_id?siblingRail:'')+grid;
  if(!current){
   const firstChildren=root?categoryChildren(root.id).filter(x=>x.is_active!==false):[];
-  landing.innerHTML=rail+'<div class="category-nav-heading"><strong>الفئات الأكثر طلباً</strong></div>'+(firstChildren.length?'<div class="subcat-grid">'+firstChildren.map(categoryTile).join('')+'</div>':'');
+  landing.innerHTML=departmentHeading()+rail+'<div class="category-nav-heading"><strong>الفئات الأكثر طلباً</strong></div>'+(firstChildren.length?'<div class="subcat-grid">'+firstChildren.map(categoryTile).join('')+'</div>':'');
  }
  if(current&&!children.length)productPanel.classList.remove('hidden');
  if(current&&!current.parent_id&&children.length)productPanel.classList.add('hidden');
@@ -2280,7 +2283,13 @@ function printSale(index){
  const o=adminSalesData[Number(index)];if(!o)return;
  const rows=(o.order_items||[]).map(it=>'<tr><td>'+esc(it.product_name)+'</td><td>'+esc(it.quantity)+'</td><td>'+money(it.unit_price_yer)+'</td><td>'+money(it.line_total_yer)+'</td></tr>').join('');
  const w=window.open('','_blank');if(!w){alert('اسمح بفتح النوافذ المنبثقة لطباعة الفاتورة.');return;}
- w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>فاتورة MIX ONE</title><style>body{font-family:Arial,Tahoma;padding:24px;color:#111}h1{text-align:center}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #999;padding:9px;text-align:right}.total{font-size:20px;font-weight:bold;margin-top:20px}</style><h1>MIX ONE</h1><h2>فاتورة مبيعات رقم '+esc(o.order_number)+'</h2><p>التاريخ والوقت: '+esc(new Date(o.stock_deducted_at).toLocaleString('ar'))+'</p><p>العميل: '+esc(o.customer_name)+' — الهاتف: '+esc(o.phone)+'</p><p>العنوان: '+esc(o.governorate||'')+' / '+esc(o.district||'')+' / '+esc(o.address||'')+'</p><table><thead><tr><th>المنتج</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>'+rows+'</tbody></table><p>قيمة المنتجات: '+money(o.subtotal_yer)+'</p><p>التوصيل: '+money(o.delivery_fee_yer)+'</p><p class="total">الإجمالي النهائي: '+money(o.total_yer)+'</p><script>window.onload=()=>window.print()<\/script></html>');
+ w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>فاتورة MIX ONE</title><style>body{font-family:Arial,Tahoma;padding:24px;color:#111}h1{text-align:center}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #999;padding:9px;text-align:right}.total{font-size:20px;font-weight:bold;margin-top:20px}
+/* Department rail heading: clear title on the right, quiet swipe hint on the left. */
+.department-heading{display:flex;direction:rtl;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 3px;padding:0 2px;}
+.department-heading strong{font-size:19px;font-weight:900;line-height:1.4;color:#fff;letter-spacing:.1px;}
+.department-heading span{font-size:11px;font-weight:500;line-height:1.4;color:#aeb5bb;white-space:nowrap;}
+@media(max-width:380px){.department-heading strong{font-size:17px}.department-heading span{font-size:10px}}
+</style><h1>MIX ONE</h1><h2>فاتورة مبيعات رقم '+esc(o.order_number)+'</h2><p>التاريخ والوقت: '+esc(new Date(o.stock_deducted_at).toLocaleString('ar'))+'</p><p>العميل: '+esc(o.customer_name)+' — الهاتف: '+esc(o.phone)+'</p><p>العنوان: '+esc(o.governorate||'')+' / '+esc(o.district||'')+' / '+esc(o.address||'')+'</p><table><thead><tr><th>المنتج</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>'+rows+'</tbody></table><p>قيمة المنتجات: '+money(o.subtotal_yer)+'</p><p>التوصيل: '+money(o.delivery_fee_yer)+'</p><p class="total">الإجمالي النهائي: '+money(o.total_yer)+'</p><script>window.onload=()=>window.print()<\/script></html>');
  w.document.close();
 }
 function shareOrder(index){
