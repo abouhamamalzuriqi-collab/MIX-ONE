@@ -696,12 +696,46 @@ body{
  .subcat-grid .category-tile strong{font-size:11px!important;line-height:1.4!important}
 }
 
+.hero.promo-hero{position:relative;overflow:hidden;margin:18px auto 16px;padding:22px 22px 18px;width:min(1100px,92%);border:1px solid #3b2b20;border-radius:22px;background:radial-gradient(ellipse at 8% 0%,#ff790022 0,transparent 42%),linear-gradient(125deg,#191919 0%,#111 58%,#1c1510 100%);box-shadow:0 16px 38px #0008,inset 0 1px #ffffff0b}
+.promo-head{display:flex;align-items:center;gap:16px;position:relative;min-height:104px}
+.promo-brand-mark{width:76px;height:76px;flex:0 0 76px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid #ff7900;border-radius:20px;background:linear-gradient(145deg,#25201b,#111);box-shadow:0 7px 22px #ff790022,inset 0 1px #ffffff12;transform:rotate(-3deg)}
+.promo-mark{font-size:38px;line-height:.9;font-weight:1000;letter-spacing:-4px;color:#ff7900;text-shadow:0 0 18px #ff790044}
+.promo-mark-line{width:34px;height:3px;margin-top:5px;border-radius:5px;background:#fff}
+.promo-brand-mark small{font-size:9px;font-weight:900;letter-spacing:3px;color:#eee;margin-top:3px}
+.promo-copy{min-width:0;flex:1}.promo-kicker{font-size:11px;font-weight:900;letter-spacing:1.4px;color:#ff9a3c}
+.hero.promo-hero h1{font-size:clamp(23px,4vw,34px);margin:5px 0 6px;line-height:1.25}
+.hero.promo-hero p{font-size:13px;color:#c5c5c5;margin:0;line-height:1.7}
+.promo-spark{position:absolute;left:10px;top:-6px;color:#ff7900;font-size:38px;opacity:.72;text-shadow:0 0 22px #ff790066}
+.promo-collections{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:17px}
+.promo-collection{display:flex;align-items:center;gap:9px;min-width:0;text-align:right;padding:11px 10px;border-radius:14px;border:1px solid #37312c;background:linear-gradient(135deg,#202020,#151515);color:#fff;box-shadow:0 5px 14px #0005;transition:transform .18s,border-color .18s,box-shadow .18s}
+.promo-collection:hover,.promo-collection:focus-visible{border-color:#ff7900;box-shadow:0 7px 18px #ff79001c;outline:none;transform:translateY(-2px)}
+.promo-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:11px;background:#ff790018;border:1px solid #ff790055;color:#ff9633;font-size:19px;font-weight:900}
+.promo-collection>span:nth-child(2){display:flex;flex-direction:column;gap:3px;min-width:0}
+.promo-collection b{font-size:12px;white-space:nowrap}
+.promo-collection small{font-size:10px;color:#aaa;white-space:nowrap}
+.promo-collection i{font-style:normal;margin-right:auto;color:#ff7900;font-size:21px}
+.promo-new .promo-icon{color:#8ed8ff;background:#8ed8ff13;border-color:#8ed8ff44}
+.promo-deals .promo-icon{color:#ffb45c}
+.promo-bundles .promo-icon{color:#c8a6ff;background:#c8a6ff13;border-color:#c8a6ff44}
+@media(max-width:650px){.hero.promo-hero{padding:16px 13px 13px;margin-top:13px;border-radius:18px}.promo-head{gap:11px;min-height:82px}.promo-brand-mark{width:60px;height:60px;flex-basis:60px;border-radius:16px}.promo-mark{font-size:31px}.hero.promo-hero h1{font-size:22px}.hero.promo-hero p{font-size:11px}.promo-kicker{font-size:9px}.promo-spark{font-size:27px;left:2px}.promo-collections{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:13px}.promo-collection{padding:9px 8px;gap:7px;border-radius:12px}.promo-icon{width:30px;height:30px;flex-basis:30px;font-size:17px}.promo-collection b{font-size:11px}.promo-collection small{font-size:9px}.promo-collection i{font-size:18px}}
 </style>
 </head>
 <body>
 <header class="top"><div><div class="brand">MIX <span>ONE</span></div><div class="tag">كل احتياجاتك في متجر واحد</div></div><div class="actions"><button class="btn secondary" onclick="openCustomerAccount()"><span class="action-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.2 3.1-5 7-5s6.3 1.8 7 5"/></svg></span> حسابي</button><button class="btn secondary" onclick="openAdmin()"><span class="action-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.1h-2.6v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-1.8-1.8.1-.1A1.7 1.7 0 0 0 8 15a1.7 1.7 0 0 0-1.5-1H6.4v-2.6h.1A1.7 1.7 0 0 0 8 10a1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V5h2.6v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.1v2.6h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span> الإدارة</button><button class="btn" onclick="openCart()"><span class="action-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.5L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></span> السلة <span id="cartCount">0</span></button></div></header>
 <div class="customer-access-bar" style="position:relative"><button class="customer-access-btn" type="button" onclick="openCustomerAccount()">دخول / إنشاء حساب العميل</button><span id="customerMessageBadge" class="message-badge hidden" aria-label="رسائل جديدة">0</span></div>
-<section class="hero"><h1>تسوّق بذكاء مع <span class="accent">MIX ONE</span></h1><p>اكتشف منتجات متنوعة لاحتياجاتك اليومية. اختر منتجاتك وأرسل طلبك بسهولة.</p><button class="btn" onclick="document.getElementById('catalog').scrollIntoView({behavior:'smooth'})">ابدأ التسوق</button></section>
+<section class="hero promo-hero" aria-label="عروض ومختارات MIX ONE">
+ <div class="promo-head">
+  <div class="promo-brand-mark" aria-hidden="true"><span class="promo-mark">M</span><span class="promo-mark-line"></span><small>ONE</small></div>
+  <div class="promo-copy"><span class="promo-kicker">اكتشف عالم MIX ONE</span><h1>تسوّق بذكاء مع <span class="accent">MIX ONE</span></h1><p>مختارات مميزة، جديد المتجر، فرص التوفير وباقات تناسب احتياجاتك.</p></div>
+  <div class="promo-spark" aria-hidden="true">✦</div>
+ </div>
+ <div class="promo-collections" aria-label="تسوق حسب العروض">
+  <button class="promo-collection promo-featured" type="button" onclick="openPromoCollection('featured')"><span class="promo-icon">✦</span><span><b>منتجات مميزة</b><small>اختيارات MIX ONE</small></span><i>‹</i></button>
+  <button class="promo-collection promo-new" type="button" onclick="openPromoCollection('new')"><span class="promo-icon">↗</span><span><b>وصل حديثاً</b><small>أحدث المنتجات</small></span><i>‹</i></button>
+  <button class="promo-collection promo-deals" type="button" onclick="openPromoCollection('deals')"><span class="promo-icon">٪</span><span><b>عروض وتخفيضات</b><small>تابع فرص التوفير</small></span><i>‹</i></button>
+  <button class="promo-collection promo-bundles" type="button" onclick="openPromoCollection('bundles')"><span class="promo-icon">▣</span><span><b>باقات مميزة</b><small>تشكيلات وقيمة أكبر</small></span><i>‹</i></button>
+ </div>
+</section>
 <main class="wrap" id="catalog"><div class="tools"><select class="field" id="storeCitySelect" onchange="changeStoreCity(this.value)" style="flex:1;min-width:180px"><option value="">اختر مدينة التوصيل أولاً</option></select><input class="field" id="search" placeholder="ابحث عن منتج..." oninput="renderProducts()"><select class="field" id="sort" onchange="renderProducts()"><option value="default">الأحدث أولاً</option><option value="low">السعر: الأقل أولاً</option><option value="high">السعر: الأعلى أولاً</option></select></div>
 <div id="catalogHome" class="catalog-home"></div><div id="categoryLanding" class="hidden"></div><section class="product-panel"><div class="section-title"><button class="btn secondary small" type="button" onclick="showStoreHome()">الصفحة الرئيسية</button><div style="display:flex;align-items:center;gap:8px"><h2 id="productSectionTitle">المنتجات</h2><span class="muted" id="productCount"></span></div></div><div class="grid" id="products"></div></section></main>
 <footer class="footer">MIX ONE © 2026 · متجر متنوع لاحتياجاتك اليومية في اليمن<br><span class="notice">الأسعار والتوفر تُحدّث من إدارة المتجر قبل استقبال الطلبات الفعلية.</span></footer>
@@ -1093,6 +1127,15 @@ function renderCategoryLanding(){
  const activeSub=landing.querySelector('.subcategory-tab.active');
  if(activeDept)requestAnimationFrame(()=>activeDept.scrollIntoView({block:'nearest',inline:'nearest'}));
  if(activeSub)requestAnimationFrame(()=>activeSub.scrollIntoView({block:'nearest',inline:'nearest'}));
+}
+function openPromoCollection(kind){
+ const titles={featured:'منتجات MIX ONE المميزة',new:'وصل حديثاً',deals:'العروض والتخفيضات',bundles:'الباقات المميزة'};
+ catalogView='products';allProductsMode=true;activeCategory='الكل';activeCategoryId='all';
+ const search=document.getElementById('search'),sort=document.getElementById('sort');
+ if(search)search.value='';if(sort)sort.value='default';
+ const heading=document.getElementById('productSectionTitle');if(heading)heading.textContent=titles[kind]||'مختارات MIX ONE';
+ renderProducts();
+ document.getElementById('catalog')?.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function showAllProducts(){
  catalogView='products';allProductsMode=true;activeCategory='الكل';activeCategoryId='all';
