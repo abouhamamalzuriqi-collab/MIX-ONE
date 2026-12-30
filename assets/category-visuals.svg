@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<defs>
+ <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff9b32"/><stop offset="1" stop-color="#ff7900"/></linearGradient>
+ <linearGradient id="dark" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#383838"/><stop offset="1" stop-color="#090909"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#111" flood-opacity=".14"/></filter>
+</defs>
+<symbol id="electronics" viewBox="0 0 200 200">
+ <rect width="200" height="200" rx="28" fill="#fff"/><circle cx="151" cy="48" r="30" fill="#fff1e5"/><path d="M26 158h148" stroke="#eee" stroke-width="3" stroke-linecap="round"/>
+ <g filter="url(#shadow)"><rect x="48" y="22" width="74" height="142" rx="15" fill="url(#dark)"/><rect x="54" y="30" width="62" height="125" rx="10" fill="#171b24"/><path d="M56 121c20-30 37-40 59-60v90H56z" fill="url(#orange)"/><circle cx="85" cy="160" r="2" fill="#bbb"/>
+ <rect x="130" y="89" width="37" height="58" rx="13" fill="#171717"/><rect x="134" y="94" width="29" height="45" rx="10" fill="#fff"/><circle cx="148" cy="106" r="8" fill="#222"/><path d="M143 106a5 5 0 0 1 10 0" fill="none" stroke="#ff7900" stroke-width="2"/><rect x="135" y="144" width="27" height="8" rx="4" fill="#ff7900"/></g>
+ <circle cx="30" cy="43" r="8" fill="#ff7900"/><circle cx="30" cy="65" r="4" fill="#222"/>
+</symbol>
+<symbol id="appliances" viewBox="0 0 200 200">
+ <rect width="200" height="200" rx="28" fill="#fff"/><circle cx="150" cy="46" r="29" fill="#fff1e5"/>
+ <g filter="url(#shadow)"><path d="M32 63h49l-5 94H37z" fill="url(#dark)"/><path d="M39 63V50a18 18 0 0 1 36 0v13" fill="none" stroke="#222" stroke-width="8"/><path d="M45 85h23" stroke="#ff7900" stroke-width="4" stroke-linecap="round"/>
+ <rect x="92" y="42" width="72" height="115" rx="15" fill="#292929"/><rect x="100" y="51" width="56" height="61" rx="8" fill="#f4f4f4"/><circle cx="128" cy="82" r="19" fill="#ddd" stroke="#555" stroke-width="3"/><path d="M128 64v36M110 82h36" stroke="#ff7900" stroke-width="3"/><rect x="105" y="122" width="46" height="22" rx="6" fill="#111"/><circle cx="128" cy="133" r="7" fill="url(#orange)"/></g>
+ <path d="M24 169h152" stroke="#eee" stroke-width="3" stroke-linecap="round"/>
+</symbol>
+<symbol id="kitchen" viewBox="0 0 200 200">
+ <rect width="200" height="200" rx="28" fill="#fff"/><circle cx="155" cy="48" r="28" fill="#fff1e5"/>
+ <g filter="url(#shadow)"><path d="M35 75h83l-8 72H43z" fill="url(#dark)"/><path d="M31 75h91" stroke="#ff7900" stroke-width="7" stroke-linecap="round"/><path d="M118 91h23" stroke="#222" stroke-width="9" stroke-linecap="round"/><path d="M47 69h58" stroke="#222" stroke-width="6" stroke-linecap="round"/>
+ <path d="M142 65h22v82h-22z" fill="#252525"/><path d="M146 60h14v10h-14z" fill="#ff7900"/><path d="M153 147v12" stroke="#222" stroke-width="5"/><path d="M28 165h146" stroke="#eee" stroke-width="3" stroke-linecap="round"/></g>
+ <circle cx="68" cy="111" r="5" fill="#ff7900"/><circle cx="87" cy="111" r="5" fill="#ff7900"/>
+</symbol>
+<symbol id="bedding" viewBox="0 0 200 200">
+ <rect width="200" height="200" rx="28" fill="#fff"/><circle cx="154" cy="45" r="28" fill="#fff1e5"/>
+ <g filter="url(#shadow)"><path d="M26 91h148v63H26z" fill="url(#dark)"/><path d="M26 79a14 14 0 0 1 14-14h120a14 14 0 0 1 14 14v22H26z" fill="#222"/><path d="M38 86h48v25H38z" rx="8" fill="#fff"/><path d="M93 86h48v25H93z" fill="#fff"/><path d="M26 116h148v26H26z" fill="url(#orange)"/><path d="M37 154v13M163 154v13" stroke="#222" stroke-width="8" stroke-linecap="round"/><path d="M35 124h130" stroke="#fff" stroke-opacity=".35" stroke-width="2"/></g>
+</symbol>
+<symbol id="beauty" viewBox="0 0 200 200">
+ <rect width="200" height="200" rx="28" fill="#fff"/><circle cx="152" cy="48" r="29" fill="#fff1e5"/>
+ <g filter="url(#shadow)"><rect x="34" y="73" width="34" height="79" rx="9" fill="url(#orange)"/><rect x="41" y="55" width="20" height="22" rx="4" fill="#222"/><rect x="86" y="88" width="37" height="64" rx="10" fill="#222"/><rect x="91" y="73" width="27" height="18" rx="5" fill="#ff7900"/><rect x="139" y="62" width="28" height="90" rx="12" fill="#d9d9d9"/><rect x="145" y="52" width="16" height="15" rx="4" fill="#222"/><path d="M151 86v47" stroke="#ff7900" stroke-width="4" stroke-linecap="round"/><path d="M24 165h152" stroke="#eee" stroke-width="3" stroke-linecap="round"/></g>
+ <path d="M72 42l4-10 4 10 10 4-10 4-4 10-4-10-10-4z" fill="#ff7900"/>
+</symbol>
+<symbol id="automotive" viewBox="0 0 200 200">
+ <rect width="200" height="200" rx="28" fill="#fff"/><circle cx="153" cy="47" r="28" fill="#fff1e5"/>
+ <g filter="url(#shadow)"><path d="M29 111l13-32a14 14 0 0 1 13-9h84a14 14 0 0 1 13 9l13 32v35H29z" fill="url(#dark)"/><path d="M51 82h91l11 27H40z" fill="#e8edf1"/><path d="M42 117h116" stroke="#ff7900" stroke-width="6"/><circle cx="56" cy="145" r="16" fill="#111" stroke="#777" stroke-width="5"/><circle cx="144" cy="145" r="16" fill="#111" stroke="#777" stroke-width="5"/><circle cx="56" cy="145" r="6" fill="#ff7900"/><circle cx="144" cy="145" r="6" fill="#ff7900"/></g>
+</symbol>
+<symbol id="fashion" viewBox="0 0 200 200">
+ <rect width="200" height="200" rx="28" fill="#fff"/><circle cx="151" cy="45" r="28" fill="#fff1e5"/>
+ <g filter="url(#shadow)"><path d="M73 42l27 15 27-15 25 22-19 24-14-10v76H81V78L67 88 48 64z" fill="url(#dark)"/><path d="M85 48l15 10 15-10-8 23h-14z" fill="#fff"/><path d="M81 118h57" stroke="#ff7900" stroke-width="6"/><path d="M52 160h97" stroke="#eee" stroke-width="3" stroke-linecap="round"/></g>
+ <circle cx="155" cy="126" r="13" fill="none" stroke="#ff7900" stroke-width="5"/><path d="M155 113v26" stroke="#ff7900" stroke-width="3"/>
+</symbol>
+<symbol id="kids" viewBox="0 0 200 200">
+ <rect width="200" height="200" rx="28" fill="#fff"/><circle cx="151" cy="45" r="28" fill="#fff1e5"/>
+ <g filter="url(#shadow)"><circle cx="82" cy="83" r="34" fill="#d8a16f"/><circle cx="70" cy="78" r="4" fill="#222"/><circle cx="94" cy="78" r="4" fill="#222"/><path d="M74 96q8 8 16 0" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/><path d="M54 59l-10-15 23 6M107 59l10-15-22 6" fill="#d8a16f"/><path d="M49 126q33-27 66 0v29H49z" fill="url(#orange)"/><path d="M133 96h36v13h-36z" fill="#222"/><path d="M139 109v34M163 109v34" stroke="#222" stroke-width="8" stroke-linecap="round"/><circle cx="151" cy="81" r="15" fill="#ff7900"/><path d="M151 66v30M136 81h30" stroke="#fff" stroke-width="4"/></g>
+</symbol>
+<symbol id="seasonal" viewBox="0 0 200 200">
+ <rect width="200" height="200" rx="28" fill="#fff"/><circle cx="151" cy="45" r="28" fill="#fff1e5"/>
+ <g filter="url(#shadow)"><rect x="47" y="75" width="106" height="82" rx="9" fill="url(#orange)"/><path d="M39 72h122v20H39z" fill="#222"/><path d="M91 72c-31-41-59-4-18 9h27c42-13 14-50-17-9" fill="none" stroke="#ff7900" stroke-width="10" stroke-linecap="round"/><path d="M100 92v65" stroke="#fff" stroke-width="8"/><path d="M47 111h106" stroke="#fff" stroke-opacity=".35" stroke-width="3"/></g>
+</symbol>
+</svg>

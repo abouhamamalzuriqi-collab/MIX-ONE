@@ -103,6 +103,39 @@ requireCondition(
 );
 requireCondition(html.includes('d.password!==d.confirm_password'),
   'customer signup must compare password confirmation');
+
+// Storefront category-home regression checks. These ensure the new catalogue
+// stays independent of the not-yet-deployed category-image database columns.
+requireCondition(
+  html.includes('id="catalogHome"') && html.includes('id="categoryLanding"'),
+  'storefront must render the category home and category landing containers'
+);
+requireCondition(
+  !html.includes('id="categoryPanel"') && !html.includes('id="categoryBackdrop"'),
+  'the old side category drawer must not return to the storefront'
+);
+requireCondition(
+  html.includes('function renderCategoryLanding()') && html.includes('categoryChildren(null)'),
+  'home must render active root categories from the existing categories schema'
+);
+requireCondition(
+  html.includes('function showCategoryProducts(name,id)') && html.includes('onclick="showCategoryProducts(this.dataset.name,this.dataset.id)"'),
+  'each category rail must open all products from that category and its descendants'
+);
+requireCondition(
+  html.includes('function categoryVisualKey(category)') && html.includes('/assets/category-visuals.svg#'),
+  'category tiles must use the bundled branded category illustrations'
+);
+requireCondition(
+  html.includes('created_at:p.created_at') && html.includes('الأحدث أولاً'),
+  'product data must retain creation timestamps and default to newest-first ordering'
+);
+const categoryVisuals = readFileSync(new URL('../assets/category-visuals.svg', import.meta.url), 'utf8');
+requireCondition(
+  ['electronics','appliances','kitchen','bedding','beauty','automotive','fashion','kids','seasonal']
+    .every(id => categoryVisuals.includes('id="' + id + '"')),
+  'the category illustration sprite must include every main storefront category visual'
+);
 requireCondition(html.includes("submitCustomerRecoveryRequest('password',this)"),
   'customer recovery must submit the password-help request type');
 const recoveryStart = html.indexOf('function showCustomerRecovery(){');
