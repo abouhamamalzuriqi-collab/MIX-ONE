@@ -582,6 +582,56 @@ body{
  .cat-icon,.action-icon{width:20px;height:20px;flex-basis:20px;font-size:11px}
  .ui-icon{width:14px;height:14px}
 }
+
+/* MIX ONE corrective pass: dark olive category surfaces and dependable touch navigation */
+.category-node,
+.category-node-children .category-node{
+ background:linear-gradient(145deg,#20271f 0%,#171d18 100%)!important;
+ border-color:#46503b!important;
+ box-shadow:0 7px 20px #0005!important;
+}
+.category-tile,
+.category-tile:nth-child(3n+2),
+.subcat-grid .category-tile{
+ background:linear-gradient(125deg,#303a2a 0%,#242c21 55%,#1b231c 100%)!important;
+ color:#f5f3e9!important;
+ border:1px solid #69764d!important;
+ box-shadow:0 7px 18px #0005,inset 0 1px #ffffff0c!important;
+ touch-action:manipulation;
+}
+.category-tile strong{color:#f5f3e9!important}
+.category-tile .category-context{color:#e5a24e!important}
+.category-tile:active{background:linear-gradient(125deg,#3b472f,#252e22)!important}
+.category-art{
+ background:linear-gradient(145deg,#394532 0%,#293323 55%,#20291f 100%)!important;
+ border:1px solid #687650!important;
+}
+.category-art.theme-electronics{background:linear-gradient(145deg,#263b43,#1e3034)!important;border-color:#4b7775!important}
+.category-art.theme-appliances{background:linear-gradient(145deg,#3b443b,#252d26)!important;border-color:#66745b!important}
+.category-art.theme-kitchen{background:linear-gradient(145deg,#51432b,#302b20)!important;border-color:#92713d!important}
+.category-art.theme-bedding{background:linear-gradient(145deg,#3b3547,#292538)!important;border-color:#6c6084!important}
+.category-art.theme-beauty{background:linear-gradient(145deg,#49313a,#30232b)!important;border-color:#875366!important}
+.category-art.theme-automotive{background:linear-gradient(145deg,#2b4038,#1e3029)!important;border-color:#4d7664!important}
+.category-art.theme-fashion{background:linear-gradient(145deg,#49372d,#30251f)!important;border-color:#87634a!important}
+.category-art.theme-kids{background:linear-gradient(145deg,#48412a,#302d20)!important;border-color:#887744!important}
+.category-art.theme-seasonal{background:linear-gradient(145deg,#34404a,#232d35)!important;border-color:#596c79!important}
+.department-tab,.subcategory-tab{
+ background:linear-gradient(145deg,#293326,#1d251d)!important;
+ border:1px solid #566347!important;color:#f5f3e9!important;
+ touch-action:manipulation;
+}
+.department-tab.active,.subcategory-tab.active{
+ background:linear-gradient(120deg,#e58a24,#f4b64f)!important;
+ border-color:#ffd17b!important;color:#1b2118!important;
+}
+.category-nav-heading{color:#f5f3e9!important}
+.category-nav-heading .btn.secondary{background:#293326!important;border-color:#596747!important}
+@media(max-width:600px){
+ .category-tile{min-height:76px!important}
+ .category-tile .category-art{flex:0 0 64px!important}
+ .subcat-grid .category-tile{min-height:0!important}
+}
+
 </style>
 </head>
 <body>
@@ -1815,6 +1865,20 @@ async function deleteProduct(id,button){
 function showModal(id){document.getElementById(id).classList.add('show')}function closeModal(id){document.getElementById(id).classList.remove('show')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(s){const t=document.createElement('div');t.textContent=s;t.style='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#ff7900;color:#111;padding:12px 18px;border-radius:9px;z-index:30;font-weight:bold';document.body.appendChild(t);setTimeout(()=>t.remove(),1800)}
+
+/* Capture category taps once, validate ids, and keep navigation responsive on touch devices. */
+document.addEventListener('click',function(event){
+ const control=event.target.closest('.department-tab,.subcategory-tab,.category-tile');
+ if(!control)return;
+ const id=String(control.dataset.id||'');
+ const category=serverCategories.find(item=>String(item.id)===id);
+ if(!category)return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ if(control.classList.contains('department-tab'))showDepartment(id);
+ else showCategoryProducts(category.name,id);
+},true);
+
 toggleCategoryDrawer(false);renderCategories();renderProducts();updateCart();loadServerCatalog();syncCustomerAuthTabs();restoreCustomerSession();
 setInterval(()=>{if(authSession&&document.getElementById('adminModal')?.classList.contains('show'))refreshAdminRecoveryRequests();},30000);
 </script></body></html>
