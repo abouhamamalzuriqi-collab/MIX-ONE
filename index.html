@@ -632,6 +632,15 @@ body{
  .subcat-grid .category-tile{min-height:0!important}
 }
 
+
+/* Brand logo tiles: company mark centered above its readable name. */
+.category-tile.company-brand-tile{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;min-height:142px;padding:14px 10px;text-align:center;background:#252b22!important;border:1px solid #69734e!important;color:#fff!important}
+.category-tile.company-brand-tile .category-art{display:grid;place-items:center;width:82px;height:82px;flex:0 0 82px;padding:12px;border-radius:18px;background:#343d2c!important;border:1px solid #77845a;overflow:hidden}
+.category-tile.company-brand-tile .category-art img{width:100%!important;height:100%!important;object-fit:contain!important}
+.category-tile.company-brand-tile .category-art .category-art-fallback{display:none}
+.category-tile.company-brand-tile .category-context{display:none}
+.category-tile.company-brand-tile strong{display:block;flex:none;width:100%;text-align:center!important;color:#fff!important;font-size:15px;font-weight:900;line-height:1.35}
+@media(max-width:600px){.category-tile.company-brand-tile{min-height:126px;padding:10px 7px;gap:7px}.category-tile.company-brand-tile .category-art{width:70px;height:70px;flex-basis:70px;padding:10px}.category-tile.company-brand-tile strong{font-size:13px}}
 </style>
 </head>
 <body>
@@ -896,18 +905,47 @@ function categoryPhotoFor(category){
  const hit=rules.find(([re])=>re.test(name));
  return hit?photo(hit[1]):'';
 }
+function categoryCompanyLogo(category){
+ const root=categoryRoot(category||{});
+ const rootName=String(root?.name||'');
+ const name=String(category?.name||'').trim().toLowerCase();
+ const phoneRoot=/هواتف|الهواتف الذكية/.test(rootName);
+ const carRoot=/سيارات|السيارات/.test(rootName);
+ if(!phoneRoot&&!carRoot||/شركات أخرى|أخرى/.test(name))return null;
+ const brands=[
+  [/^samsung$|سامسونج/,'samsung','Samsung'],[/^apple$|آبل|ابل/,'apple','Apple'],
+  [/^xiaomi$|شاومي/,'xiaomi','Xiaomi'],[/^redmi$|ريدم[يى]/,'redmi','Redmi'],
+  [/^poco$|^بوكو$/,'poco','POCO'],[/^oppo$|أوبو/,'oppo','OPPO'],
+  [/^vivo$|فيفو/,'vivo','vivo'],[/^realme$|ريلمي/,'realme','realme'],
+  [/^oneplus$|ون بلس/,'oneplus','OnePlus'],[/^huawei$|هواوي/,'huawei','HUAWEI'],
+  [/^honor$|هونر/,'honor','HONOR'],[/^lg$|إل جي|ال جي/,'lg','LG'],
+  [/^motorola$|موتورولا/,'motorola','Motorola'],[/^nokia$|نوكيا/,'nokia','Nokia'],
+  [/^htc$/,'htc','HTC'],[/^toyota$|تويوتا/,'toyota','Toyota'],
+  [/^hyundai$|هيونداي/,'hyundai','Hyundai'],[/^kia$|كيا/,'kia','Kia'],
+  [/^nissan$|نيسان/,'nissan','Nissan'],[/^mercedes(?:-benz)?$|مرسيدس/,'mercedesbenz','Mercedes-Benz'],
+  [/^bmw$/,'bmw','BMW'],[/^honda$|هوندا/,'honda','Honda'],[/^ford$|فورد/,'ford','Ford'],
+  [/^chevrolet$|شفروليه|شيفروليه/,'chevrolet','Chevrolet'],[/^lexus$|لكزس/,'lexus','Lexus'],
+  [/^mitsubishi$|ميتسوبيشي/,'mitsubishi','Mitsubishi'],[/^suzuki$|سوزوكي/,'suzuki','Suzuki'],
+  [/^mazda$|مازدا/,'mazda','Mazda'],[/^volkswagen$|فولكس/,'volkswagen','Volkswagen'],
+  [/^jeep$|جيب/,'jeep','Jeep'],[/^tesla$|تسلا/,'tesla','Tesla']
+ ];
+ const brand=brands.find(([re])=>re.test(name));
+ return brand?{url:'https://cdn.simpleicons.org/'+brand[1]+'/FFFFFF',label:brand[2]}:null;
+}
 function categoryArt(category,extraClass=''){
  const key=categoryVisualKey(category),root=categoryRoot(category||{});
+ const companyLogo=categoryCompanyLogo(category);
  const ownImage=String(category?.image_url||'');
  const inherited=!!(category?.parent_id&&ownImage&&ownImage===String(root?.image_url||''));
- const imageUrl=(category?.parent_id?(!inherited&&ownImage?ownImage:categoryPhotoFor(category)):ownImage)||categoryPhotoFor(category)||(!category?.parent_id?root?.image_url:'');
- const art=imageUrl?'<img loading="lazy" decoding="async" src="'+esc(imageUrl)+'" alt="'+esc(category?.name||'قسم MIX ONE')+'" onerror="this.remove();this.parentElement.classList.add(\'photo-missing\');this.parentElement.classList.remove(\'has-photo\')"><svg class="category-art-fallback" viewBox="0 0 160 160" aria-hidden="true"><use href="/assets/category-visuals.svg#'+key+'"></use></svg>':'<svg class="category-art-fallback" viewBox="0 0 160 160" role="img" aria-label="'+esc(category?.name||'قسم MIX ONE')+'"><use href="/assets/category-visuals.svg#'+key+'"></use></svg>';
- return '<div class="category-art theme-'+key+(imageUrl?' has-photo':'')+' '+extraClass+'">'+art+'</div>';
+ const imageUrl=companyLogo?companyLogo.url:((category?.parent_id?(!inherited&&ownImage?ownImage:categoryPhotoFor(category)):ownImage)||categoryPhotoFor(category)||(!category?.parent_id?root?.image_url:''));
+ const art=imageUrl?'<img loading="lazy" decoding="async" src="'+esc(imageUrl)+'" alt="'+esc(companyLogo?.label||category?.name||'قسم MIX ONE')+'" onerror="this.remove();this.parentElement.classList.add(\\'photo-missing\\');this.parentElement.classList.remove(\\'has-photo\\')"><svg class="category-art-fallback" viewBox="0 0 160 160" aria-hidden="true"><use href="/assets/category-visuals.svg#'+key+'"></use></svg>':'<svg class="category-art-fallback" viewBox="0 0 160 160" role="img" aria-label="'+esc(category?.name||'قسم MIX ONE')+'"><use href="/assets/category-visuals.svg#'+key+'"></use></svg>';
+ return '<div class="category-art theme-'+key+(imageUrl?' has-photo':'')+(companyLogo?' company-logo-art':'')+' '+extraClass+'">'+art+'</div>';
 }
 function categoryTile(category){
  const parent=category.parent_id?serverCategories.find(x=>String(x.id)===String(category.parent_id)):null;
  const context=parent?'الفئة ضمن '+parent.name:'القسم الرئيسي';
- return '<button class="category-tile theme-'+categoryVisualKey(category)+'" type="button" data-id="'+esc(category.id)+'" data-name="'+esc(category.name)+'" onclick="showCategoryProducts(this.dataset.name,this.dataset.id)">'+categoryArt(category)+'<span class="category-context">'+esc(context)+'</span><strong>'+esc(category.name)+'</strong></button>';
+ const companyLogo=categoryCompanyLogo(category);
+ return '<button class="category-tile theme-'+categoryVisualKey(category)+(companyLogo?' company-brand-tile':'')+'" type="button" data-id="'+esc(category.id)+'" data-name="'+esc(category.name)+'" onclick="showCategoryProducts(this.dataset.name,this.dataset.id)">'+categoryArt(category)+'<span class="category-context">'+esc(context)+'</span><strong>'+esc(companyLogo?.label||category.name)+'</strong></button>';
 }
 function categoryBranch(category){
  const children=categoryChildren(category.id).filter(x=>x.is_active!==false);
