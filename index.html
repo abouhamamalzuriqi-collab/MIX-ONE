@@ -65,15 +65,23 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 function normalizePhone(value){let n=String(value||'').replace(/[^0-9]/g,'');if(n.startsWith('00'))n=n.slice(2);if(n.startsWith('0'))n=n.slice(1);if(n.startsWith('7'))n='967'+n;return n}
 function showDetail(id){
 let a=getAds().find(x=>x.id===id);if(!a)return;
-let pics=(a.photos&&a.photos.length?a.photos:(a.photo?[a.photo]:[]));
+let rawPics=(a.photos&&a.photos.length?a.photos:(a.photo?[a.photo]:[]));
+let pics=rawPics.map(safePhotoUrl).filter(Boolean);
 let owned=JSON.parse(localStorage.getItem("mixone_demo_ads")||"[]").some(x=>x.id===id);
+let statusText=a.status==="sold"?"تم البيع":a.status==="paused"?"موقوف مؤقتاً":"متاح";
+let statusColor=a.status==="sold"?"#8a3030":a.status==="paused"?"#795d2b":"#245c45";
+let dateText=escapeHtml(a.date||"غير محدد");
 document.getElementById("detailContent").innerHTML=
 '<div class="detail-pic" id="mainAdPhoto">'+(pics.length?'':' '+escapeHtml(a.emoji||"📦"))+'</div>'+
 (pics.length>1?'<div id="adPhotoThumbs" style="display:flex;gap:7px;overflow:auto;margin:9px 0">'+pics.map((p,i)=>'<button type="button" class="photo-thumb" data-photo-index="'+i+'" aria-label="عرض الصورة '+(i+1)+'" style="flex:0 0 62px;height:58px;border:1px solid #526779;border-radius:8px;background:#101820 center/cover no-repeat"></button>').join("")+'</div>':'')+
-'<h2>'+escapeHtml(a.title)+'</h2><div class="price">'+money(a.price)+'</div>'+(a.status==="sold"?'<p class="note">تم البيع</p>':a.status==="paused"?'<p class="note">هذا الإعلان موقوف مؤقتاً ولن يظهر في قائمة الإعلانات العامة.</p>':'')+'<p>'+escapeHtml(a.description||"")+'</p><div class="detail-meta">القسم: '+escapeHtml(a.category)+' · المدينة: '+escapeHtml(a.city)+' · المعلن: '+escapeHtml(a.seller)+'</div>'+
-(a.phone?'<p><a class="btn" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/'+encodeURIComponent(normalizePhone(a.phone))+'">تواصل مع المعلن عبر واتساب</a></p>':'')+
+'<div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:12px"><span style="background:'+statusColor+';padding:5px 11px;border-radius:20px;font-size:12px">'+statusText+'</span><span class="detail-meta">تاريخ النشر: '+dateText+'</span></div>'+
+'<h2 style="margin-top:10px">'+escapeHtml(a.title||"")+'</h2><div class="price">'+money(Number(a.price)||0)+'</div>'+
+'<p style="white-space:pre-wrap;line-height:1.8">'+escapeHtml(a.description||"لا يوجد وصف إضافي لهذا الإعلان.")+'</p>'+
+'<div style="background:#111c25;border:1px solid #304353;border-radius:12px;padding:12px;margin-top:12px"><b style="color:#ffd27a">معلومات الإعلان</b><div class="detail-meta" style="margin-top:7px">القسم: '+escapeHtml(a.category||"غير محدد")+'<br>المدينة: '+escapeHtml(a.city||"غير محددة")+'<br>المعلن: '+escapeHtml(a.seller||"غير محدد")+'</div></div>'+
+(a.phone&&a.status!=="sold"&&a.status!=="paused"?'<p><a class="btn" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/'+encodeURIComponent(normalizePhone(a.phone))+'">تواصل مع المعلن عبر واتساب</a></p>':'')+
+'<div class="note">تنبيه: عاين السلعة وتحقق من بيانات المعلن قبل الدفع. لا تحوّل عربوناً قبل التأكد؛ MIX ONE لا تتولى إتمام الصفقة أو ضمانها.</div>'+
 (owned?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn alt" onclick="editMyAd('+a.id+')">تعديل الإعلان</button><button class="btn ghost" onclick="renewMyAd('+a.id+')">تجديد الإعلان</button><button class="btn ghost" onclick="toggleAdPaused('+a.id+')">'+(a.status==="paused"?"إعادة نشر الإعلان":"إيقاف مؤقت")+'</button><button class="btn ghost" onclick="toggleAdSold('+a.id+')">'+(a.status==="sold"?"إعادة تنشيط الإعلان":"وضع علامة تم البيع")+'</button><button class="btn ghost" onclick="deleteMyAd('+a.id+')">حذف الإعلان</button></div>':'')+
-'<div class="note">الإعلان تجريبي ومحفوظ على هذا الجهاز فقط.</div>';
+'<div class="muted" style="margin-top:12px">الإعلانات المعروضة في هذه النسخة تجريبية ومحفوظة محلياً على هذا الجهاز فقط.</div>';
 const main=document.getElementById("mainAdPhoto");
 if(pics.length){main.style.background='#111 center/contain no-repeat';main.style.backgroundImage='url("'+pics[0]+'")';}
 document.querySelectorAll("#adPhotoThumbs .photo-thumb").forEach(btn=>{
