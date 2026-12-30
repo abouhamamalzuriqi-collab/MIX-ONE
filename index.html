@@ -548,6 +548,39 @@ body{
 @media(max-width:600px){.subcat-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.department-tab{flex-basis:78px}.department-thumb,.department-tab .category-art{width:50px;height:50px}.subcategory-tab{flex-basis:78px}.subcategory-thumb,.subcategory-tab .category-art{width:46px;height:46px}}
 @media(max-width:360px){.subcat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+
+/* MIX ONE premium mobile category tiles: smaller controls, larger real category photos */
+.department-rail,.subcategory-rail{scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;}
+.department-rail::-webkit-scrollbar,.subcategory-rail::-webkit-scrollbar{display:none}
+.department-tab{flex-basis:72px;gap:4px;padding:5px 4px 7px;font-size:10px;border-radius:11px}
+.department-tab .category-art,.department-thumb{width:58px;height:58px;border-radius:12px}
+.subcat-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.subcat-grid .category-tile{min-height:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:6px;border-radius:12px;gap:5px;text-align:center}
+.subcat-grid .category-art{width:100%;height:auto;aspect-ratio:1.08/1;border-radius:9px;flex:0 0 auto;overflow:hidden}
+.category-art{position:relative;overflow:hidden;background:#263442}
+.category-art img{display:block;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;filter:none!important}
+.category-art .category-art-fallback{position:absolute;inset:0;width:100%;height:100%;padding:12%;object-fit:contain}
+.category-art.photo-missing{background:#293746}
+.subcat-grid .category-tile strong{display:block;flex:0 0 auto;font-size:11px;line-height:1.35;text-align:center}
+.subcat-grid .category-context{display:none}
+.subcategory-tab{flex-basis:68px;gap:4px;padding:5px 4px;font-size:10px}
+.subcategory-tab .category-art,.subcategory-thumb{width:54px;height:54px;border-radius:10px}
+.subcategory-tab .category-art img{object-fit:cover!important}
+.department-tab.active,.subcategory-tab.active{border-color:var(--orange);box-shadow:0 4px 12px #ff8a1c33}
+.cat-icon,.action-icon{width:22px;height:22px;flex-basis:22px;font-size:12px}
+.ui-icon{width:15px;height:15px}
+@media(max-width:600px){
+ .department-tab{flex-basis:68px;padding:4px 3px 6px;font-size:10px}
+ .department-tab .category-art,.department-thumb{width:56px;height:56px}
+ .subcat-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .subcat-grid .category-tile{padding:5px;gap:4px}
+ .subcat-grid .category-art{aspect-ratio:1/1;width:100%;height:auto}
+ .subcat-grid .category-tile strong{font-size:10px}
+ .subcategory-tab{flex-basis:64px}
+ .subcategory-tab .category-art,.subcategory-thumb{width:52px;height:52px}
+ .cat-icon,.action-icon{width:20px;height:20px;flex-basis:20px;font-size:11px}
+ .ui-icon{width:14px;height:14px}
+}
 </style>
 </head>
 <body>
@@ -672,9 +705,51 @@ function categoryVisualKey(category){
  if(slug==='kids'||slug==='mixone-main-kids'||name.includes('أطفال'))return 'kids';
  return 'seasonal';
 }
+function categoryPhotoFor(category){
+ const name=String(category?.name||'').toLowerCase();
+ const rules=[
+  [/ساع|watch/,'photo-1523275335684-37898b6baf30'],
+  [/شنط|حقيبة|حقائب|bag/,'photo-1548036328-c9fa89d128fa'],
+  [/ثلاج|براد|freezer|fridge/,'photo-1571175443880-49e1d25b2bc5'],
+  [/عطر|عطور|perfume/,'photo-1541643600914-78b084683601'],
+  [/حذاء|أحذي|كوتش|shoe|sneaker/,'photo- shoes'],
+  [/نظارة|نظارات|sunglass/,'photo-151 sunglass'],
+  [/مجوهر|ذهب|خاتم|سلسل|إسوارة/,'photo-1611652022419-a9419f74343d'],
+  [/مكياج|تجميل|كريم|عناية بالبشر|beauty/,'photo-1631214540242-5f6b5e6c2f7b'],
+  [/هاتف|جوال|موبايل|phone/,'photo-1511707171634-5f897ff02aa9'],
+  [/سماعة|سماعات|headphone/,'photo-150 aks'],
+  [/لابتوب|كمبيوتر|حاسوب|computer|laptop/,'photo-1496181133206-80ce9b88a853'],
+  [/تلفاز|شاشة|tv/,'photo-1593359677879-a4bb92f829d1'],
+  [/مطبخ|قدور|أواني|طهي|kitchen/,'photo-1556911220-e15b29be8c8f'],
+  [/سرير|مفارش|بطاني|وسادة|bed|bedding/,'photo-1631049307264-da0ec9d70304'],
+  [/أثاث|كنب|كرسي|طاولة|furniture/,'photo-1555041469-a586c61ea9bc'],
+  [/أطفال|ألعاب|لعبة|toy|kids/,'photo- игрушки'],
+  [/سيار|سيارة|car/,'photo-1492144534655-ae79c964c9d7'],
+  [/ساعة ذكية|smartwatch/,'photo-1523275335684-37898b6baf30']
+ ];
+ const hit=rules.find(([re])=>re.test(name));
+ const ids={
+  'photo-1523275335684-37898b6baf30':'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=640&auto=format&fit=crop&q=85',
+  'photo-1548036328-c9fa89d128fa':'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=640&auto=format&fit=crop&q=85',
+  'photo-1571175443880-49e1d25b2bc5':'https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?w=640&auto=format&fit=crop&q=85',
+  'photo-1541643600914-78b084683601':'https://images.unsplash.com/photo-1541643600914-78b084683601?w=640&auto=format&fit=crop&q=85',
+  'photo-1511707171634-5f897ff02aa9':'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=640&auto=format&fit=crop&q=85',
+  'photo-1496181133206-80ce9b88a853':'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=640&auto=format&fit=crop&q=85',
+  'photo-1593359677879-a4bb92f829d1':'https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?w=640&auto=format&fit=crop&q=85',
+  'photo-1556911220-e15b29be8c8f':'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=640&auto=format&fit=crop&q=85',
+  'photo-1631049307264-da0ec9d70304':'https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=640&auto=format&fit=crop&q=85',
+  'photo-1555041469-a586c61ea9bc':'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=640&auto=format&fit=crop&q=85',
+  'photo-1492144534655-ae79c964c9d7':'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=640&auto=format&fit=crop&q=85',
+  'photo-1611652022419-a9419f74343d':'https://images.unsplash.com/photo-1611652022419-a9419f74343d?w=640&auto=format&fit=crop&q=85'
+ };
+ return hit?ids[hit[1]]||'':'';
+}
 function categoryArt(category,extraClass=''){
- const key=categoryVisualKey(category),root=categoryRoot(category||{}),imageUrl=category?.image_url||root?.image_url||'';
- const art=imageUrl?'<img loading="lazy" decoding="async" src="'+esc(imageUrl)+'" alt="'+esc(category?.name||'قسم MIX ONE')+'" style="width:100%;height:100%;object-fit:cover" onerror="this.remove();this.parentElement.classList.add(\'photo-missing\')"><svg class="category-art-fallback" viewBox="0 0 160 160" aria-hidden="true"><use href="/assets/category-visuals.svg#'+key+'"></use></svg>':'<svg class="category-art-fallback" viewBox="0 0 160 160" role="img" aria-label="'+esc(category?.name||'قسم MIX ONE')+'"><use href="/assets/category-visuals.svg#'+key+'"></use></svg>';
+ const key=categoryVisualKey(category),root=categoryRoot(category||{});
+ const ownImage=String(category?.image_url||'');
+ const inherited=!!(category?.parent_id&&ownImage&&ownImage===String(root?.image_url||''));
+ const imageUrl=(category?.parent_id?(!inherited&&ownImage?ownImage:categoryPhotoFor(category)):ownImage)||categoryPhotoFor(category)||(!category?.parent_id?root?.image_url:'');
+ const art=imageUrl?'<img loading="lazy" decoding="async" src="'+esc(imageUrl)+'" alt="'+esc(category?.name||'قسم MIX ONE')+'" onerror="this.remove();this.parentElement.classList.add(\'photo-missing\')"><svg class="category-art-fallback" viewBox="0 0 160 160" aria-hidden="true"><use href="/assets/category-visuals.svg#'+key+'"></use></svg>':'<svg class="category-art-fallback" viewBox="0 0 160 160" role="img" aria-label="'+esc(category?.name||'قسم MIX ONE')+'"><use href="/assets/category-visuals.svg#'+key+'"></use></svg>';
  return '<div class="category-art theme-'+key+' '+extraClass+'">'+art+'</div>';
 }
 function categoryTile(category){
