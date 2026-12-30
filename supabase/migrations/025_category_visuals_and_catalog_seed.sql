@@ -37,10 +37,19 @@ values
  ('مستلزمات المناسبات والهدايا','mixone-main-gifts','🎁',22,true,null),
  ('العروض والمنتجات المميزة','mixone-main-offers','⭐',23,true,null)
 on conflict (name) do update
-set icon = excluded.icon,
+set slug = excluded.slug,
+    icon = excluded.icon,
     sort_order = excluded.sort_order,
     parent_id = null,
     is_active = true;
+
+-- Give the initial main departments a useful homepage selection.
+-- The administrator can later enable/disable any department and change its order.
+update public.categories
+set show_on_home = true,
+    home_sort_order = sort_order
+where parent_id is null
+  and slug like 'mixone-main-%';
 
 -- Sub-departments. Every product is assigned to the leaf category selected in the admin panel.
 insert into public.categories (name, slug, icon, sort_order, is_active, parent_id)
