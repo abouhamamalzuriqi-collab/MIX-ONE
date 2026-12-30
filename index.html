@@ -633,7 +633,7 @@ function renderCategoryLanding(){
  const children=current?categoryChildren(current.id).filter(x=>x.is_active!==false):[];
  if(current){
   home.classList.add('hidden');landing.classList.remove('hidden');productPanel.classList.toggle('hidden',children.length>0);
-  landing.innerHTML='<div class="category-hero">'+categoryArt(current,'category-hero-art')+'<div><h3>'+esc(current.name)+'</h3><p>اختر القسم الفرعي أو تصفح المنتجات المتوفرة.</p></div></div>'+(children.length?'<div class="category-browser">'+children.map(categoryTile).join('')+'</div>':'');
+  landing.innerHTML='<div class="category-hero">'+categoryArt(current,'category-hero-art')+'<div style="flex:1"><h3>'+esc(current.name)+'</h3><p>اختر القسم الفرعي أو تصفح المنتجات المتوفرة.</p></div><button class="btn secondary small" type="button" onclick="showStoreHome()">كل الأقسام</button></div>'+(children.length?'<div class="category-browser">'+children.map(categoryTile).join('')+'</div>':'');
   return;
  }
  landing.classList.add('hidden');home.classList.remove('hidden');productPanel.classList.add('hidden');
