@@ -204,14 +204,14 @@ function renderCategoryLanding(){
  const available=p=>!!activeStoreCityId&&Number(p.city_stock_quantity)>0;
  if(current){home.classList.add('hidden');landing.classList.remove('hidden');productPanel.classList.toggle('hidden',children.length>0);landing.innerHTML='<div class="category-hero">'+(current.image_url?'<img src="'+esc(current.image_url)+'" alt="'+esc(current.name)+'">':'<span class="category-placeholder" style="width:94px;flex:0 0 94px">'+esc(current.icon||'◈')+'</span>')+'<div><h3>'+esc(current.name)+'</h3><p>اختر القسم الفرعي أو تصفح المنتجات المتوفرة.</p></div></div>'+(children.length?'<div class="category-browser">'+children.map(categoryTile).join('')+'</div>':'');return;}
  landing.classList.add('hidden');home.classList.remove('hidden');productPanel.classList.add('hidden');
- const featured=roots.filter(c=>c.show_on_home).sort((a,b)=>Number(a.home_sort_order||a.sort_order||0)-Number(b.home_sort_order||b.sort_order||0));
+ const featured=roots.filter(c=>c.show_on_home).sort((a,b)=>Number(a.home_sort_order??a.sort_order??0)-Number(b.home_sort_order??b.sort_order??0));
  const rootTiles='<div class="category-browser">'+roots.map(categoryTile).join('')+'</div>';
  const rails=featured.map(c=>{const ids=categoryDescendantIds(c.id),rows=products.filter(p=>ids.has(String(p.category_id))&&available(p)).slice(0,12);if(!rows.length)return '';return '<section class="home-section"><div class="home-section-head"><h3>'+esc(c.name)+'</h3><button class="btn secondary small" data-id="'+esc(c.id)+'" data-name="'+esc(c.name)+'" onclick="chooseCategory(this.dataset.name,this.dataset.id)">عرض الكل</button></div><div class="home-rail">'+rows.map(p=>'<article class="product" data-product-id="'+esc(p.id)+'" onclick="openProduct(this.dataset.productId)"><div class="picture">'+(p.image_url?'<img loading="lazy" src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" style="width:100%;height:100%;object-fit:contain">':esc(p.icon||'🛍️'))+'</div><div class="pinfo"><h3>'+esc(p.name)+'</h3><div class="price">'+money(p.price)+'</div></div></article>').join('')+'</div></section>'}).join('');
  home.innerHTML='<div class="section-title"><h2>تسوق حسب الأقسام</h2></div>'+rootTiles+rails;
 }
 function renderProducts(){
  const query=document.getElementById('search').value.toLowerCase(),allowed=activeCategoryId==='all'?null:categoryDescendantIds(activeCategoryId);
- let list=products.filter(p=>(!activeStoreCityId||Number(p.city_stock_quantity)>0)&&(!allowed||allowed.has(String(p.category_id)))&&((p.name+' '+(p.category||'')).toLowerCase().includes(query)));
+ let list=products.filter(p=>!!activeStoreCityId&&Number(p.city_stock_quantity)>0&&(!allowed||allowed.has(String(p.category_id)))&&((p.name+' '+(p.category||'')).toLowerCase().includes(query)));
  const s=document.getElementById('sort').value;if(s==='low')list.sort((a,b)=>a.price-b.price);if(s==='high')list.sort((a,b)=>b.price-a.price);
  document.getElementById('productCount').textContent=list.length+' منتج';
  const emptyMessage=!activeStoreCityId?'اختر مدينة التوصيل لعرض المنتجات المتوفرة فيها.':'لا توجد منتجات متوفرة في هذه المدينة أو مطابقة لبحثك.';
