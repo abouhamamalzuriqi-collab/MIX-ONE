@@ -214,7 +214,8 @@ function renderCategoryLanding(){
 }
 function renderProducts(){
  const query=document.getElementById('search').value.toLowerCase(),allowed=activeCategoryId==='all'?null:categoryDescendantIds(activeCategoryId);
- let list=products.filter(p=>!!activeStoreCityId&&Number(p.city_stock_quantity)>0&&(!allowed||allowed.has(String(p.category_id)))&&((p.name+' '+(p.category||'')).toLowerCase().includes(query)));\n if(allProductsMode)list.sort((a,b)=>Date.parse(b.created_at||'')-Date.parse(a.created_at||''));
+ let list=products.filter(p=>!!activeStoreCityId&&Number(p.city_stock_quantity)>0&&(!allowed||allowed.has(String(p.category_id)))&&((p.name+' '+(p.category||'')).toLowerCase().includes(query)));
+ if(allProductsMode)list.sort((a,b)=>Date.parse(b.created_at||'')-Date.parse(a.created_at||''));
  const s=document.getElementById('sort').value;if(s==='low')list.sort((a,b)=>a.price-b.price);if(s==='high')list.sort((a,b)=>b.price-a.price);
  document.getElementById('productCount').textContent=list.length+' منتج';
  const emptyMessage=!activeStoreCityId?'اختر مدينة التوصيل لعرض المنتجات المتوفرة فيها.':'لا توجد منتجات متوفرة في هذه المدينة أو مطابقة لبحثك.';
