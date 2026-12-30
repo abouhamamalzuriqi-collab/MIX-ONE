@@ -103,6 +103,7 @@ closeModal("detailModal");openModal("editModal");
 }
 
 function readDemoReports(){try{const rows=JSON.parse(localStorage.getItem("mixone_demo_reports")||"[]");return Array.isArray(rows)?rows:[];}catch{return [];}}
+function openReports(){renderReportsManager();openModal('reportsManagerModal');}
 function setDemoReportStatus(id,status){const rows=readDemoReports();const report=rows.find(x=>Number(x.id)===Number(id));if(!report)return;report.status=status;report.updatedAt=new Date().toISOString();try{saveDemoReports(rows);renderReportsManager();}catch{alert("تعذر حفظ حالة البلاغ في المتصفح.");}}
 function deleteDemoReport(id){if(!confirm("هل تريد حذف هذا البلاغ التجريبي من هذا الجهاز؟"))return;const rows=readDemoReports().filter(x=>Number(x.id)!==Number(id));try{saveDemoReports(rows);renderReportsManager();}catch{alert("تعذر تحديث قائمة البلاغات.");}}
 let reportStatusFilter="all";
