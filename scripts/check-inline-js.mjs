@@ -29,6 +29,17 @@ function requireCondition(condition, description) {
   }
 }
 
+// Classifieds production build: validate its own contracts instead of the legacy storefront.
+if (html.includes('name="mixone-platform" content="classifieds"')) {
+  requireCondition(html.includes('policyVersion') && html.includes('policyAcceptedAt'), 'current privacy/terms consent version and timestamp must be enforced');
+  requireCondition(html.includes('function requireDemoLogin') && html.includes('function requireSellerRole'), 'login and seller capability gates must exist');
+  requireCondition(html.includes('function startContact') && html.includes('function openAdd'), 'buyer contact and seller listing flows must exist');
+  requireCondition(html.includes('إبلاغ عن الإعلان') && html.includes('function shareAd'), 'report and share listing actions must exist');
+  requireCondition(html.includes('localStorage') && !/supabase\\.co|createClient|SUPABASE_URL/i.test(html), 'demo data must remain local and must not connect to the production store database');
+  if (process.exitCode !== 1) console.log('Classifieds JavaScript and contract checks passed (' + count + ' inline script block).');
+  process.exit(process.exitCode || 0);
+}
+
 function formSource(id) {
   const start = html.indexOf('<form id="' + id + '"');
   if (start < 0) return '';
