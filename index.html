@@ -486,14 +486,20 @@ body{
 .product-panel>.section-title>button[onclick^="toggleCategoryDrawer"]{display:none!important}
 @media(max-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}.product{border-radius:10px!important}.picture{height:76px!important;font-size:27px!important}.picture img{width:68%!important;height:68%!important;max-width:100%!important;object-fit:contain!important}.pinfo{padding:6px!important;gap:5px!important}.pinfo h3{font-size:10.5px!important;line-height:1.35!important}.pinfo .muted{font-size:9px!important;line-height:1.35!important}.price{font-size:11px!important}.pinfo .btn{min-height:27px!important;padding:5px 4px!important;font-size:9px!important;border-radius:7px!important}.category-panel .cats{grid-template-columns:repeat(3,minmax(0,1fr))!important}.category-panel .cat{justify-content:flex-start!important;gap:5px!important;font-size:10px!important}}
 @media(max-width:350px){.pinfo h3{font-size:9.5px!important}.category-panel .cat{font-size:9px!important}}
+
+/* MIX ONE branded category landing and compact product rails */
+.catalog-home{margin:14px 0 26px}.category-browser{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px;margin:14px 0 22px}.category-tile{display:flex;flex-direction:column;gap:8px;min-width:0;padding:8px;background:#fff;color:#151515;border:2px solid #ff7900;border-radius:18px;box-shadow:0 8px 22px #0003;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}.category-tile:nth-child(3n+2){border-color:#242424}.category-tile:active{transform:scale(.98)}.category-tile strong{text-align:center;font-size:13px;line-height:1.4}.category-art{width:100%;aspect-ratio:1/1;display:block;overflow:hidden;border-radius:12px;background:linear-gradient(145deg,#fff,#f4f4f4)}.category-art svg{width:100%;height:100%;display:block}.category-hero{display:flex;align-items:center;gap:14px;background:#fff;color:#171717;border:2px solid #ff7900;border-radius:18px;padding:12px;margin:12px 0}.category-hero-art{width:100px;flex:0 0 100px}.category-hero h3{margin:0 0 4px}.category-hero p{margin:0;color:#666;font-size:12px}.home-section{margin:20px 0 28px}.home-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}.home-section-head h3{margin:0;font-size:18px}.home-rail{display:flex;gap:10px;overflow-x:auto;padding:3px 2px 14px;scroll-snap-type:x mandatory;direction:rtl}.home-rail .product{flex:0 0 142px;scroll-snap-align:start}.home-rail .picture{height:100px;background:#fff}.home-rail .picture img{object-fit:contain!important}.home-rail .pinfo{padding:8px;gap:6px}.home-rail .pinfo h3{font-size:11px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.home-rail .price{font-size:12px}.category-placeholder{display:grid;place-items:center;color:#ff7900;font-size:34px;width:100%;height:100%;background:#fff}[hidden],.category-placeholder.hidden{display:none!important}
+@media(max-width:900px){.category-browser{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.category-browser{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.category-tile{padding:7px;border-radius:16px}.category-tile strong{font-size:12px}.home-rail .product{flex:0 0 132px}.home-rail .picture{height:92px}.home-rail .pinfo{padding:7px}.home-rail .pinfo h3{font-size:10px}.home-rail .price{font-size:11px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}.product{border-radius:10px!important}.picture{height:78px!important;font-size:27px!important}.picture img{width:72%!important;height:72%!important;max-width:100%!important;object-fit:contain!important}.pinfo{padding:7px!important;gap:5px!important}.pinfo h3{font-size:10.5px!important;line-height:1.35!important}.pinfo .muted{font-size:9px!important;line-height:1.35!important}.price{font-size:11px!important}.pinfo .btn{min-height:28px!important;padding:5px 4px!important;font-size:9px!important;border-radius:7px!important}.category-hero-art{width:82px;flex-basis:82px}}
+@media(max-width:350px){.pinfo h3{font-size:9.5px!important}.category-tile strong{font-size:11px}}
 </style>
 </head>
 <body>
 <header class="top"><div><div class="brand">MIX <span>ONE</span></div><div class="tag">كل احتياجاتك في متجر واحد</div></div><div class="actions"><button class="btn secondary" onclick="openCustomerAccount()"><span class="action-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.2 3.1-5 7-5s6.3 1.8 7 5"/></svg></span> حسابي</button><button class="btn secondary" onclick="openAdmin()"><span class="action-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.1h-2.6v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-1.8-1.8.1-.1A1.7 1.7 0 0 0 8 15a1.7 1.7 0 0 0-1.5-1H6.4v-2.6h.1A1.7 1.7 0 0 0 8 10a1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V5h2.6v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.1v2.6h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span> الإدارة</button><button class="btn" onclick="openCart()"><span class="action-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.5L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></span> السلة <span id="cartCount">0</span></button></div></header>
 <div class="customer-access-bar" style="position:relative"><button class="customer-access-btn" type="button" onclick="openCustomerAccount()">دخول / إنشاء حساب العميل</button><span id="customerMessageBadge" class="message-badge hidden" aria-label="رسائل جديدة">0</span></div>
 <section class="hero"><h1>تسوّق بذكاء مع <span class="accent">MIX ONE</span></h1><p>اكتشف منتجات متنوعة لاحتياجاتك اليومية. اختر منتجاتك وأرسل طلبك بسهولة.</p><button class="btn" onclick="document.getElementById('catalog').scrollIntoView({behavior:'smooth'})">ابدأ التسوق</button></section>
-<main class="wrap" id="catalog"><div class="tools"><select class="field" id="storeCitySelect" onchange="changeStoreCity(this.value)" style="flex:1;min-width:180px"><option value="">اختر مدينة التوصيل أولاً</option></select><input class="field" id="search" placeholder="ابحث عن منتج..." oninput="renderProducts()"><select class="field" id="sort" onchange="renderProducts()"><option value="default">الترتيب الافتراضي</option><option value="low">السعر: الأقل أولاً</option><option value="high">السعر: الأعلى أولاً</option></select></div>
-<div class="catalog-layout"><div class="category-backdrop" id="categoryBackdrop" onclick="toggleCategoryDrawer(false)"></div><aside class="category-panel" id="categoryPanel"><div class="section-title"><h2>الأقسام</h2><button type="button" class="btn secondary small" onclick="toggleCategoryDrawer(false)">إغلاق ✕</button></div><div class="cats" id="categories"></div></aside><section class="product-panel"><div class="section-title"><button type="button" class="btn secondary small" data-category-drawer-toggle aria-controls="categoryPanel" aria-expanded="false" onclick="toggleCategoryDrawer(true)">الأقسام ☰</button><div style="display:flex;align-items:center;gap:8px"><h2>المنتجات</h2><span class="muted" id="productCount"></span></div></div><div class="grid" id="products"></div></section></div></main>
+<main class="wrap" id="catalog"><div class="tools"><select class="field" id="storeCitySelect" onchange="changeStoreCity(this.value)" style="flex:1;min-width:180px"><option value="">اختر مدينة التوصيل أولاً</option></select><input class="field" id="search" placeholder="ابحث عن منتج..." oninput="renderProducts()"><select class="field" id="sort" onchange="renderProducts()"><option value="default">الأحدث أولاً</option><option value="low">السعر: الأقل أولاً</option><option value="high">السعر: الأعلى أولاً</option></select></div>
+<div id="catalogHome" class="catalog-home"></div><div id="categoryLanding" class="hidden"></div><section class="product-panel"><div class="section-title"><button class="btn secondary small" type="button" onclick="showStoreHome()">الصفحة الرئيسية</button><div style="display:flex;align-items:center;gap:8px"><h2 id="productSectionTitle">المنتجات</h2><span class="muted" id="productCount"></span></div></div><div class="grid" id="products"></div></section></main>
 <footer class="footer">MIX ONE © 2026 · متجر متنوع لاحتياجاتك اليومية في اليمن<br><span class="notice">الأسعار والتوفر تُحدّث من إدارة المتجر قبل استقبال الطلبات الفعلية.</span></footer>
 <div class="modal" id="productModal" onclick="if(event.target===this)closeModal('productModal')"><div class="dialog"><div class="section-title"><h2>تفاصيل المنتج</h2><button class="btn secondary small" onclick="closeModal('productModal')">إغلاق</button></div><div id="productDetailsContent"></div></div></div>
 <div class="modal" id="cartModal" onclick="if(event.target===this)closeModal('cartModal')"><div class="dialog"><div class="section-title"><h2>سلة المشتريات</h2><button class="btn secondary small" onclick="closeModal('cartModal')">إغلاق</button></div><div id="cartItems"></div><div class="rowline"><b>الإجمالي</b><b class="price" id="cartTotal">0 ر.ي</b></div><button class="btn" style="width:100%;margin-top:14px" onclick="openCheckout()">متابعة وإتمام الطلب</button></div></div>
@@ -521,12 +527,12 @@ async function supabaseGet(path){return api('/rest/v1/'+path)}
 async function loadServerCatalog(){
  try{
   const [serverCats,serverProducts]=await Promise.all([
-   supabaseGet('categories?select=id,name,icon,sort_order,parent_id,is_active&is_active=eq.true&order=sort_order.asc'),
+   supabaseGet('categories?select=id,name,slug,icon,sort_order,parent_id,is_active&is_active=eq.true&order=sort_order.asc'),
    supabaseGet('products?select=id,name,description,price_yer,category_id,image_url,sku,stock_quantity,is_active,categories(name)&is_active=eq.true&order=created_at.desc')
   ]);
   serverCategories=serverCats||[];
   categories=serverCategories.map(c=>c.name);
-  products=(serverProducts||[]).map(p=>({id:p.id,name:p.name,description:p.description,category:categoryPath(p.category_id)||p.categories?.name||'عام',category_id:p.category_id,price:Number(p.price_yer),icon:'🛍️',image_url:p.image_url,sku:p.sku,stock_quantity:p.stock_quantity,is_active:p.is_active,city_stock_quantity:0}));
+  products=(serverProducts||[]).map(p=>({id:p.id,name:p.name,description:p.description,category:categoryPath(p.category_id)||p.categories?.name||'عام',category_id:p.category_id,price:Number(p.price_yer),icon:'🛍️',image_url:p.image_url,sku:p.sku,stock_quantity:p.stock_quantity,is_active:p.is_active,created_at:p.created_at,city_stock_quantity:0}));
   catalogFromServer=true;
   renderCategories();
   renderProducts();
@@ -582,33 +588,90 @@ const seedProducts=[
 ];
 const defaultCategories=['الكل','المنزل','الإلكترونيات','الملابس','الجمال','الأجهزة','المطبخ','الأطفال','السيارات','الموسميات'];
 let products=load('mixone_products',seedProducts),categories=load('mixone_categories',defaultCategories.slice(1)),cart=load('mixone_cart',[]),orders=load('mixone_orders',[]);
-let activeCategory='الكل',activeCategoryId='all';
+let activeCategory='الكل',activeCategoryId='all',catalogView='home',allProductsMode=false;
 function load(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch{return d}}
 function save(){localStorage.setItem('mixone_products',JSON.stringify(products));localStorage.setItem('mixone_categories',JSON.stringify(categories));localStorage.setItem('mixone_cart',JSON.stringify(cart));localStorage.setItem('mixone_orders',JSON.stringify(orders))}
 function money(n){return Number(n)>0?Number(n).toLocaleString('en-US')+' ر.ي':'يحدد لاحقاً'}
 function categoryChildren(parentId,source=serverCategories){return source.filter(c=>String(c.parent_id||'')===String(parentId||'')).sort((a,b)=>Number(a.sort_order||0)-Number(b.sort_order||0)||a.name.localeCompare(b.name,'ar'))}
 function categoryDescendantIds(id){const ids=new Set([String(id)]);let changed=true;while(changed){changed=false;serverCategories.forEach(c=>{if(c.parent_id&&ids.has(String(c.parent_id))&&!ids.has(String(c.id))){ids.add(String(c.id));changed=true}})}return ids}
 function categoryPath(id){const parts=[];let c=serverCategories.find(x=>String(x.id)===String(id)),guard=0;while(c&&guard++<serverCategories.length+1){parts.unshift(c.name);c=serverCategories.find(x=>String(x.id)===String(c.parent_id))}return parts.join(' / ')}
-function renderCategories(){
- const el=document.getElementById('categories');if(!el)return;
- const icon=(value)=>'<span class="cat-icon" aria-hidden="true">'+esc(value||'◈')+'</span>';
- const active=Array.isArray(serverCategories)?serverCategories.filter(c=>c.is_active!==false):[];
- const rows=catalogFromServer&&active.length
-  ?active.slice().sort((a,b)=>Number(a.sort_order||0)-Number(b.sort_order||0)||String(a.name).localeCompare(String(b.name),'ar')).map(c=>({id:c.id,name:categoryPath(c.id)||c.name,icon:c.icon}))
-  :categories.map(name=>({id:'name:'+name,name,icon:'◈'}));
- el.innerHTML='<button class="cat '+(activeCategoryId==='all'?'active':'')+'" onclick="chooseCategory(\'الكل\',\'all\')">'+icon('▦')+'<span>كل الأقسام</span></button>'+
- rows.map(c=>'<button class="cat '+(String(activeCategoryId)===String(c.id)?'active':'')+'" data-id="'+esc(c.id)+'" data-name="'+esc(c.name)+'" onclick="chooseCategory(this.dataset.name,this.dataset.id)">'+icon(c.icon)+'<span>'+esc(c.name)+'</span></button>').join('');
-}
+function renderCategories(){/* Category navigation is now presented as visual cards on the storefront home. */}
 function chooseCategoryByPath(name){const c=serverCategories.find(x=>x.name===name);if(c)chooseCategory(c.name,c.id)}
 function toggleCategoryDrawer(open){const panel=document.getElementById('categoryPanel'),backdrop=document.getElementById('categoryBackdrop');if(!panel||!backdrop)return;const show=!!open;panel.classList.toggle('open',show);backdrop.classList.toggle('show',show);panel.setAttribute('aria-hidden',String(!show));document.querySelectorAll('[data-category-drawer-toggle]').forEach(b=>b.setAttribute('aria-expanded',String(show)));document.body.style.overflow=show?'hidden':''}
-function chooseCategory(c,id){activeCategory=c;activeCategoryId=id||'all';renderCategories();renderProducts()}
+function chooseCategory(c,id){catalogView='landing';allProductsMode=false;activeCategory=c;activeCategoryId=id||'all';const heading=document.getElementById('productSectionTitle');if(heading)heading.textContent=c==='الكل'?'المنتجات':c;renderProducts()}
+function categoryRoot(category){
+ let node=category,guard=0;
+ while(node&&node.parent_id&&guard++<serverCategories.length+1)node=serverCategories.find(x=>String(x.id)===String(node.parent_id));
+ return node||category;
+}
+function categoryVisualKey(category){
+ const root=categoryRoot(category||{}),slug=String(root?.slug||'').toLowerCase(),name=String(root?.name||category?.name||'');
+ if(slug==='electronics'||name.includes('إلكترون'))return 'electronics';
+ if(slug==='appliances'||name.includes('أجهزة'))return 'appliances';
+ if(slug==='kitchen'||name.includes('مطبخ'))return 'kitchen';
+ if(slug==='home'||name.includes('منزل')||name.includes('مفروش')||name.includes('غرف'))return 'bedding';
+ if(slug==='beauty'||name.includes('جمال'))return 'beauty';
+ if(slug==='cars'||name.includes('سيار'))return 'automotive';
+ if(slug==='clothes'||name.includes('ملابس'))return 'fashion';
+ if(slug==='kids'||name.includes('أطفال'))return 'kids';
+ return 'seasonal';
+}
+function categoryArt(category,extraClass=''){
+ const key=categoryVisualKey(category);
+ return '<div class="category-art '+extraClass+'"><svg viewBox="0 0 200 200" role="img" aria-label="'+esc(category?.name||'قسم MIX ONE')+'"><use href="/assets/category-visuals.svg#'+key+'"></use></svg></div>';
+}
+function categoryTile(category){
+ return '<button class="category-tile" type="button" data-id="'+esc(category.id)+'" data-name="'+esc(category.name)+'" onclick="chooseCategory(this.dataset.name,this.dataset.id)">'+categoryArt(category)+'<strong>'+esc(category.name)+'</strong></button>';
+}
+function renderCategoryLanding(){
+ const home=document.getElementById('catalogHome'),landing=document.getElementById('categoryLanding'),productPanel=document.querySelector('.product-panel');
+ if(!home||!landing||!productPanel)return;
+ const searchTerm=(document.getElementById('search')?.value||'').trim();
+ if(searchTerm||catalogView==='products'){home.classList.add('hidden');landing.classList.add('hidden');productPanel.classList.remove('hidden');return;}
+ const roots=categoryChildren(null).filter(x=>x.is_active!==false);
+ const current=activeCategoryId==='all'?null:serverCategories.find(x=>String(x.id)===String(activeCategoryId));
+ const children=current?categoryChildren(current.id).filter(x=>x.is_active!==false):[];
+ if(current){
+  home.classList.add('hidden');landing.classList.remove('hidden');productPanel.classList.toggle('hidden',children.length>0);
+  landing.innerHTML='<div class="category-hero">'+categoryArt(current,'category-hero-art')+'<div><h3>'+esc(current.name)+'</h3><p>اختر القسم الفرعي أو تصفح المنتجات المتوفرة.</p></div></div>'+(children.length?'<div class="category-browser">'+children.map(categoryTile).join('')+'</div>':'');
+  return;
+ }
+ landing.classList.add('hidden');home.classList.remove('hidden');productPanel.classList.add('hidden');
+ const rootTiles='<div class="category-browser">'+roots.map(categoryTile).join('')+'</div>';
+ const available=p=>!!activeStoreCityId&&Number(p.city_stock_quantity)>0;
+ const rails=roots.map(category=>{
+  const ids=categoryDescendantIds(category.id);
+  const rows=products.filter(p=>ids.has(String(p.category_id))&&available(p)).sort((a,b)=>Date.parse(b.created_at||'')-Date.parse(a.created_at||'')).slice(0,12);
+  if(!rows.length)return '';
+  return '<section class="home-section"><div class="home-section-head"><h3>'+esc(category.name)+'</h3><button class="btn secondary small" type="button" data-id="'+esc(category.id)+'" data-name="'+esc(category.name)+'" onclick="showCategoryProducts(this.dataset.name,this.dataset.id)">عرض الكل</button></div><div class="home-rail">'+rows.map(p=>'<article class="product" data-product-id="'+esc(p.id)+'" onclick="openProduct(this.dataset.productId)"><div class="picture">'+(p.image_url?'<img loading="lazy" decoding="async" src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" onerror="this.classList.add(\'hidden\');this.nextElementSibling.classList.remove(\'hidden\')"><span class="category-placeholder hidden">'+esc(p.icon||'🛍️')+'</span>':esc(p.icon||'🛍️'))+'</div><div class="pinfo"><h3>'+esc(p.name)+'</h3><div class="price">'+money(p.price)+'</div></div></article>').join('')+'</div></section>';
+ }).join('');
+ home.innerHTML='<div class="section-title"><h2>تسوق حسب الأقسام</h2><button class="btn small" type="button" onclick="showAllProducts()">جميع المنتجات　←</button></div>'+rootTiles+(activeStoreCityId?rails:'<div class="empty">اختر مدينة التوصيل لعرض المنتجات المتاحة في كل قسم.</div>');
+}
+function showAllProducts(){
+ catalogView='products';allProductsMode=true;activeCategory='الكل';activeCategoryId='all';
+ const search=document.getElementById('search'),sort=document.getElementById('sort');if(search)search.value='';if(sort)sort.value='default';
+ const heading=document.getElementById('productSectionTitle');if(heading)heading.textContent='جميع المنتجات';renderProducts();
+}
+function showStoreHome(){
+ catalogView='home';allProductsMode=false;activeCategory='الكل';activeCategoryId='all';
+ const search=document.getElementById('search');if(search)search.value='';
+ const heading=document.getElementById('productSectionTitle');if(heading)heading.textContent='المنتجات';renderProducts();
+}
+function showCategoryProducts(name,id){
+ catalogView='products';allProductsMode=false;activeCategory=name;activeCategoryId=id||'all';
+ const search=document.getElementById('search'),sort=document.getElementById('sort');if(search)search.value='';if(sort)sort.value='default';
+ const heading=document.getElementById('productSectionTitle');if(heading)heading.textContent=name;renderProducts();
+}
 function renderProducts(){
- const query=document.getElementById('search').value.toLowerCase(),allowed=activeCategoryId==='all'?null:categoryDescendantIds(activeCategoryId);
- let list=products.filter(p=>(!activeStoreCityId||Number(p.city_stock_quantity)>0)&&(!allowed||allowed.has(String(p.category_id)))&&((p.name+' '+(p.category||'')).toLowerCase().includes(query)));
- const s=document.getElementById('sort').value;if(s==='low')list.sort((a,b)=>a.price-b.price);if(s==='high')list.sort((a,b)=>b.price-a.price);
- document.getElementById('productCount').textContent=list.length+' منتج';
+ const query=(document.getElementById('search')?.value||'').toLowerCase(),allowed=activeCategoryId==='all'?null:categoryDescendantIds(activeCategoryId);
+ let list=products.filter(p=>!!activeStoreCityId&&Number(p.city_stock_quantity)>0&&(!allowed||allowed.has(String(p.category_id)))&&((p.name+' '+(p.category||'')).toLowerCase().includes(query)));
+ if(allProductsMode)list.sort((a,b)=>Date.parse(b.created_at||'')-Date.parse(a.created_at||''));
+ const sort=document.getElementById('sort')?.value||'default';if(sort==='low')list.sort((a,b)=>a.price-b.price);if(sort==='high')list.sort((a,b)=>b.price-a.price);
+ const count=document.getElementById('productCount');if(count)count.textContent=list.length+' منتج';
  const emptyMessage=!activeStoreCityId?'اختر مدينة التوصيل لعرض المنتجات المتوفرة فيها.':'لا توجد منتجات متوفرة في هذه المدينة أو مطابقة لبحثك.';
- document.getElementById('products').innerHTML=list.length?list.map(p=>'<article class="product" data-product-id="'+esc(p.id)+'" onclick="openProduct(this.dataset.productId)" style="cursor:pointer"><div class="picture">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" style="width:100%;height:100%;object-fit:cover">':esc(p.icon||'🛍️'))+'</div><div class="pinfo"><h3>'+esc(p.name)+'</h3><div class="muted">'+esc(p.category||'عام')+'</div><div class="price">'+money(p.price)+'</div><div class="muted">المتوفر في المدينة: '+Number(p.city_stock_quantity).toLocaleString('ar')+'</div><button class="btn" data-product-id="'+esc(p.id)+'" onclick="event.stopPropagation();addToCart(this.dataset.productId)">أضف إلى السلة</button></div></article>').join(''):'<div class="empty">'+emptyMessage+'</div>';
+ const target=document.getElementById('products');
+ if(target)target.innerHTML=list.length?list.map(p=>'<article class="product" data-product-id="'+esc(p.id)+'" onclick="openProduct(this.dataset.productId)" style="cursor:pointer"><div class="picture">'+(p.image_url?'<img loading="lazy" decoding="async" src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" style="width:100%;height:100%;object-fit:contain;background:#fff" onerror="this.classList.add(\'hidden\');this.nextElementSibling.classList.remove(\'hidden\')"><span class="category-placeholder hidden">'+esc(p.icon||'🛍️')+'</span>':esc(p.icon||'🛍️'))+'</div><div class="pinfo"><h3>'+esc(p.name)+'</h3><div class="muted">'+esc(p.category||'عام')+'</div><div class="price">'+money(p.price)+'</div><div class="muted">المتوفر في المدينة: '+Number(p.city_stock_quantity).toLocaleString('ar')+'</div><button class="btn" data-product-id="'+esc(p.id)+'" onclick="event.stopPropagation();addToCart(this.dataset.productId)">أضف إلى السلة</button></div></article>').join(''):'<div class="empty">'+emptyMessage+'</div>';
+ renderCategoryLanding();
 }
 function openProduct(id){
  const p=products.find(x=>String(x.id)===String(id));if(!p)return;
