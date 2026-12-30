@@ -560,6 +560,7 @@ body{
 .category-art{position:relative;overflow:hidden;background:#263442}
 .category-art img{display:block;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;filter:none!important}
 .category-art .category-art-fallback{position:absolute;inset:0;width:100%;height:100%;padding:12%;object-fit:contain}
+.category-art.has-photo .category-art-fallback{display:none}
 .category-art.photo-missing{background:#293746}
 .subcat-grid .category-tile strong{display:block;flex:0 0 auto;font-size:11px;line-height:1.35;text-align:center}
 .subcat-grid .category-context{display:none}
@@ -707,57 +708,128 @@ function categoryVisualKey(category){
 }
 function categoryPhotoFor(category){
  const name=String(category?.name||'').toLowerCase();
+ const photo=id=>'https://images.unsplash.com/'+id+'?auto=format&fit=crop&w=720&q=86';
  const rules=[
+  [/مرايا|مزهريات|ديكور جدران|لوحات حائط/,'photo-1616486338812-3dadae4b4ace'],
+  [/الساعات الرجالية|ساعة رجالية/,'photo-1523275335684-37898b6baf30'],
+  [/الساعات النسائية|ساعة نسائية/,'photo-1547996160-81dfa63595aa'],
   [/ساع|watch/,'photo-1523275335684-37898b6baf30'],
-  [/شنط|حقيبة|حقائب|bag/,'photo-1548036328-c9fa89d128fa'],
-  [/ثلاج|براد|freezer|fridge/,'photo-1571175443880-49e1d25b2bc5'],
-  [/عطر|عطور|perfume/,'photo-1541643600914-78b084683601'],
-  [/حذاء|أحذي|كوتش|shoe|sneaker/,'photo-1542291026-7eec264c27ff'],
-  [/نظارة|نظارات|sunglass/,'photo-1511499767150-a48a237f0083'],
-  [/مجوهر|ذهب|خاتم|سلسل|إسوارة/,'photo-1611652022419-a9419f74343d'],
-  [/ملابس|فساتين|قميص|بنطال|أزياء|fashion|clothing/,'photo-1483985988355-763728e1935b'],
-  [/مكياج|تجميل|كريم|عناية بالبشر|beauty/,'photo-1596462502278-27bfdc403348'],
-  [/هاتف|جوال|موبايل|phone/,'photo-1511707171634-5f897ff02aa9'],
-  [/سماعة|سماعات|headphone/,'photo-1505740420928-5e560c06d30e'],
-  [/لابتوب|كمبيوتر|حاسوب|computer|laptop/,'photo-1496181133206-80ce9b88a853'],
-  [/تلفاز|شاشة|tv/,'photo-1593359677879-a4bb92f829d1'],
-  [/مطبخ|قدور|أواني|طهي|kitchen/,'photo-1556911220-e15b29be8c8f'],
-  [/سرير|مفارش|بطاني|وسادة|bed|bedding/,'photo-1631049307264-da0ec9d70304'],
-  [/أثاث|كنب|كرسي|طاولة|furniture/,'photo-1555041469-a586c61ea9bc'],
-  [/أطفال|ألعاب|لعبة|toy|kids/,'photo-1596461404969-9ae70f2830c1'],
-  [/سيار|سيارة|car/,'photo-1492144534655-ae79c964c9d7'],
-  
+  [/الحقائب المدرسية|حقيبة مدرسية/,'photo-1588072432836-e10032774350'],
+  [/حقائب السفر|حقائب الرحلات|حقائب الظهر/,'photo-1553062407-98eeb64c6a62'],
+  [/حقائب الكمبيوتر|حقائب اللابتوب/,'photo-1491637639811-60e2756cc1c7'],
+  [/شنط|حقيبة|حقائب|محافظ|bag/,'photo-1548036328-c9fa89d128fa'],
+  [/الثلاجات|ثلاج|براد|fridge/,'photo-1571175443880-49e1d25b2bc5'],
+  [/الغسالات|غسالة|washing machine/,'photo-1626806787461-102c1bfaaea1'],
+  [/المكيفات|تكييف|مكيف|air conditioner/,'photo-1631545806609-6b0a7e8c2e55'],
+  [/المجمدات|الفريزرات|فريزر|freezer/,'photo-1584568694244-14fbdf83bd30'],
+  [/السخانات|سخان ماء|water heater/,'photo-1621905251189-08b45d6a269e'],
+  [/الميكروويف|أفران الميكروويف|microwave/,'photo-1574269909862-7e1d70bb8078'],
+  [/أفران الغاز|أفران الكهرباء|فرن|oven/,'photo-1585238342024-78d387f4a707'],
+  [/أجهزة الطهي|الأرز|rice cooker/,'photo-1585515320310-259814833e62'],
+  [/الخلاطات|العصارات|blender|juicer/,'photo-1570222094114-d054a817e56b'],
+  [/الغلايات|ماكينات القهوة|القهوة|coffee maker/,'photo-1495474472287-4d71bcdd2085'],
+  [/المقالي الكهربائية|air fryer|قلاية هوائية/,'photo-1626082927389-6cd097cdc6ec'],
+  [/المكانس الكهربائية|مكنسة كهربائية|vacuum/,'photo-1558317374-067fb5f30001'],
+  [/المراوح|التهوية|fan/,'photo-1631545806609-6b0a7e8c2e55'],
+  [/مكاوي الملابس|مكواة|iron/,'photo-1517677208171-0bc6725a3e60'],
+  [/العطور الرجالية/,'photo-1594035910387-fea47794261f'],
+  [/العطور النسائية/,'photo-1541643600914-78b084683601'],
+  [/عطور الأطفال/,'photo-1592945403244-b3fbafd7f539'],
+  [/العطور الزيتية|العطور المركزة|زيوت عطرية/,'photo-1595425970377-c9703cf48b6d'],
+  [/بخاخات الجسم|مزيلات العرق/,'photo-1608571423902-eed4a5ad8108'],
+  [/مستحضرات المكياج|مكياج/,'photo-1596462502278-27bfdc403348'],
+  [/العناية بالبشرة|كريمات البشرة|skin care/,'photo-1608248543803-ba4f8c70ae0b'],
+  [/العناية بالشعر|الشامبو|hair care/,'photo-1522335789203-aabd1fc54bc9'],
+  [/أدوات وفرش المكياج|فرش المكياج/,'photo-1455390582262-044cdead277a'],
+  [/العناية بالأظافر|طلاء الأظافر|nail/,'photo-1610992015732-2449b76344bc'],
+  [/الحلاقة وإزالة الشعر|ماكينات الحلاقة|shaving/,'photo-1621607512214-68297480165e'],
+  [/النظافة الشخصية|الصابون|personal hygiene/,'photo-1600857544200-b2f666a9a2ec'],
+  [/الخواتم|خاتم|rings/,'photo-1605100804763-247f67b3557e'],
+  [/الأساور|إسوارة|bracelet/,'photo-1611591437281-460bfbe1220a'],
+  [/السلاسل والقلائد|قلائد|necklace/,'photo-1611652022419-a9419f74343d'],
+  [/الأقراط|حلق|earring/,'photo-1535632066927-ab7c9ab60908'],
+  [/النظارات الشمسية|نظارة|نظارات|sunglass/,'photo-1511499767150-a48a237f0083'],
+  [/إكسسوارات الشعر|مشابك الشعر/,'photo-1522335789203-aabd1fc54bc9'],
+  [/الفساتين والعباءات|فساتين|عباءات/,'photo-1595777457583-95e059d581b8'],
+  [/الملابس الرجالية|قمصان رجالية/,'photo-1618354691373-d851c5c3a990'],
+  [/الملابس النسائية|ملابس نسائية/,'photo-1483985988355-763728e1935b'],
+  [/ملابس الأطفال|أحذية الأطفال|أطفال/,'photo-1519238263530-99bdd11df2ea'],
+  [/القمصان والبلايز|قمصان|بلايز/,'photo-1521572163474-6864f9cf17ab'],
+  [/البناطيل والجينز|جينز|pants/,'photo-1542272604-787c3835535d'],
+  [/الملابس الرياضية|ملابس رياضية|sportswear/,'photo-1517836357463-d25dfeac3438'],
+  [/الملابس المنزلية|الملابس الداخلية/,'photo-1598033129183-c4f50c736f10'],
+  [/الأحذية الرجالية|الأحذية النسائية|الأحذية|حذاء|أحذية|كوتش|shoe|sneaker/,'photo-1542291026-7eec264c27ff'],
+  [/الصنادل والشباشب|صنادل|شبشب/,'photo-1562273138-f46be4ebdf33'],
+  [/الهواتف|سامسونج|آبل|شاومي|ريدمي|بوكو|أوبو|فيفو|ريلمي|ون بلس|هواوي|هونر|موتورولا|نوكيا|htc|جوال|موبايل|phone/,'photo-1511707171634-5f897ff02aa9'],
+  [/سماعات الكمبيوتر|سماعات|headphone/,'photo-1505740420928-5e560c06d30e'],
+  [/الشواحن|شاحن|charging/,'photo-1605236453806-6ff36851218e'],
+  [/كابلات الشحن|كابلات الكمبيوتر|كابلات|cable/,'photo-1558618666-fcd25c85cd64'],
+  [/بنوك الطاقة|power bank/,'photo-1609091839311-d5365f9ff1c5'],
+  [/حافظات وأغطية الجوالات|أغطية الجوال|cases/,'photo-1601593346740-925612772716'],
+  [/واقيات الشاشة|حماية الشاشة/,'photo-1583393453665-e2e4a9c2b3a4'],
+  [/حوامل الجوالات|حوامل التصوير|عصا السيلفي|حوامل السيارة للجوال/,'photo-1512499617640-c74ae3a79d37'],
+  [/عدسات وفلاشات الجوال|عدسات|فلاشات/,'photo-1516035069371-29a1b244cc32'],
+  [/ذواكر وبطاقات ذاكرة|ذواكر|memory card/,'photo-1518770660439-4636190af475'],
+  [/بطاريات وقطع غيار الجوالات|بطاريات/,'photo-1609592806596-b43bada2f5c5'],
+  [/أدوات صيانة الجوالات/,'photo-1581092921461-eab62e97a780'],
+  [/أجهزة الكمبيوتر المكتبية|كمبيوتر مكتبي/,'photo-1587202372775-e229f172b9d7'],
+  [/أجهزة اللابتوب|لابتوب|حاسوب|computer|laptop/,'photo-1496181133206-80ce9b88a853'],
+  [/الشاشات|شاشة|تلفاز|tv|monitor/,'photo-1593359677879-a4bb92f829d1'],
+  [/لوحات المفاتيح|keyboard/,'photo-1587829741301-dc798b83add3'],
+  [/الفأرات|ماوس|mouse/,'photo-1527814050087-3793815479db'],
+  [/كاميرات الويب|الميكروفونات|webcam|microphone/,'photo-1590602847861-f357a9332bbc'],
+  [/مكبرات الصوت|سماعات صوت|speaker/,'photo-1608043152269-423dbba4e7e1'],
+  [/قواعد وحوامل اللابتوب/,'photo-1527864550417-7fd91fc51a46'],
+  [/ألعاب|لعبة|دمى|الدمى|toy|kids/,'photo-1596461404969-9ae70f2830c1'],
+  [/عربات الأطفال|عربة طفل/,'photo-1591348278863-a8fb3887e2aa'],
+  [/أدوات الطبخ|القدور|المقالي|الصحون|الأواني|الأكواب|الفناجين|أدوات القهوة|أدوات التقديم/,'photo-1556911220-e15b29be8c8f'],
+  [/حافظات الطعام|علب التخزين/,'photo-1606787366850-de6330128bfc'],
+  [/أدوات الحمام|مناشف الحمام/,'photo-1620626011761-996317b8d101'],
+  [/مفارش|أغطية الأسرة|بطانيات|اللحف|الوسائد|المراتب|الستائر|السجاد|bedding/,'photo-1631049307264-da0ec9d70304'],
+  [/الطاولات والكراسي|المكاتب والرفوف|الأثاث|كنب|أثاث|furniture/,'photo-1555041469-a586c61ea9bc'],
+  [/المكانس اليدوية|المماسح|فراشي التنظيف|أدوات تنظيف|الدلاء|الإسفنجات|منظفات المنزل/,'photo-1585421514738-01798e348b17'],
+  [/السيارات|حوامل وشواحن السيارات|كاميرات السيارات|كاميرات الرجوع|مصابيح السيارات|أغطية السيارات|car/,'photo-1492144534655-ae79c964c9d7'],
+  [/الدفاتر|الكراسات|الأقلام|الكتابة|الحقائب المدرسية|الأدوات الهندسية|الرسم والتلوين|الملفات|الورق|الأدوات المكتبية/,'photo-1455390582262-044cdead277a'],
+  [/العدد اليدوية|المفكات|المفاتيح|الكماشات|المطارق|أدوات القياس|الحفر والقص|الأسلاك|المقابس|القواطع|المصابيح|التمديدات الكهربائية|السباكة|البناء والتشطيب/,'photo-1581091226825-a6a2a5aee158'],
+  [/معدات اللحام|القطع والصنفرة|المثاقب|ضواغط الهواء|معدات الرفع|أدوات التثبيت|معدات صيانة|معدات السلامة|الورش الكهربائية/,'photo-1581092160562-40aa08e78837'],
+  [/منظمات ووسائد السفر|أدوات الرحلات|التخييم|مستلزمات الشاطئ/,'photo-1500530855697-b586d89ba3ee'],
+  [/الهدايا|علب التغليف|الورود الصناعية|زينة الحفلات|الأعراس|الأعياد|بطاقات التهنئة/,'photo-1513201099705-a9746e1e201f']
+  [/مجالس ضغط عربية|غرف النوم|مفروشات/,'photo-1616486338812-3dadae4b4ace'],
+  [/إكسسوارات الملابس والمناسبات|الجوارب والأحزمة/,'photo-1529139574466-a303027c1d8b'],
+  [/إل جي LG|HTC|شركات أخرى/,'photo-1511707171634-5f897ff02aa9'],
+  [/أجهزة الكمبيوتر المجمعة|وحدات التخزين|الذاكرة RAM|المعالجات واللوحات الأم|مزودات الطاقة|صناديق الكمبيوتر/,'photo-1593642632823-8f785ba67e45'],
+  [/أجهزة الشبكات والاتصال|الطابعات والماسحات/,'photo-1519389950473-47ba0277781c'],
+  [/محولات وموزعات USB/,'photo-1625842268584-8f3296236761'],
+  [/أجهزة العناية الشخصية الكهربائية/,'photo-1522335789203-aabd1fc54bc9'],
+  [/السكاكين وأدوات التقطيع/,'photo-1593618998160-e34014e67546'],
+  [/منظمات المطبخ والمنزل|مستلزمات الاستخدام اليومي/,'photo-1556912172-45b7abe8b7e1'],
+  [/أدوات الغسيل|مستلزمات الغسيل/,'photo-1626806787461-102c1bfaaea1'],
+  [/قفازات وإسفنجات التنظيف/,'photo-1581578731548-c64695cc6952'],
+  [/أغطية وفرش المقاعد|إكسسوارات المقود/,'photo-1507136566006-cfc505b114fc'],
+  [/أدوات الطوارئ ومنفاخ الإطارات/,'photo-1486262715619-67b85e0b08d3'],
+  [/كرات ومستلزمات كرة القدم/,'photo-1574629810360-7efbbe195018'],
+  [/أثقال وأدوات المقاومة|سجادات وأدوات التمارين|مستلزمات المشي والجري/,'photo-1517836357463-d25dfeac3438'],
+  [/قفازات وزجاجات رياضية/,'photo-1526506118085-60ce8714f8c5'],
+  [/مستلزمات المواليد والرضع|الرضاعات وأدوات الإطعام/,'photo-1519689680058-324335c77eba'],
+  [/تنظيم الورش والمستهلكات/,'photo-1581092160562-40aa08e78837'],
+  [/المعلبات والزيوت والسمن|السكر والملح والبهارات|منتجات الإفطار والأغذية المعبأة/,'photo-1542838132-92c53300491e'],
+  [/العصائر والمشروبات/,'photo-1544145945-f90425340c7e'],
+  [/الحلويات والبسكويت والمكسرات/,'photo-1551024506-0bccd828d307'],
+  [/أجهزة قياس الحرارة والضغط والسكر|مستلزمات الإسعافات الأولية|الكمامات ومستلزمات النظافة|العناية الصحية المنزلية/,'photo-1576091160399-112ba8d25d1d'],
+  [/العناية بالأسنان/,'photo-1609840114035-3c981b782dfe'],
+  [/ديكورات الجدران واللوحات/,'photo-1579783902614-a3fb3927b6a5'],
+  [/وصل حديثاً|الأكثر مبيعاً|عروض اليوم|التخفيضات|اختيارات MIX ONE/,'photo-1607082349566-187342175e2f']
  ];
  const hit=rules.find(([re])=>re.test(name));
- const ids={
-  'photo-1523275335684-37898b6baf30':'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=640&auto=format&fit=crop&q=85',
-  'photo-1548036328-c9fa89d128fa':'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=640&auto=format&fit=crop&q=85',
-  'photo-1571175443880-49e1d25b2bc5':'https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?w=640&auto=format&fit=crop&q=85',
-  'photo-1541643600914-78b084683601':'https://images.unsplash.com/photo-1541643600914-78b084683601?w=640&auto=format&fit=crop&q=85',
-  'photo-1511707171634-5f897ff02aa9':'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=640&auto=format&fit=crop&q=85',
-  'photo-1496181133206-80ce9b88a853':'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=640&auto=format&fit=crop&q=85',
-  'photo-1593359677879-a4bb92f829d1':'https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?w=640&auto=format&fit=crop&q=85',
-  'photo-1556911220-e15b29be8c8f':'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=640&auto=format&fit=crop&q=85',
-  'photo-1631049307264-da0ec9d70304':'https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=640&auto=format&fit=crop&q=85',
-  'photo-1555041469-a586c61ea9bc':'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=640&auto=format&fit=crop&q=85',
-  'photo-1492144534655-ae79c964c9d7':'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=640&auto=format&fit=crop&q=85',
-  'photo-1611652022419-a9419f74343d':'https://images.unsplash.com/photo-1611652022419-a9419f74343d?w=640&auto=format&fit=crop&q=85',
-  'photo-1542291026-7eec264c27ff':'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=640&auto=format&fit=crop&q=85',
-  'photo-1511499767150-a48a237f0083':'https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=640&auto=format&fit=crop&q=85',
-  'photo-1596462502278-27bfdc403348':'https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=640&auto=format&fit=crop&q=85',
-  'photo-1505740420928-5e560c06d30e':'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=640&auto=format&fit=crop&q=85',
-  'photo-1596461404969-9ae70f2830c1':'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?w=640&auto=format&fit=crop&q=85',
-  'photo-1483985988355-763728e1935b':'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=640&auto=format&fit=crop&q=85'
- };
- return hit?ids[hit[1]]||'':'';
+ return hit?photo(hit[1]):'';
 }
 function categoryArt(category,extraClass=''){
  const key=categoryVisualKey(category),root=categoryRoot(category||{});
  const ownImage=String(category?.image_url||'');
  const inherited=!!(category?.parent_id&&ownImage&&ownImage===String(root?.image_url||''));
  const imageUrl=(category?.parent_id?(!inherited&&ownImage?ownImage:categoryPhotoFor(category)):ownImage)||categoryPhotoFor(category)||(!category?.parent_id?root?.image_url:'');
- const art=imageUrl?'<img loading="lazy" decoding="async" src="'+esc(imageUrl)+'" alt="'+esc(category?.name||'قسم MIX ONE')+'" onerror="this.remove();this.parentElement.classList.add(\'photo-missing\')"><svg class="category-art-fallback" viewBox="0 0 160 160" aria-hidden="true"><use href="/assets/category-visuals.svg#'+key+'"></use></svg>':'<svg class="category-art-fallback" viewBox="0 0 160 160" role="img" aria-label="'+esc(category?.name||'قسم MIX ONE')+'"><use href="/assets/category-visuals.svg#'+key+'"></use></svg>';
- return '<div class="category-art theme-'+key+' '+extraClass+'">'+art+'</div>';
+ const art=imageUrl?'<img loading="lazy" decoding="async" src="'+esc(imageUrl)+'" alt="'+esc(category?.name||'قسم MIX ONE')+'" onerror="this.remove();this.parentElement.classList.add(\'photo-missing\');this.parentElement.classList.remove(\'has-photo\')"><svg class="category-art-fallback" viewBox="0 0 160 160" aria-hidden="true"><use href="/assets/category-visuals.svg#'+key+'"></use></svg>':'<svg class="category-art-fallback" viewBox="0 0 160 160" role="img" aria-label="'+esc(category?.name||'قسم MIX ONE')+'"><use href="/assets/category-visuals.svg#'+key+'"></use></svg>';
+ return '<div class="category-art theme-'+key+(imageUrl?' has-photo':'')+' '+extraClass+'">'+art+'</div>';
 }
 function categoryTile(category){
  const parent=category.parent_id?serverCategories.find(x=>String(x.id)===String(category.parent_id)):null;
@@ -783,7 +855,7 @@ function renderCategoryLanding(){
  if(searchTerm||(catalogView==='products'&&activeCategoryId==='all')){
   home.classList.add('hidden');landing.classList.add('hidden');productPanel.classList.remove('hidden');return;
  }
- const roots=categoryChildren(null).filter(x=>x.is_active!==false).sort((a,b)=>Number(a.home_sort_order??a.sort_order??0)-Number(b.home_sort_order??b.sort_order??0));
+ const roots=categoryChildren(null).filter(x=>x.is_active!==false&&x.show_on_home===true).sort((a,b)=>Number(a.home_sort_order??a.sort_order??0)-Number(b.home_sort_order??b.sort_order??0));
  const current=activeCategoryId==='all'?null:serverCategories.find(x=>String(x.id)===String(activeCategoryId));
  const parent=current?.parent_id?serverCategories.find(x=>String(x.id)===String(current.parent_id)):null;
  const root=current?(parent?(parent.parent_id?serverCategories.find(x=>String(x.id)===String(parent.parent_id)):parent):current):(roots[0]||null);
