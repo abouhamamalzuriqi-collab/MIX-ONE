@@ -707,7 +707,7 @@ function renderCategoryLanding(){
  const root=current?(parent?(parent.parent_id?serverCategories.find(x=>String(x.id)===String(parent.parent_id)):parent):current):(roots[0]||null);
  const gridCategory=current?(current.parent_id?current:current):(root);
  const children=gridCategory?categoryChildren(gridCategory.id).filter(x=>x.is_active!==false):[];
- const isLeaf=!!current&&!children.length;
+ const isLeaf=!!current&&(!!current.parent_id||!children.length);
  home.classList.toggle('hidden',!!current);
  landing.classList.remove('hidden');
  productPanel.classList.toggle('hidden',!isLeaf&&(!current||children.length>0));
@@ -725,7 +725,7 @@ function renderCategoryLanding(){
   landing.innerHTML=rail+'<div class="category-nav-heading"><strong>الفئات الأكثر طلباً</strong></div>'+(firstChildren.length?'<div class="subcat-grid">'+firstChildren.map(categoryTile).join('')+'</div>':'');
  }
  if(current&&!children.length)productPanel.classList.remove('hidden');
- if(current&&children.length)productPanel.classList.add('hidden');
+ if(current&&!current.parent_id&&children.length)productPanel.classList.add('hidden');
 }
 function showAllProducts(){
  catalogView='products';allProductsMode=true;activeCategory='الكل';activeCategoryId='all';
