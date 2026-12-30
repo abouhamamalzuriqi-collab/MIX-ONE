@@ -1,0 +1,38 @@
+name: Firebase Hosting Development
+
+on:
+  push:
+    branches:
+      - develop/classified-platform
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-hosting-development
+  cancel-in-progress: true
+
+jobs:
+  deploy_preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure SHA-256 Git object format
+        run: git config --global init.defaultObjectFormat sha256
+
+      - name: Checkout isolated development source
+        uses: actions/checkout@v4
+        with:
+          ref: develop/classified-platform
+
+      - name: Verify development storefront files
+        run: test -s index.html && test -s firebase.json
+
+      - name: Deploy isolated Firebase preview channel
+        id: deploy
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MIX_ONE_YEMEN }}
+          projectId: mix-one-yemen
+          channelId: development
+          expires: 30d
