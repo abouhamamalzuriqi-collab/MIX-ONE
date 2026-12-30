@@ -766,7 +766,7 @@ async function loadServerCatalog(){
  try{
   const [serverCats,serverProducts]=await Promise.all([
    supabaseGet('categories?select=id,name,slug,icon,sort_order,parent_id,is_active,image_url,show_on_home,home_sort_order&is_active=eq.true&order=sort_order.asc'),
-   supabaseGet('products?select=id,name,description,price_yer,category_id,image_url,sku,stock_quantity,is_active,categories(name)&is_active=eq.true&order=created_at.desc')
+   supabaseGet('products?select=id,name,description,price_yer,category_id,image_url,sku,stock_quantity,is_active,created_at,categories(name)&is_active=eq.true&order=created_at.desc')
   ]);
   serverCategories=serverCats||[];
   categories=serverCategories.map(c=>c.name);
