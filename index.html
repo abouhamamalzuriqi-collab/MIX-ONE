@@ -707,7 +707,7 @@ function categoryPhotoFor(category){
 }
 function categoryArt(category,extraClass=''){
  const key=categoryVisualKey(category),imageUrl=categoryPhotoFor(category);
- const art=imageUrl?'<img loading="lazy" decoding="async" src="'+esc(imageUrl)+'" alt="'+esc(category?.name||'قسم MIX ONE')+'" style="width:100%;height:100%;object-fit:cover" onerror="this.remove();this.parentElement.classList.add(\\'photo-missing\\')"><svg class="category-art-fallback" viewBox="0 0 160 160" aria-hidden="true"><use href="/assets/category-visuals.svg#'+key+'"></use></svg>':'<svg class="category-art-fallback" viewBox="0 0 160 160" role="img" aria-label="'+esc(category?.name||'قسم MIX ONE')+'"><use href="/assets/category-visuals.svg#'+key+'"></use></svg>';
+ const art=imageUrl?'<img loading="lazy" decoding="async" src="'+esc(imageUrl)+'" alt="'+esc(category?.name||'قسم MIX ONE')+'" style="width:100%;height:100%;object-fit:cover" onerror="this.remove();this.parentElement.classList.add(\'photo-missing\')"><svg class="category-art-fallback" viewBox="0 0 160 160" aria-hidden="true"><use href="/assets/category-visuals.svg#'+key+'"></use></svg>':'<svg class="category-art-fallback" viewBox="0 0 160 160" role="img" aria-label="'+esc(category?.name||'قسم MIX ONE')+'"><use href="/assets/category-visuals.svg#'+key+'"></use></svg>';
  return '<div class="category-art theme-'+key+' '+extraClass+'">'+art+'</div>';
 }
 function categoryTile(category){
