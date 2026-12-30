@@ -516,6 +516,17 @@ body{
 .category-tile.theme-fashion{background:linear-gradient(110deg,#fff1e9,#fff 60%,#ffe0d0);border-color:#f1aa87}
 .category-tile.theme-kids{background:linear-gradient(110deg,#fffbe0,#fff 60%,#fff0b5);border-color:#e8ce69}
 .category-tile.theme-seasonal{background:linear-gradient(110deg,#edf5ff,#fff 60%,#dceaff);border-color:#a4c4ed}
+
+/* Continuous single-column category directory */
+.category-browser{display:flex!important;flex-direction:column;gap:10px;margin:14px 0 22px}
+.category-node{display:flex;flex-direction:column;gap:8px;width:100%;min-width:0}
+.category-node-children{display:flex;flex-direction:column;gap:8px;margin-inline-start:18px;padding-inline-start:12px;border-inline-start:3px solid #ff9a3c;border-radius:2px}
+.category-tile{width:100%;min-height:88px;flex-direction:row;align-items:center;justify-content:flex-start;gap:13px;padding:9px 12px;text-align:start}
+.category-tile .category-art{width:76px;height:76px;flex:0 0 76px;aspect-ratio:1/1}
+.category-tile .category-context,.category-tile strong{text-align:start}
+.category-tile strong{flex:1;font-size:17px}
+.category-tile .category-context{font-size:12px}
+@media(max-width:600px){.category-node-children{margin-inline-start:12px;padding-inline-start:9px}.category-tile{min-height:78px;padding:8px;gap:10px}.category-tile .category-art{width:64px;height:64px;flex-basis:64px}.category-tile strong{font-size:15px}}
 </style>
 </head>
 <body>
@@ -663,7 +674,7 @@ function renderCategoryLanding(){
  const current=activeCategoryId==='all'?null:serverCategories.find(x=>String(x.id)===String(activeCategoryId));
  const children=current?categoryChildren(current.id).filter(x=>x.is_active!==false):[];
  if(current){
-  home.classList.add('hidden');landing.classList.remove('hidden');productPanel.classList.toggle('hidden',children.length>0);
+  home.classList.add('hidden');landing.classList.remove('hidden');productPanel.classList.remove('hidden');
   landing.innerHTML='<div class="category-hero">'+categoryArt(current,'category-hero-art')+'<div style="flex:1"><h3>'+esc(current.name)+'</h3><p>اختر القسم الفرعي أو تصفح المنتجات المتوفرة.</p></div><button class="btn secondary small" type="button" onclick="showStoreHome()">كل الأقسام</button></div>'+(children.length?'<div class="category-browser">'+children.map(categoryTile).join('')+'</div>':'');
   return;
  }
