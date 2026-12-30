@@ -81,7 +81,7 @@ document.getElementById("detailContent").innerHTML=
 '<p style="white-space:pre-wrap;line-height:1.8">'+escapeHtml(a.description||"لا يوجد وصف إضافي لهذا الإعلان.")+'</p>'+
 '<div style="background:#111c25;border:1px solid #304353;border-radius:12px;padding:12px;margin-top:12px"><b style="color:#ffd27a">معلومات الإعلان</b><div class="detail-meta" style="margin-top:7px">القسم: '+escapeHtml(a.category||"غير محدد")+'<br>المدينة: '+escapeHtml(a.city||"غير محددة")+'<br>المعلن: '+escapeHtml(a.seller||"غير محدد")+'</div></div>'+
 (a.phone&&a.status!=="sold"&&a.status!=="paused"?'<div style="display:grid;gap:8px;margin:12px 0"><a class="btn" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/'+encodeURIComponent(normalizePhone(a.phone))+'?text='+encodeURIComponent("مرحباً، أنا مهتم بإعلانك: "+(a.title||"")+". هل الإعلان ما زال متاحاً؟")+'">تواصل مع المعلن عبر واتساب</a><button type="button" class="btn ghost" onclick="copyAdPhone('+a.id+')" style="width:100%">نسخ رقم التواصل</button></div>':'')+
-'<div class="note">تنبيه: عاين السلعة وتحقق من بيانات المعلن قبل الدفع. لا تحوّل عربوناً قبل التأكد؛ MIX ONE لا تتولى إتمام الصفقة أو ضمانها.</div>'+
+'<button type="button" class="btn ghost" style="width:100%;margin:8px 0" onclick="shareAd('+a.id+')">مشاركة الإعلان</button>'+ '<div class="note">تنبيه: عاين السلعة وتحقق من بيانات المعلن قبل الدفع. لا تحوّل عربوناً قبل التأكد؛ MIX ONE لا تتولى إتمام الصفقة أو ضمانها.</div>'+
 (owned?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn alt" onclick="editMyAd('+a.id+')">تعديل الإعلان</button><button class="btn ghost" onclick="renewMyAd('+a.id+')">تجديد الإعلان</button><button class="btn ghost" onclick="toggleAdPaused('+a.id+')">'+(a.status==="paused"?"إعادة نشر الإعلان":"إيقاف مؤقت")+'</button><button class="btn ghost" onclick="toggleAdSold('+a.id+')">'+(a.status==="sold"?"إعادة تنشيط الإعلان":"وضع علامة تم البيع")+'</button><button class="btn ghost" onclick="deleteMyAd('+a.id+')">حذف الإعلان</button></div>':'')+
 '<div class="muted" style="margin-top:12px">الإعلانات المعروضة في هذه النسخة تجريبية ومحفوظة محلياً على هذا الجهاز فقط.</div>';
 const main=document.getElementById("mainAdPhoto");
@@ -98,6 +98,15 @@ const a=JSON.parse(localStorage.getItem("mixone_demo_ads")||"[]").find(x=>x.id==
 const form=document.getElementById("editForm");form.elements.id.value=a.id;form.elements.title.value=a.title||"";form.elements.category.value=a.category||cats[1][0];form.elements.price.value=a.price??0;form.elements.city.value=a.city||"صنعاء";form.elements.description.value=a.description||"";form.elements.phone.value=a.phone||"";
 document.getElementById("editCategory").innerHTML=cats.slice(1).map(c=>'<option value="'+escapeHtml(c[0])+'">'+escapeHtml(c[0])+'</option>').join("");form.elements.category.value=a.category||cats[1][0];form.elements.photo.value="";
 closeModal("detailModal");openModal("editModal");
+}
+
+async function shareAd(id){
+const a=getAds().find(x=>x.id===id);if(!a)return;
+const parts=["إعلان على MIX ONE",a.title||"إعلان","السعر: "+money(Number(a.price)||0),"المدينة: "+(a.city||"غير محددة"),"القسم: "+(a.category||"غير محدد")];
+if(a.phone)parts.push("التواصل: "+a.phone);
+parts.push("تحقق من السلعة وبيانات المعلن قبل الدفع.");
+const data={title:a.title||"إعلان على MIX ONE",text:parts.join(String.fromCharCode(10))};
+try{if(navigator.share){await navigator.share(data);return;}if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(data.text);alert("تم نسخ تفاصيل الإعلان لمشاركتها.");return;}const t=document.createElement("textarea");t.value=data.text;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove();alert("تم نسخ تفاصيل الإعلان لمشاركتها.");}catch(e){if(e&&e.name!=="AbortError")alert("تعذرت المشاركة. حاول مرة أخرى.");}
 }
 async function copyAdPhone(id){const ad=getAds().find(x=>x.id===id);if(!ad||!ad.phone)return;const phone=normalizePhone(ad.phone);try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(phone);}else{const field=document.createElement("textarea");field.value=phone;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const copied=document.execCommand("copy");field.remove();if(!copied)throw new Error("copy unavailable");}alert("تم نسخ رقم التواصل.");}catch{alert("تعذر نسخ الرقم تلقائياً. يمكنك فتح واتساب من زر التواصل.");}}
 function toggleAdSold(id){let ads=JSON.parse(localStorage.getItem("mixone_demo_ads")||"[]");const ad=ads.find(x=>x.id===id);if(!ad)return;ad.status=ad.status==="sold"?"active":"sold";saveLocalAds(ads);showDetail(id);renderAds();}
