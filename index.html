@@ -641,6 +641,61 @@ body{
 .category-tile.company-brand-tile .category-context{display:none}
 .category-tile.company-brand-tile strong{display:block;flex:none;width:100%;text-align:center!important;color:#fff!important;font-size:15px;font-weight:900;line-height:1.35}
 @media(max-width:600px){.category-tile.company-brand-tile{min-height:126px;padding:10px 7px;gap:7px}.category-tile.company-brand-tile .category-art{width:70px;height:70px;flex-basis:70px;padding:10px}.category-tile.company-brand-tile strong{font-size:13px}}
+
+/* Final storefront-aligned category card finish: card surfaces match the page background. */
+.category-browser,.category-node,.category-node-children .category-node{
+ background:transparent!important;
+}
+.category-node{
+ border:1px solid #252525!important;
+ border-right:3px solid #ff7900!important;
+ border-radius:16px!important;
+ box-shadow:none!important;
+}
+.category-node-children{border-inline-start:2px solid #343434!important}
+.category-tile,.category-tile:nth-child(3n+2),.subcat-grid .category-tile,
+.category-tile.theme-electronics,.category-tile.theme-appliances,.category-tile.theme-kitchen,
+.category-tile.theme-bedding,.category-tile.theme-beauty,.category-tile.theme-automotive,
+.category-tile.theme-fashion,.category-tile.theme-kids,.category-tile.theme-seasonal{
+ background:#101010!important;
+ color:#fff!important;
+ border:1px solid #353535!important;
+ border-radius:16px!important;
+ box-shadow:0 5px 16px #0008,inset 0 1px #ffffff08!important;
+ transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease!important;
+}
+.category-tile:hover,.category-tile:focus-visible{
+ border-color:#ff7900!important;
+ box-shadow:0 8px 22px #ff79001c,0 4px 15px #0009!important;
+ outline:none;
+}
+.category-tile:active{transform:scale(.985)!important;background:#101010!important}
+.category-tile strong{color:#f7f7f7!important;font-weight:900!important;letter-spacing:.05px}
+.category-tile .category-context{color:#ff9a3c!important}
+.category-art{
+ background:#191919!important;
+ border:1px solid #303030!important;
+ border-radius:13px!important;
+ box-shadow:inset 0 0 0 1px #ffffff08!important;
+}
+.category-art img{object-fit:cover!important}
+.category-art.photo-missing{background:#191919!important}
+.category-tile.company-brand-tile{background:#101010!important;border-color:#353535!important}
+.category-tile.company-brand-tile .category-art{background:#191919!important;border-color:#383838!important}
+.department-tab,.subcategory-tab{
+ background:#101010!important;color:#f5f5f5!important;border:1px solid #353535!important;
+}
+.department-tab.active,.subcategory-tab.active{
+ background:#17120d!important;color:#fff!important;border:1.5px solid #ff7900!important;
+ box-shadow:0 4px 15px #ff790025!important;
+}
+@media(max-width:600px){
+ .category-tile{border-radius:14px!important}
+ .subcat-grid .category-tile{padding:6px!important}
+ .subcat-grid .category-art{aspect-ratio:1/1!important}
+ .subcat-grid .category-tile strong{font-size:11px!important;line-height:1.4!important}
+}
+
 </style>
 </head>
 <body>
@@ -903,7 +958,50 @@ function categoryPhotoFor(category){
   [/وصل حديثاً|الأكثر مبيعاً|عروض اليوم|التخفيضات|اختيارات MIX ONE/,'photo-1607082349566-187342175e2f']
  ];
  const hit=rules.find(([re])=>re.test(name));
- return hit?photo(hit[1]):'';
+ if(hit)return photo(hit[1]);
+ /* Specific visual fallbacks for every remaining live subcategory name. */
+ const visualFallbacks=[
+  [/عطر|روائح|بخور|عود|مسك|معطر/,'photo-1594035910387-fea47794261f'],
+  [/مكياج|كحل|أحمر شفاه|فرش المكياج|مستحضرات التجميل/,'photo-1522335789203-aabd1fc54bc9'],
+  [/عناية بالبشرة|كريم|مرطب|واقي شمس|سيروم/,'photo-1608248543803-ba4f8c70ae0b'],
+  [/شعر|مجفف|استشوار|مكواة شعر|تصفيف/,'photo- x'],
+  [/ساعة|ساعات|watch/,'photo-1523275335684-37898b6baf30'],
+  [/حقيبة|حقائب|شنط|محفظة|محافظ|bag/,'photo-1548036328-c9fa89d128fa'],
+  [/حذاء|أحذية|صندل|شبشب|جوارب/,'photo-1542291026-7eec264c27ff'],
+  [/ملابس|قميص|قمصان|بناطيل|جينز|فساتين|عباءات|أزياء/,'photo-1483985988355-763728e1935b'],
+  [/أساور|أقراط|خواتم|سلاسل|قلائد|مجوهرات|نظارات/,'photo-1611652022419-a9419f74343d'],
+  [/سماعات|شواحن|كابلات|بطاريات|باور بانك|بنوك الطاقة|واقيات الشاشة|حافظات الجوال|حوامل الجوال|عدسات|فلاشات|ذواكر/,'photo-150 admite'],
+  [/ثلاجات|مجمدات|فريزرات/,'photo-1571175443880-49e1d25b2bc5'],
+  [/غسالات|مكاوي الملابس/,'photo-1626806787461-102c1bfaaea1'],
+  [/مكيفات|مراوح|تهوية/,'photo-1631545806609-7c3a5a1a4a8f'],
+  [/أفران|ميكروويف|طهي|أرز|مقالي كهربائية/,'photo-1585238342024-78d387f4a707'],
+  [/خلاطات|عصارات|غلايات|قهوة|سخانات/,'photo-1570222094114-d054a817e56b'],
+  [/مكنسة|مكانس|تنظيف|مماسح|دلاء|فراشي|منظفات|إسفنج|قفازات/,'photo-1585421514738-01798e348b17'],
+  [/مطبخ|أواني|قدور|مقالي|صحون|أكواب|فناجين|سكاكين|تقطيع|تخزين الطعام/,'photo-1556911220-e15b29be8c8f'],
+  [/سرير|نوم|بطانيات|لحف|ستائر|سجاد|مراتب|وسائد|مناشف|مفارش/,'photo-1631049307264-da0ec9d70304'],
+  [/أثاث|طاولات|كراسي|مكاتب|رفوف|خزائن|ديكور|مرايا|مزهريات|لوحات|نباتات صناعية/,'photo-1555041469-a586c61ea9bc'],
+  [/سيارات|مركبات|إطارات|مقود|مقاعد|شواحن السيارات|كاميرات السيارات|مصابيح السيارات/,'photo-1492144534655-ae79c964c9d7'],
+  [/لابتوب|كمبيوتر|حاسوب|شاشات|فأرات|لوحات مفاتيح|طابعات|معالجات|ذاكرة RAM|كروت الشاشة|USB|شبكات|ميكروفونات|مكبرات الصوت/,'photo-1496181133206-80ce9b88a853'],
+  [/ألعاب|دمى|أطفال|رضع|مواليد|عربات الأطفال|رضاعات/,'photo-1596461404969-9ae70f2830c1'],
+  [/رياضة|كرة|تمارين|أثقال|لياقة|جري|مشي|زجاجات رياضية/,'photo-1517836357463-d25dfeac3438'],
+  [/دفاتر|كراسات|أقلام|كتابة|قرطاسية|رسم|تلوين|ملفات|ورق|مدرسية/,'photo-1455390582262-044cdead277a'],
+  [/مفكات|مطارق|كماشات|عدد|حفر|قص|سباكة|أسلاك|كابلات كهربائية|قواطع|مصابيح|تمديدات|بناء|تشطيب/,'photo-1581091226825-a6a2a5aee158'],
+  [/لحام|صنفرة|مثاقب|ضواغط|رفع|تثبيت|ورش|معدات السلامة/,'photo-1581092160562-40aa08e78837'],
+  [/سفر|رحلات|تخييم|شاطئ|مظلات|زجاجات الرحلات|منظمات السفر/,'photo-1500530855697-b586d89ba3ee'],
+  [/غذاء|أغذية|معلبات|زيوت|سكر|ملح|بهارات|إفطار|عصائر|مشروبات|حلويات|بسكويت|مكسرات/,'photo-1542838132-92c53300491e'],
+  [/صحة|طبية|حرارة|ضغط|سكر|إسعافات|كمامات|أسنان|عناية صحية/,'photo-1576091160399-112ba8d25d1d'],
+  [/هدايا|تغليف|ورود|حفلات|أعياد|تهنئة|مناسبات/,'photo-1513201099705-a9746e1e201f'],
+  [/عروض|تخفيضات|وصل حديثاً|الأكثر مبيعاً|اختيارات/,'photo-1607082349566-187342175e2f']
+ ];
+ const fallbackHit=visualFallbacks.find(([re])=>re.test(name));
+ if(fallbackHit)return photo(fallbackHit[1]);
+ const parent=category?.parent_id?serverCategories.find(c=>String(c.id)===String(category.parent_id)):null;
+ if(parent&&parent!==category){
+  const parentName=String(parent.name||'');
+  const parentHit=rules.find(([re])=>re.test(parentName));
+  if(parentHit)return photo(parentHit[1]);
+ }
+ return photo('photo-1490481651871-ab68de25d43d');
 }
 function categoryCompanyLogo(category){
  const root=categoryRoot(category||{});
