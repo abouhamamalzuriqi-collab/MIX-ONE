@@ -492,6 +492,19 @@ body{
 @media(max-width:900px){.category-browser{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.category-browser{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.category-tile{padding:8px;border-radius:16px}.category-tile strong{font-size:15px}.category-context{font-size:11.5px}.category-hero-art{width:92px;flex-basis:92px}.category-hero h3{font-size:18px}.category-hero p{font-size:13px}.home-rail .product{flex:0 0 132px}.home-rail .picture{height:92px}.home-rail .pinfo{padding:7px}.home-rail .pinfo h3{font-size:10px}.home-rail .price{font-size:11px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}.product{border-radius:10px!important}.picture{height:78px!important;font-size:27px!important}.picture img{width:72%!important;height:72%!important;max-width:100%!important;object-fit:contain!important}.pinfo{padding:7px!important;gap:5px!important}.pinfo h3{font-size:10.5px!important;line-height:1.35!important}.pinfo .muted{font-size:9px!important;line-height:1.35!important}.price{font-size:11px!important}.pinfo .btn{min-height:28px!important;padding:5px 4px!important;font-size:9px!important;border-radius:7px!important}.category-hero-art{width:82px;flex-basis:82px}}
 @media(max-width:350px){.pinfo h3{font-size:9.5px!important}.category-tile strong{font-size:11px}}
+
+/* Continuous one-page category tree with retained category photography */
+.category-browser{display:flex;flex-direction:column;gap:14px;margin:14px 0 24px}
+.category-node{display:flex;flex-direction:column;gap:7px;padding:10px;border:1px solid #ffffff20;border-right:4px solid #f4a62a;border-radius:16px;background:linear-gradient(100deg,#ffffff0d,#ffffff05)}
+.category-node-children{display:flex;flex-direction:column;gap:7px;margin-right:16px;padding-right:12px;border-right:2px solid #f4a62a55}
+.category-tile{display:grid;grid-template-columns:82px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:12px;row-gap:2px;width:100%;padding:8px 10px;text-align:right;background:linear-gradient(110deg,#fff8ef,#fff 58%,#fff0df);color:#202020;border:1.5px solid #ff9a3c;border-radius:14px;box-shadow:0 5px 16px #a84b1018;cursor:pointer}
+.category-tile:nth-child(3n+2){background:linear-gradient(110deg,#eff8ff,#fff 58%,#e5f4ff);border-color:#82bde8}
+.category-tile:active{transform:scale(.99)}
+.category-tile .category-art{grid-column:1;grid-row:1 / span 2;width:82px;height:72px;aspect-ratio:auto;border-radius:10px}
+.category-tile .category-context{grid-column:2;grid-row:1;text-align:right;font-size:12px}
+.category-tile strong{grid-column:2;grid-row:2;text-align:right;font-size:17px;font-weight:900;line-height:1.4;color:#202020}
+.category-node-children .category-node{padding:7px;background:#ffffff08;border-right-width:3px}
+@media(max-width:600px){.category-node{padding:8px;gap:6px}.category-node-children{margin-right:9px;padding-right:8px}.category-tile{grid-template-columns:72px minmax(0,1fr);column-gap:9px;padding:7px}.category-tile .category-art{width:72px;height:66px}.category-tile strong{font-size:15px}.category-tile .category-context{font-size:11px}}
 </style>
 </head>
 <body>
@@ -624,7 +637,11 @@ function categoryArt(category,extraClass=''){
 function categoryTile(category){
  const parent=category.parent_id?serverCategories.find(x=>String(x.id)===String(category.parent_id)):null;
  const context=parent?'الفئة ضمن '+parent.name:'القسم الرئيسي';
- return '<button class="category-tile" type="button" data-id="'+esc(category.id)+'" data-name="'+esc(category.name)+'" onclick="chooseCategory(this.dataset.name,this.dataset.id)">'+categoryArt(category)+'<span class="category-context">'+esc(context)+'</span><strong>'+esc(category.name)+'</strong></button>';
+ return '<button class="category-tile" type="button" data-id="'+esc(category.id)+'" data-name="'+esc(category.name)+'" onclick="showCategoryProducts(this.dataset.name,this.dataset.id)">'+categoryArt(category)+'<span class="category-context">'+esc(context)+'</span><strong>'+esc(category.name)+'</strong></button>';
+}
+function categoryBranch(category){
+ const children=categoryChildren(category.id).filter(x=>x.is_active!==false);
+ return '<section class="category-node">'+categoryTile(category)+(children.length?'<div class="category-node-children">'+children.map(categoryBranch).join('')+'</div>':'')+'</section>';
 }
 function renderCategoryLanding(){
  const home=document.getElementById('catalogHome'),landing=document.getElementById('categoryLanding'),productPanel=document.querySelector('.product-panel');
@@ -640,7 +657,7 @@ function renderCategoryLanding(){
   return;
  }
  landing.classList.add('hidden');home.classList.remove('hidden');productPanel.classList.add('hidden');
- const rootTiles='<div class="category-browser">'+roots.map(categoryTile).join('')+'</div>';
+ const rootTiles='<div class="category-browser">'+roots.map(categoryBranch).join('')+'</div>';
  const available=p=>!!activeStoreCityId&&Number(p.city_stock_quantity)>0;
  const rails=roots.map(category=>{
   const ids=categoryDescendantIds(category.id);
