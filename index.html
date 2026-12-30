@@ -76,7 +76,7 @@ let dateText=escapeHtml(a.date||"غير محدد");
 document.getElementById("detailContent").innerHTML=
 '<div class="detail-pic" id="mainAdPhoto">'+(pics.length?'':' '+escapeHtml(a.emoji||"📦"))+'</div>'+
 (pics.length>1?'<div id="adPhotoThumbs" style="display:flex;gap:7px;overflow:auto;margin:9px 0">'+pics.map((p,i)=>'<button type="button" class="photo-thumb" data-photo-index="'+i+'" aria-label="عرض الصورة '+(i+1)+'" style="flex:0 0 62px;height:58px;border:1px solid #526779;border-radius:8px;background:#101820 center/cover no-repeat"></button>').join("")+'</div>':'')+
-'<div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:12px"><span style="background:'+statusColor+';padding:5px 11px;border-radius:20px;font-size:12px">'+statusText+'</span><span class="detail-meta">تاريخ النشر: '+dateText+'</span></div>'+
+'<div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:12px"><span style="background:'+statusColor+';padding:5px 11px;border-radius:20px;font-size:12px">'+statusText+'</span><span class="detail-meta">تاريخ النشر: '+dateText+'</span><span class="detail-meta">رقم الإعلان: #'+escapeHtml(String(a.id))+'</span></div>'+
 '<h2 style="margin-top:10px">'+escapeHtml(a.title||"")+'</h2><div class="price">'+money(Number(a.price)||0)+'</div>'+
 '<p style="white-space:pre-wrap;line-height:1.8">'+escapeHtml(a.description||"لا يوجد وصف إضافي لهذا الإعلان.")+'</p>'+
 '<div style="background:#111c25;border:1px solid #304353;border-radius:12px;padding:12px;margin-top:12px"><b style="color:#ffd27a">معلومات الإعلان</b><div class="detail-meta" style="margin-top:7px">القسم: '+escapeHtml(a.category||"غير محدد")+'<br>المدينة: '+escapeHtml(a.city||"غير محددة")+'<br>المعلن: '+escapeHtml(a.seller||"غير محدد")+'</div></div>'+
@@ -102,7 +102,7 @@ closeModal("detailModal");openModal("editModal");
 
 async function shareAd(id){
 const a=getAds().find(x=>x.id===id);if(!a)return;
-const parts=["إعلان على MIX ONE",a.title||"إعلان","السعر: "+money(Number(a.price)||0),"المدينة: "+(a.city||"غير محددة"),"القسم: "+(a.category||"غير محدد")];
+const parts=["إعلان على MIX ONE","رقم الإعلان: #"+a.id,a.title||"إعلان","السعر: "+money(Number(a.price)||0),"المدينة: "+(a.city||"غير محددة"),"القسم: "+(a.category||"غير محدد")];
 if(a.phone)parts.push("التواصل: "+a.phone);
 parts.push("تحقق من السلعة وبيانات المعلن قبل الدفع.");
 const data={title:a.title||"إعلان على MIX ONE",text:parts.join(String.fromCharCode(10))};
