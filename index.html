@@ -140,7 +140,7 @@ async function loadServerCatalog(){
   alert('تعذر تحميل الأقسام والمنتجات من قاعدة البيانات:\n\n'+(err?.message||String(err))+'\n\nأرسل لي نص هذه الرسالة كما يظهر لك.');
  }
 }
-async async function loadStoreCityInventory(cityId){
+async function loadStoreCityInventory(cityId){
  cityInventoryMap=new Map();
  if(!cityId){products.forEach(p=>p.city_stock_quantity=0);renderProducts();return;}
  const rows=await supabaseGet('product_city_inventory?select=product_id,quantity&city_id=eq.'+encodeURIComponent(cityId));
