@@ -674,7 +674,6 @@ function categoryVisualKey(category){
 }
 function categoryPhotoFor(category){
  const name=String(category?.name||'').toLowerCase(),slug=String(category?.slug||'').toLowerCase();
- if(category?.image_url)return category.image_url;
  const photos=[
   [['الساعات','ساعة','watch'],'photo-1523275335684-37898b6baf30'],
   [['الحقائب','حقيبة','شنط','محافظ','bags','backpack'],'photo-1584917865442-de89df76afd3'],
@@ -703,7 +702,7 @@ function categoryPhotoFor(category){
   [['هدايا','تغليف','ورود','مناسبات'],'photo-1513201099705-a9746e1e201f']
  ];
  const match=photos.find(([terms])=>terms.some(term=>name.includes(term)||slug.includes(term)));
- return match?'https://images.unsplash.com/'+match[1]+'?auto=format&fit=crop&fm=jpg&q=85&w=640':'';
+ return match?'https://images.unsplash.com/'+match[1]+'?auto=format&fit=crop&fm=jpg&q=85&w=640':(category?.image_url||'');
 }
 function categoryArt(category,extraClass=''){
  const key=categoryVisualKey(category),imageUrl=categoryPhotoFor(category);
