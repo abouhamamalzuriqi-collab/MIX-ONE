@@ -582,6 +582,57 @@ body{
  .cat-icon,.action-icon{width:20px;height:20px;flex-basis:20px;font-size:11px}
  .ui-icon{width:14px;height:14px}
 }
+
+/* MIX ONE dark olive premium category surfaces */
+:root{
+ --bg:#101510;--panel:#182019;--panel2:#20291f;
+ --orange:#ff8a1c;--muted:#b8c0b3;--line:#394337;
+}
+body{
+ background:radial-gradient(ellipse at 50% -18%,#303b28 0,transparent 48%),#101510!important;
+ color:#f4f5ef!important;
+}
+.top{background:rgba(12,17,12,.96)!important;border-bottom-color:#ff8a1c!important}
+.hero,.category-hero{
+ background:linear-gradient(120deg,#293321 0%,#1b241a 58%,#171d18 100%)!important;
+ color:#f4f5ef!important;border-color:#a66b2e!important;
+}
+.category-node{
+ background:linear-gradient(115deg,#202a1e,#171f18 75%)!important;
+ border-color:#3c4935!important;border-right-color:#b87932!important;
+ box-shadow:0 7px 18px #0005!important;
+}
+.category-node-children .category-node{background:linear-gradient(115deg,#1c251b,#151c16)!important}
+.category-tile,.category-tile:nth-child(3n+2),
+.category-tile.theme-electronics,.category-tile.theme-appliances,
+.category-tile.theme-kitchen,.category-tile.theme-bedding,
+.category-tile.theme-beauty,.category-tile.theme-automotive,
+.category-tile.theme-fashion,.category-tile.theme-kids,
+.category-tile.theme-seasonal{
+ background:linear-gradient(125deg,#303a29 0%,#242e22 58%,#1c251c 100%)!important;
+ color:#f5f5ee!important;border:1px solid #59664a!important;
+ box-shadow:0 7px 18px #0005,inset 0 1px #ffffff0b!important;
+}
+.category-tile strong,.category-hero h3{color:#f7f6ed!important}
+.category-context,.category-hero p{color:#d4b27a!important}
+.category-art,.category-art.theme-electronics,.category-art.theme-appliances,
+.category-art.theme-kitchen,.category-art.theme-bedding,.category-art.theme-beauty,
+.category-art.theme-automotive,.category-art.theme-fashion,.category-art.theme-kids,
+.category-art.theme-seasonal{
+ background:linear-gradient(145deg,#3b4931,#253022 70%,#1b241b)!important;
+ border-color:#66764f!important;
+}
+.department-tab,.subcategory-tab{
+ background:linear-gradient(145deg,#273124,#1a211a)!important;
+ color:#f5f5ee!important;border-color:#48533e!important;
+}
+.department-tab.active,.subcategory-tab.active{
+ background:linear-gradient(120deg,#57401f,#332819)!important;
+ border-color:#ff8a1c!important;
+}
+.category-nav-heading{color:#f5f5ee!important}
+.category-placeholder{background:#20291f!important;color:#ffad55!important}
+
 </style>
 </head>
 <body>
