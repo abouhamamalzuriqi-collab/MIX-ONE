@@ -837,6 +837,18 @@ header.top>.settings-toggle,header.top>.cart-action{
  header.top .action-icon{width:22px;height:22px;flex-basis:22px}
 }
 
+
+/* Category cards must blend into the actual storefront background. */
+.category-tile,.subcategory-tile,.department-tab,.category-card,.subcategory-card,
+.category-grid .cat,.categories-grid .cat,.category-item,.subcategory-item{
+ background:var(--bg)!important;
+}
+.category-tile:hover,.subcategory-tile:hover,.department-tab:hover,
+.category-card:hover,.subcategory-card:hover,.category-item:hover,.subcategory-item:hover{
+ background:var(--bg)!important;
+ filter:brightness(1.12);
+}
+
 </style>
 </head>
 <body>
