@@ -1294,3 +1294,501 @@ function renderAdminCategoryTree(){
 }
 function resetCategoryForm(){const f=document.getElementById('categoryForm');f.reset();f.elements.id.value='';document.getElementById('saveCategoryButton').textContent='إضافة التصنيف';document.getElementById('cancelCategoryEdit').classList.add('hidden')}
 function addChildCategory(id){resetCategoryForm();document.getElementById('categoryParent').value=id;document.getElementById('categoryForm').scrollIntoView({behavior:'smooth',block:'center'});document.querySelector('#categoryForm input[name="name"]').focus()}
+function startEditCategory(id){const c=serverCategories.find(x=>String(x.id)===String(id));if(!c)return;const f=document.getElementById('categoryForm');f.elements.id.value=c.id;f.elements.name.value=c.name;f.elements.parent_id.value=c.parent_id||'';f.elements.sort_order.value=c.sort_order??0;f.elements.is_active.checked=!!c.is_active;if(f.elements.image_url)f.elements.image_url.value=c.image_url||'';if(f.elements.show_on_home)f.elements.show_on_home.checked=!!c.show_on_home;if(f.elements.home_sort_order)f.elements.home_sort_order.value=c.home_sort_order??c.sort_order??0;document.getElementById('saveCategoryButton').textContent='حفظ التعديلات';document.getElementById('cancelCategoryEdit').classList.remove('hidden');f.scrollIntoView({behavior:'smooth',block:'center'})}
+const categoryActionLocks=new Set();
+async function toggleCategoryActive(id,active,button){
+ const key=String(id);if(categoryActionLocks.has(key))return;
+ categoryActionLocks.add(key);const oldText=button?.textContent;
+ if(button){button.disabled=true;button.textContent='جارٍ التحديث...';}
+ try{
+  if(!confirm(active==='true'?'تفعيل هذا التصنيف؟':'إيقاف هذا التصنيف؟'))return;
+  const changed=await api('/rest/v1/categories?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({is_active:active==='true'})});
+  if(!Array.isArray(changed)||changed.length!==1)throw new Error('لم يتم تحديث التصنيف');
+  await refreshAdminProducts();
+ }catch(e){alert('تعذر تحديث التصنيف: '+e.message);}
+ finally{categoryActionLocks.delete(key);if(button){button.disabled=false;button.textContent=oldText||'تحديث';}}
+}
+document.getElementById('categoryForm').addEventListener('submit',async e=>{e.preventDefault();if(!authSession){alert('سجّل الدخول أولاً');return}const f=e.target,d=Object.fromEntries(new FormData(f));const name=(d.name||'').trim();if(!name){alert('اكتب اسم التصنيف');return}const parentId=d.parent_id||null;const payload={name,parent_id:parentId,sort_order:Number(d.sort_order)||0,is_active:f.elements.is_active.checked,image_url:(d.image_url||'').trim()||null,show_on_home:parentId?false:!!f.elements.show_on_home.checked,home_sort_order:parentId?0:Number(d.home_sort_order)||0};const id=d.id,selectedImage=f.elements.category_image_file?.files?.[0];const btn=document.getElementById('saveCategoryButton');btn.disabled=true;btn.textContent='جارٍ الحفظ...';try{if(selectedImage)payload.image_url=await uploadProductImage(selectedImage,'categories');if(id){const updated=await api('/rest/v1/categories?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify(payload)});if(!Array.isArray(updated)||updated.length!==1)throw new Error('لم يتم تحديث التصنيف')}else{const slug='cat-'+Date.now().toString(36);const created=await api('/rest/v1/categories',{method:'POST',body:JSON.stringify({...payload,slug,icon:'🛍️'})});if(!Array.isArray(created)||created.length!==1)throw new Error('لم تؤكد قاعدة البيانات إنشاء التصنيف')}resetCategoryForm();await refreshAdminProducts();toast(id?'تم تحديث التصنيف':'تم إنشاء التصنيف')}catch(err){alert('تعذر حفظ التصنيف: '+err.message+' — تأكد من صلاحيات المدير وأن التصنيف الأعلى صحيح')}finally{btn.disabled=false;btn.textContent=f.elements.id.value?'حفظ التعديلات':'إضافة التصنيف'}});
+
+
+let adminCitiesData=[],activeInventoryCityId='',cityInventoryLoadSequence=0;
+async function initAdminCities(){
+ const list=document.getElementById('adminCities');list.textContent='جارٍ تحميل المدن والمنتجات...';
+ try{await refreshAdminProducts();await refreshAdminCities();}catch(err){list.textContent='تعذر تحميل بيانات المدن: '+err.message;}
+}
+async function refreshAdminCities(){
+ if(!authSession)return;
+ const rows=await api('/rest/v1/cities?select=id,name,governorate,sort_order,is_active&order=sort_order.asc,name.asc');
+ adminCitiesData=rows||[];
+ const box=document.getElementById('adminCities');
+ box.innerHTML=adminCitiesData.length?adminCitiesData.map(c=>'<div class="adminitem"><div style="flex:1"><b>'+esc(c.name)+'</b><div class="notice">'+esc(c.governorate||'')+' · '+(c.is_active?'نشطة':'متوقفة')+' · الترتيب '+Number(c.sort_order||0)+'</div></div><div class="tools"><button class="btn secondary small" data-city-id="'+esc(c.id)+'" onclick="editCity(this.dataset.cityId)">تعديل</button><button class="btn '+(c.is_active?'secondary':'success')+' small" data-city-id="'+esc(c.id)+'" onclick="toggleCityActive(this.dataset.cityId,this)">'+(c.is_active?'إيقاف':'تفعيل')+'</button></div></div>').join(''):'<div class="empty">لم تُضف أي مدينة بعد.</div>';
+ const sel=document.getElementById('cityInventorySelect'),previous=activeInventoryCityId||sel.value;
+ sel.innerHTML=adminCitiesData.filter(c=>c.is_active).map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
+ if(adminCitiesData.some(c=>c.is_active&&c.id===previous))sel.value=previous;
+ activeInventoryCityId=sel.value||'';
+ if(activeInventoryCityId)await loadCityInventory();else{document.getElementById('cityInventoryList').innerHTML='<div class="empty">فعّل مدينة واحدة على الأقل لتوزيع المخزون.</div>';document.getElementById('cityInventorySummary').textContent='';}
+}
+function resetCityForm(){
+ const form=document.getElementById('cityForm');form.reset();form.elements.id.value='';form.elements.sort_order.value='0';form.elements.is_active.checked=true;
+ document.getElementById('saveCityButton').textContent='إضافة المدينة';document.getElementById('cancelCityEdit').classList.add('hidden');
+}
+function editCity(id){
+ const c=adminCitiesData.find(x=>String(x.id)===String(id));if(!c)return;
+ const f=document.getElementById('cityForm');f.elements.id.value=c.id;f.elements.name.value=c.name;f.elements.governorate.value=c.governorate||'';f.elements.sort_order.value=c.sort_order??0;f.elements.is_active.checked=!!c.is_active;
+ document.getElementById('saveCityButton').textContent='حفظ التعديلات';document.getElementById('cancelCityEdit').classList.remove('hidden');
+ f.scrollIntoView({behavior:'smooth',block:'center'});
+}
+const cityActionLocks=new Set();
+async function toggleCityActive(id,button){
+ const key=String(id),c=adminCitiesData.find(x=>String(x.id)===key);
+ if(!c||cityActionLocks.has(key))return;
+ cityActionLocks.add(key);
+ const oldText=button?.textContent;
+ if(button){button.disabled=true;button.textContent='جارٍ التحديث...';}
+ try{
+  const changed=await api('/rest/v1/cities?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({is_active:!c.is_active})});
+  if(!Array.isArray(changed)||changed.length!==1)throw new Error('لم تؤكد قاعدة البيانات تحديث حالة المدينة.');
+  await refreshAdminCities();
+  toast(c.is_active?'تم إيقاف المدينة':'تم تفعيل المدينة');
+ }catch(err){alert('تعذر تغيير حالة المدينة: '+err.message);}
+ finally{cityActionLocks.delete(key);if(button){button.disabled=false;button.textContent=oldText||(c.is_active?'إيقاف':'تفعيل');}}
+}
+document.getElementById('cityForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!authSession){alert('سجّل الدخول بحساب المدير.');return;}
+ const f=e.target,d=Object.fromEntries(new FormData(f)),id=d.id;
+ const payload={name:(d.name||'').trim(),governorate:(d.governorate||'').trim(),sort_order:Number(d.sort_order||0),is_active:f.elements.is_active.checked};
+ if(!payload.name||!Number.isInteger(payload.sort_order)){alert('أدخل اسم المدينة وترتيباً صحيحاً.');return;}
+ const b=document.getElementById('saveCityButton');b.disabled=true;
+ try{
+  if(id){const rows=await api('/rest/v1/cities?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify(payload)});if(!Array.isArray(rows)||rows.length!==1)throw new Error('لم يتم تحديث المدينة.');}
+  else{const rows=await api('/rest/v1/cities',{method:'POST',body:JSON.stringify(payload)});if(!Array.isArray(rows)||rows.length!==1)throw new Error('لم يتم إنشاء المدينة.');}
+  resetCityForm();await refreshAdminCities();toast(id?'تم تحديث المدينة':'تمت إضافة المدينة');
+ }catch(err){alert('تعذر حفظ المدينة: '+err.message);}
+ finally{b.disabled=false;}
+});
+async function getCityReservedQuantities(cityId){
+ const rows=await api('/rest/v1/orders?select=payment_status,order_status,stock_deducted_at,order_items(product_id,quantity)&city_id=eq.'+encodeURIComponent(cityId)+'&stock_deducted_at=is.null&order_status=not.eq.cancelled');
+ const reserved=new Map();
+ (rows||[]).forEach(order=>{
+  if(['failed','refunded'].includes(String(order.payment_status||'')))return;
+  (order.order_items||[]).forEach(item=>{
+   if(!item.product_id)return;
+   const key=String(item.product_id);
+   reserved.set(key,(reserved.get(key)||0)+Number(item.quantity||0));
+  });
+ });
+ return reserved;
+}
+async function loadCityInventory(){
+ if(!authSession)return;
+ const cityId=document.getElementById('cityInventorySelect').value;
+ const requestSequence=++cityInventoryLoadSequence;
+ activeInventoryCityId=cityId;
+ const box=document.getElementById('cityInventoryList'),summary=document.getElementById('cityInventorySummary');
+ if(!cityId){box.innerHTML='<div class="empty">اختر مدينة نشطة أولاً.</div>';summary.textContent='';return;}
+ summary.textContent='';
+ box.textContent='جارٍ تحميل مخزون المدينة...';
+ try{
+  const [rows,reservedByProduct]=await Promise.all([
+   api('/rest/v1/product_city_inventory?select=id,product_id,quantity&city_id=eq.'+encodeURIComponent(cityId)),
+   getCityReservedQuantities(cityId)
+  ]);
+  if(requestSequence!==cityInventoryLoadSequence||document.getElementById('cityInventorySelect').value!==cityId)return;
+  const byProduct=new Map((rows||[]).map(x=>[String(x.product_id),x]));
+  const inventoryProducts=products.filter(p=>p.is_active||byProduct.has(String(p.id))||Number(reservedByProduct.get(String(p.id))||0)>0);
+  const assigned=inventoryProducts.reduce((n,p)=>n+Number(byProduct.get(String(p.id))?.quantity||0),0);
+  const totalReserved=inventoryProducts.reduce((n,p)=>n+Number(reservedByProduct.get(String(p.id))||0),0);
+  summary.textContent='الكمية المسجلة: '+assigned+' · المحجوز في الطلبات النشطة: '+totalReserved+' · المتاح للبيع: '+Math.max(0,assigned-totalReserved);
+  box.innerHTML=inventoryProducts.length?inventoryProducts.map(p=>{
+   const row=byProduct.get(String(p.id)),qty=row?Number(row.quantity):0,reserved=Number(reservedByProduct.get(String(p.id))||0),available=Math.max(0,qty-reserved);
+   return '<div class="adminitem stock-admin-item"><div style="flex:1;min-width:0"><b>'+esc(p.name)+'</b>'+(p.is_active?'':' <span class="stock-meta">(منتج متوقف)</span>')+'<div class="stock-meta">السعر: '+money(p.price_yer??p.price)+'</div><div class="stock-meta">المخزون: <b>'+qty+'</b> · المحجوز: <b>'+reserved+'</b> · المتاح: <b>'+available+'</b></div></div><div class="stock-edit"><input class="field" id="cityqty-'+esc(p.id)+'" type="number" min="'+reserved+'" step="1" value="'+qty+'" aria-label="كمية '+esc(p.name)+'" title="لا يمكن أن تقل الكمية عن المحجوز: '+reserved+'"><button type="button" class="btn small" data-product-id="'+esc(p.id)+'" onclick="saveCityStock(this.dataset.productId,this)"><span aria-hidden="true">✓</span> حفظ</button><span id="citysave-status-'+esc(p.id)+'" class="notice" role="status"></span></div></div>';
+  }).join(''):'<div class="empty">لا توجد منتجات نشطة حالياً.</div>';
+ }catch(err){if(requestSequence===cityInventoryLoadSequence&&document.getElementById('cityInventorySelect').value===cityId)box.textContent='تعذر تحميل مخزون المدينة: '+err.message;}
+}
+const cityStockSaveLocks=new Set();
+async function saveCityStock(productId,button){
+ const citySelect=document.getElementById('cityInventorySelect');
+ const cityId=citySelect?.value;
+ const input=document.getElementById('cityqty-'+String(productId));
+ const status=document.getElementById('citysave-status-'+String(productId));
+ const showStatus=(message,color)=>{if(status){status.textContent=message;status.style.color=color||'var(--muted)';}};
+ if(!cityId){showStatus('اختر المدينة أولاً','#ffb347');return;}
+ if(!input){showStatus('تعذر العثور على حقل الكمية','#ff7777');return;}
+ if(!authSession?.access_token){showStatus('انتهت جلسة المدير؛ سجّل الدخول مجدداً','#ff7777');return;}
+ const quantity=Number(input.value);
+ if(!Number.isInteger(quantity)||quantity<0){showStatus('أدخل كمية صحيحة لا تقل عن صفر','#ff7777');return;}
+ const lockKey=String(cityId)+':'+String(productId);
+ if(cityStockSaveLocks.has(lockKey))return;
+ cityStockSaveLocks.add(lockKey);
+ const oldText=button?.textContent;
+ if(button){button.disabled=true;button.textContent='جارٍ الحفظ...';}
+ showStatus('جارٍ التحقق من الحجوزات...');
+ try{
+  const reservedByProduct=await getCityReservedQuantities(cityId);
+  const reserved=Number(reservedByProduct.get(String(productId))||0);
+  if(quantity<reserved)throw new Error('لا يمكن خفض الكمية إلى '+quantity+'؛ توجد '+reserved+' قطعة محجوزة في طلبات نشطة.');
+  showStatus('جارٍ حفظ الكمية...');
+  const filter='product_id=eq.'+encodeURIComponent(productId)+'&city_id=eq.'+encodeURIComponent(cityId);
+  const found=await api('/rest/v1/product_city_inventory?select=id&'+filter);
+  if(!Array.isArray(found))throw new Error('استجابة غير متوقعة عند البحث عن سجل المخزون.');
+  if(found.length>1)throw new Error('يوجد أكثر من سجل لهذا المنتج في المدينة؛ يلزم إصلاح التكرار.');
+  if(found.length===1){
+   const changed=await api('/rest/v1/product_city_inventory?id=eq.'+encodeURIComponent(found[0].id),{method:'PATCH',body:JSON.stringify({quantity})});
+   if(!Array.isArray(changed)||changed.length!==1)throw new Error('رفضت قاعدة البيانات التعديل؛ ربما تغيرت الحجوزات أثناء الحفظ.');
+  }else{
+   const created=await api('/rest/v1/product_city_inventory',{method:'POST',body:JSON.stringify({product_id:productId,city_id:cityId,quantity})});
+   if(!Array.isArray(created)||created.length!==1)throw new Error('لم تُنشئ قاعدة البيانات سجل المخزون. تحقق من صلاحيات المدير.');
+  }
+  const check=await api('/rest/v1/product_city_inventory?select=quantity&'+filter);
+  if(!Array.isArray(check)||check.length!==1||Number(check[0].quantity)!==quantity)throw new Error('لم تتأكد قاعدة البيانات من الكمية بعد الحفظ.');
+  showStatus('تم الحفظ والتحقق ✓','#55d98b');
+  toast('تم حفظ مخزون المنتج في المدينة');
+  try{await loadCityInventory();}catch(refreshErr){showStatus('تم الحفظ، لكن تعذر تحديث العرض: '+refreshErr.message,'#ffb347');}
+ }catch(err){
+  showStatus('فشل الحفظ: '+(err?.message||String(err)),'#ff7777');
+  alert('تعذر حفظ الكمية:\n'+(err?.message||String(err)));
+ }finally{
+  cityStockSaveLocks.delete(lockKey);
+  if(button){button.disabled=false;button.textContent=oldText||'حفظ';}
+ }
+}
+
+function refreshAdminInventory(){refreshAdminProducts();}
+function renderAdminInventory(){
+ const box=document.getElementById('adminInventory'),summary=document.getElementById('inventorySummary');
+ const totalQty=products.reduce((n,p)=>n+Number(p.stock_quantity||0),0);
+ const totalValue=products.reduce((n,p)=>n+Number(p.stock_quantity||0)*Number(p.price_yer??p.price??0),0);
+ summary.innerHTML='إجمالي القطع المتوفرة: <b>'+totalQty.toLocaleString('ar')+'</b> · إجمالي قيمة المخزون: <b class="price">'+money(totalValue)+'</b>';
+ if(!serverCategories.length){box.innerHTML='<div class="empty">لا توجد أقسام لعرض المخزون.</div>';return;}
+ box.innerHTML=serverCategories.map(c=>{
+  const rows=products.filter(p=>String(p.category_id)===String(c.id));
+  const sectionQty=rows.reduce((n,p)=>n+Number(p.stock_quantity||0),0);
+  const sectionValue=rows.reduce((n,p)=>n+Number(p.stock_quantity||0)*Number(p.price_yer??p.price??0),0);
+  return '<div class="adminitem" style="display:block;margin-bottom:12px"><div class="section-title"><b>'+esc(c.name)+'</b><span class="price">قيمة القسم: '+money(sectionValue)+'</span></div><div class="notice">عدد القطع: '+sectionQty.toLocaleString('ar')+'</div>'+(rows.length?rows.map(p=>{
+   const qty=Number(p.stock_quantity||0),unit=Number(p.price_yer??p.price??0);
+   return '<div class="rowline" style="align-items:flex-start"><div style="flex:1"><b>'+esc(p.name)+'</b><div class="notice">الكمية: '+qty.toLocaleString('ar')+'<br>سعر الوحدة: '+money(unit)+'<br>الإجمالي: <b class="price">'+money(qty*unit)+'</b></div></div></div>';
+  }).join(''):'<div class="notice">لا توجد منتجات في هذا القسم.</div>')+'</div>';
+ }).join('');
+}
+function chooseAdminCategory(id){selectedAdminCategoryId=id;renderAdminCategoryProducts()}
+function renderAdminAllProducts(){
+ const box=document.getElementById('adminAllProducts');if(!box)return;
+ const search=(document.getElementById('adminProductSearch')?.value||'').trim().toLocaleLowerCase('ar');
+ const rows=products.filter(p=>!search||(String(p.name||'')+' '+String(p.sku||'')+' '+String(categoryPath(p.category_id)||p.category||'')).toLocaleLowerCase('ar').includes(search));
+ box.innerHTML=rows.length?rows.map(p=>'<div class="adminitem"><div style="flex:1;min-width:0"><b>'+esc(p.name)+'</b><div class="notice">القسم: '+esc(categoryPath(p.category_id)||p.category||'عام')+' · السعر: '+money(p.price_yer??p.price)+' · الكمية: '+Number(p.stock_quantity||0)+(p.is_active?'':' · غير نشط')+'</div></div><div class="tools"><button type="button" class="btn small" data-product-id="'+esc(p.id)+'" onclick="editProduct(this.dataset.productId)">تعديل المنتج</button><button type="button" class="btn secondary small" data-product-id="'+esc(p.id)+'" onclick="deleteProduct(this.dataset.productId,this)">حذف</button></div></div>').join(''):'<div class="muted">لا توجد منتجات مطابقة.</div>';
+}
+function renderAdminCategoryProducts(){
+ const cat=serverCategories.find(c=>c.id===selectedAdminCategoryId);
+ document.getElementById('adminSelectedCategoryTitle').textContent=cat?'منتجات قسم: '+cat.name:'اختر قسماً';
+ const rows=products.filter(p=>String(p.category_id)===String(selectedAdminCategoryId));
+ document.getElementById('adminCategoryProducts').innerHTML=rows.length?rows.map(p=>'<div class="adminitem"><span>'+esc(p.name)+' · '+money(p.price_yer??p.price)+' · الرصيد القديم: '+Number(p.stock_quantity||0)+(p.is_active?'':' · غير نشط')+'</span><span><button type="button" class="btn secondary small" data-product-id="'+esc(p.id)+'" onclick="editProduct(this.dataset.productId)">تعديل</button> <button type="button" class="btn secondary small" data-product-id="'+esc(p.id)+'" onclick="deleteProduct(this.dataset.productId,this)">حذف</button></span></div>').join(''):'<div class="muted">لا توجد منتجات في هذا القسم بعد.</div>';
+}
+function showAdminPage(page){
+ document.getElementById('adminHome').classList.toggle('hidden',page!=='home');
+ document.getElementById('adminCategoriesPage').classList.toggle('hidden',page!=='categories');
+ document.getElementById('adminAddProductPage').classList.toggle('hidden',page!=='add');
+ document.getElementById('adminOrdersPage').classList.toggle('hidden',page!=='orders');
+ document.getElementById('adminSalesPage').classList.toggle('hidden',page!=='sales');
+ document.getElementById('adminInventoryPage').classList.toggle('hidden',page!=='inventory');
+ document.getElementById('adminCitiesPage').classList.toggle('hidden',page!=='cities');
+ document.getElementById('adminCustomersPage').classList.toggle('hidden',page!=='customers');
+ if(page==='categories'||page==='add')refreshAdminProducts();
+ if(page==='orders')refreshAdminOrders();
+ if(page==='sales')refreshAdminSales();
+ if(page==='inventory')refreshAdminInventory();
+ if(page==='cities')initAdminCities();
+ if(page==='customers'){refreshAdminCustomers();refreshAdminRecoveryRequests();closeAdminCustomerConversation();}
+}
+
+function normalizeRecoveryPhone(value){return String(value||'').replace(/\D/g,'').replace(/^0/,'').slice(-9);}
+async function refreshAdminRecoveryRequests(){
+ if(!authSession)return;
+ const box=document.getElementById('adminRecoveryRequests');if(!box)return;
+ box.textContent='جارٍ تحميل طلبات الاستعادة...';
+ try{
+  const [requests,profiles]=await Promise.all([
+   api('/rest/v1/customer_recovery_requests?select=id,phone,request_type,status,admin_notes,created_at,verified_at,verified_by,verified_customer_id&order=created_at.desc&limit=100'),
+   api('/rest/v1/profiles?select=id,email,display_name,phone&role=eq.customer')
+  ]);
+  const profilesByPhone=new Map();
+  (profiles||[]).forEach(p=>{
+   const key=normalizeRecoveryPhone(p.phone);if(!key)return;
+   if(!profilesByPhone.has(key))profilesByPhone.set(key,[]);
+   profilesByPhone.get(key).push(p);
+  });
+  const pending=(requests||[]).filter(r=>r.status!=='resolved').length;
+  const count=document.getElementById('recoveryPendingCount');if(count)count.textContent=pending?'('+pending+' جديد)':'';
+  const navBadge=document.getElementById('recoveryNavBadge');if(navBadge)navBadge.textContent=pending?' · '+pending+' طلب استعادة':'';
+  if(!(requests||[]).length){box.innerHTML='<div class="empty">لا توجد طلبات استعادة حالياً.</div>';return;}
+  box.innerHTML=requests.map(r=>{
+   const matches=profilesByPhone.get(normalizeRecoveryPhone(r.phone))||[];
+   const verified=['verified','resolved'].includes(r.status)&&Boolean(r.verified_at&&r.verified_by&&r.verified_customer_id);
+   const p=verified?(profiles||[]).find(profile=>profile.id===r.verified_customer_id):(matches.length===1?matches[0]:null);
+   const type=r.request_type==='password'?'نسيان كلمة المرور':'نسيان البريد الإلكتروني';
+   const status={pending:'جديد',processing:'قيد التحقق اليدوي',verified:'تم التحقق من ملكية الهاتف',resolved:'مكتمل'}[r.status]||r.status;
+   const customerName=verified?(p?.display_name||'الحساب الذي تم التحقق منه لم يعد متاحاً'):(matches.length>1?'توجد عدة حسابات مرتبطة بهذا الرقم؛ يلزم حل التعارض':(p?.display_name||'لم يُعثر على حساب مطابق'));
+   const emailText=r.request_type==='password'?(verified?'تم التحقق من ملكية الهاتف. تواصل مع العميل على الرقم المسجل لإتمام المساعدة يدوياً.':'لا حاجة لعرض البريد في طلب استعادة كلمة المرور. بعد التحقق تواصل مع العميل على رقم الهاتف.') : (!verified?'لا يُعرض قبل تأكيد ملكية الهاتف':(!p?'تعذر تحديد الحساب الذي تم التحقق منه بأمان':(p.email||'لا يوجد بريد إلكتروني مرتبط بهذا الملف؛ يلزم التواصل مع الدعم لاستكمال التحقق وربط الدخول بالهاتف')));
+   const verificationTime=verified&&r.verified_at?'<br>وقت التحقق: '+esc(new Date(r.verified_at).toLocaleString('ar')):'';
+   return '<div class="adminitem" style="display:block;margin-bottom:9px"><div class="section-title"><b>'+type+'</b><span class="muted">'+status+'</span></div><div class="notice">رقم الهاتف: <b>'+esc(r.phone)+'</b><br>العميل: '+esc(customerName)+'<br>معلومات الاستعادة: '+esc(emailText)+verificationTime+'<br>وقت الطلب: '+esc(new Date(r.created_at).toLocaleString('ar'))+'</div><label class="notice">ملاحظات التحقق اليدوي<textarea class="field" id="recovery-note-'+esc(r.id)+'" rows="2" maxlength="1000" '+(verified?'disabled':'')+'>'+esc(r.admin_notes||'')+'</textarea></label>'+(verified?'':'<button type="button" class="btn secondary small" data-request-id="'+esc(r.id)+'" onclick="saveRecoveryAdminNote(this.dataset.requestId,this)">حفظ الملاحظة</button>')+' '+(r.status==='pending'?'<button type="button" class="btn small" data-request-id="'+esc(r.id)+'" onclick="updateRecoveryRequestStatus(this.dataset.requestId,\'processing\',this)">بدء التحقق اليدوي</button>':'')+' '+(r.status==='processing'?'<button type="button" class="btn small" data-request-id="'+esc(r.id)+'" onclick="verifyRecoveryRequestOwnership(this.dataset.requestId,this)">'+(r.request_type==='password'?'تأكيد ملكية الهاتف وتسجيل التحقق':'تأكيد ملكية الهاتف وإظهار البريد')+'</button>':'')+' '+(r.status!=='resolved'?'<button type="button" class="btn success small" data-request-id="'+esc(r.id)+'" onclick="updateRecoveryRequestStatus(this.dataset.requestId,\'resolved\',this)">تحديد كمكتمل</button>':'')+'</div>';
+  }).join('');
+ }catch(err){box.textContent='تعذر تحميل طلبات الاستعادة: '+err.message;}
+}
+async function verifyRecoveryRequestOwnership(id,button){
+ if(!authSession||!id)return;
+ const field=document.getElementById('recovery-note-'+id);
+ const note=String(field?.value||'').trim();
+ if(note.length<10){alert('سجّل أولاً ملاحظة توضح كيف تحققت الإدارة من ملكية رقم الهاتف (10 أحرف على الأقل).');field?.focus();return;}
+ if(!confirm('هل تحققت فعلياً وبشكل مستقل من أن مقدم الطلب هو مالك رقم الهاتف؟ تطابق الرقم مع الحساب وحده لا يكفي. سيُسجّل التحقق داخل قاعدة البيانات، ولن يُعرض البريد في طلبات نسيان كلمة المرور.'))return;
+ const old=button?.textContent;if(button){button.disabled=true;button.textContent='جارٍ تسجيل التحقق الآمن...';}
+ try{
+  await api('/rest/v1/rpc/mixone_verify_customer_recovery_request',{method:'POST',body:JSON.stringify({p_request_id:id,p_admin_notes:note})});
+  await refreshAdminRecoveryRequests();
+  toast('تم تسجيل التحقق من ملكية الهاتف');
+ }catch(err){alert('تعذر تسجيل التحقق: '+err.message);}
+ finally{if(button){button.disabled=false;button.textContent=old||'تأكيد ملكية الهاتف وإظهار البريد';}}
+}
+async function saveRecoveryAdminNote(id,button){
+ if(!authSession||!id)return;
+ const field=document.getElementById('recovery-note-'+id);
+ if(!field)return;
+ const old=button?.textContent;if(button){button.disabled=true;button.textContent='جارٍ الحفظ...';}
+ try{
+  await api('/rest/v1/customer_recovery_requests?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({admin_notes:field.value.trim(),updated_at:new Date().toISOString()})});
+  toast('تم حفظ ملاحظة التحقق');
+ }catch(err){alert('تعذر حفظ الملاحظة: '+err.message);}
+ finally{if(button){button.disabled=false;button.textContent=old||'حفظ الملاحظة';}}
+}
+async function updateRecoveryRequestStatus(id,status,button){
+ if(!authSession||!id)return;
+ const old=button?.textContent;if(button){button.disabled=true;button.textContent='جارٍ التحديث...';}
+ try{
+  const patch={status,updated_at:new Date().toISOString(),resolved_at:status==='resolved'?new Date().toISOString():null};
+  await api('/rest/v1/customer_recovery_requests?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify(patch)});
+  await refreshAdminRecoveryRequests();
+ }catch(err){alert('تعذر تحديث طلب الاستعادة: '+err.message);}
+ finally{if(button){button.disabled=false;button.textContent=old||'تحديد كمكتمل';}}
+}
+async function refreshAdminCustomers(){
+ if(!authSession)return;
+ const box=document.getElementById('adminCustomers');
+ box.textContent='جارٍ تحميل حسابات العملاء...';
+ try{
+  const rows=await api('/rest/v1/profiles?select=id,email,display_name,phone,city,location,governorate,district,address,gender,avatar_url,is_blocked,block_reason,created_at&role=eq.customer&order=created_at.desc');
+  const customers=rows||[];
+  box.innerHTML=customers.length?customers.map(c=>'<div class="adminitem" style="display:block;margin-bottom:10px"><div class="section-title"><b>'+esc(c.display_name||'عميل بدون اسم')+'</b><span class="'+(c.is_blocked?'price':'muted')+'">'+(c.is_blocked?'الحساب موقوف':'الحساب نشط')+'</span></div>'+(c.avatar_url?'<div style="margin:8px 0"><img src="'+esc(c.avatar_url)+'" alt="صورة العميل" style="width:72px;height:72px;object-fit:cover;border-radius:50%"></div>':'')+'<div class="notice">البريد الإلكتروني: '+esc(c.email||'غير متوفر')+'<br>الجوال: '+esc(c.phone||'غير مسجل')+'<br>النوع: '+(c.gender==='male'?'ذكر':c.gender==='female'?'أنثى':'غير محدد')+'<br>المدينة: '+esc(c.city||'—')+'<br>الموقع: '+esc(c.location||'—')+'<br>المحافظة: '+esc(c.governorate||'—')+' · المديرية: '+esc(c.district||'—')+'<br>العنوان: '+esc(c.address||'—')+(c.block_reason?'<br>سبب الإيقاف: '+esc(c.block_reason):'')+'</div><button type="button" class="btn small" data-customer-id="'+esc(c.id)+'" data-customer-name="'+esc(c.display_name||'العميل')+'" onclick="openAdminCustomerConversation(this.dataset.customerId,this.dataset.customerName)">فتح المحادثة</button> '+(c.is_blocked?'<button type="button" class="btn success small" data-customer-id="'+esc(c.id)+'" onclick="moderateCustomer(this.dataset.customerId,false,this)">إعادة تفعيل الحساب</button>':'<button type="button" class="btn danger small" data-customer-id="'+esc(c.id)+'" onclick="moderateCustomer(this.dataset.customerId,true,this)">إيقاف الحساب</button>')+' <button type="button" class="btn danger small" data-customer-id="'+esc(c.id)+'" data-customer-name="'+esc(c.display_name||'العميل')+'" onclick="deleteCustomerAccount(this.dataset.customerId,this.dataset.customerName,this)">حذف حساب العميل</button></div>').join(''):'<div class="empty">لا توجد حسابات عملاء حتى الآن.</div>';
+ }catch(err){box.textContent='تعذر تحميل حسابات العملاء: '+err.message;}
+}
+const customerModerationLocks=new Set();
+async function moderateCustomer(customerId,blocked,button){
+ if(!authSession||!customerId)return;
+ const key=String(customerId);if(customerModerationLocks.has(key))return;
+ customerModerationLocks.add(key);const oldText=button?.textContent;
+ if(button){button.disabled=true;button.textContent='جارٍ التحديث...';}
+ try{
+  let reason=null;
+  if(blocked){
+   reason=prompt('اكتب سبب إيقاف حساب العميل (سيظهر للإدارة):');
+   if(reason===null)return;
+   reason=reason.trim();
+   if(!reason){alert('سبب الإيقاف مطلوب.');return;}
+   if(reason.length>500){alert('الحد الأقصى لسبب الإيقاف 500 حرف.');return;}
+   if(!confirm('تأكيد إيقاف هذا الحساب ومنعه من إرسال طلبات جديدة؟'))return;
+  }else if(!confirm('تأكيد إعادة تفعيل حساب العميل؟'))return;
+  await api('/rest/v1/rpc/mixone_set_customer_block',{method:'POST',body:JSON.stringify({p_customer_id:customerId,p_blocked:blocked,p_reason:reason})});
+  await refreshAdminCustomers();
+  toast(blocked?'تم إيقاف حساب العميل':'تمت إعادة تفعيل حساب العميل');
+ }catch(err){alert('تعذر تحديث حالة الحساب: '+err.message);}
+ finally{customerModerationLocks.delete(key);if(button){button.disabled=false;button.textContent=oldText||(blocked?'إيقاف الحساب':'إعادة تفعيل الحساب');}}
+}
+const customerDeletionLocks=new Set();
+async function deleteCustomerAccount(customerId,customerName,button){
+ if(!authSession||!customerId)return;
+ const key=String(customerId);if(customerDeletionLocks.has(key))return;
+ const name=String(customerName||'العميل');
+ const confirmed=confirm('تأكيد حذف حساب العميل "'+name+'" نهائياً؟\\n\\nسيُحذف حساب الدخول وملف العميل وسجل المحادثة. ستبقى الطلبات والفواتير السابقة محفوظة في المتجر، لكن سيُفصل ربطها بحساب العميل. لا يمكن التراجع عن الحذف.');
+ if(!confirmed)return;
+ customerDeletionLocks.add(key);const oldText=button?.textContent;
+ if(button){button.disabled=true;button.textContent='جارٍ الحذف...';}
+ try{
+  const response=await fetch(SUPABASE_URL+'/functions/v1/admin-delete-customer',{
+   method:'POST',
+   headers:authHeaders(),
+   body:JSON.stringify({customer_id:customerId})
+  });
+  const raw=await response.text();let data;
+  try{data=raw?JSON.parse(raw):{};}catch{data={message:raw};}
+  if(!response.ok)throw new Error(data.error||data.message||('HTTP '+response.status));
+  if(activeAdminCustomerId===key)closeAdminCustomerConversation();
+  await refreshAdminCustomers();
+  toast('تم حذف حساب العميل. الطلبات المحفوظة: '+Number(data.preserved_orders||0));
+ }catch(err){alert('تعذر حذف حساب العميل: '+err.message);}
+ finally{customerDeletionLocks.delete(key);if(button){button.disabled=false;button.textContent=oldText||'حذف حساب العميل';}}
+}
+
+async function refreshAdminOrders(){
+ if(!authSession)return;
+ const box=document.getElementById('adminOrders');
+ box.textContent='جارٍ تحميل الطلبات...';
+ try{
+  const rows=await api('/rest/v1/orders?select=id,order_number,customer_name,phone,city_id,cities(name),governorate,district,address,notes,payment_method,payment_status,order_status,subtotal_yer,delivery_fee_yer,total_yer,created_at,stock_deducted_at,order_items(product_name,quantity,unit_price_yer,line_total_yer)&order=created_at.desc');
+  adminOrdersData=rows||[];
+  if(!adminOrdersData.length){box.textContent='لا توجد طلبات محفوظة حتى الآن.';return;}
+  selectedOrderIds=new Set([...selectedOrderIds].filter(id=>adminOrdersData.some(o=>String(o.id)===id)));
+  box.innerHTML=adminOrdersData.map((o,i)=>'<div class="adminitem" style="display:block;margin-bottom:12px"><div class="section-title"><label><input type="checkbox" class="order-select" value="'+esc(o.id)+'" '+(selectedOrderIds.has(String(o.id))?'checked':'')+' onchange="toggleOrderSelection(this.value,this.checked)"> تحديد</label><b>طلب رقم '+esc(o.order_number)+'</b><button class="btn small" data-order-index="'+i+'" onclick="shareOrder(this.dataset.orderIndex)">مشاركة عبر واتساب</button></div><div class="notice">تاريخ الطلب: '+esc(new Date(o.created_at).toLocaleString('ar'))+'<br>العميل: '+esc(o.customer_name)+'<br>الهاتف: '+esc(o.phone)+'<br>مدينة التوصيل: '+esc(o.cities?.name||'غير محددة')+'<br>المحافظة: '+esc(o.governorate)+' · المديرية: '+esc(o.district)+'<br>العنوان: '+esc(o.address)+'<br>طريقة الدفع: '+(o.payment_method==='cod'?'الدفع عند الاستلام':'الدفع الإلكتروني')+' · حالة الدفع: '+esc(o.payment_status)+'<br>حالة الطلب: '+esc(o.order_status)+'</div><b>تفاصيل المنتجات:</b>'+(o.order_items||[]).map(it=>'<div class="notice">• '+esc(it.product_name)+' — الكمية: '+esc(it.quantity)+' × '+money(it.unit_price_yer)+' = '+money(it.line_total_yer)+'</div>').join('')+'<div class="notice">قيمة المنتجات: '+money(o.subtotal_yer)+'<br>رسوم التوصيل: '+money(o.delivery_fee_yer)+'<br><b class="price">الإجمالي النهائي: '+money(o.total_yer)+'</b></div>'+(o.notes?'<div class="notice">ملاحظات: '+esc(o.notes)+'</div>':'')+(o.stock_deducted_at?'<button type="button" class="btn success" style="width:100%;margin-top:10px" disabled>تم البيع بنجاح</button><div class="notice" style="color:#7fda8a">وقت تأكيد البيع: '+esc(new Date(o.stock_deducted_at).toLocaleString('ar'))+'</div>':(o.order_status==='cancelled'?'<div class="notice">تم إلغاء الطلب وتحرير الكمية المحجوزة.</div>':'<button class="btn" style="width:100%;margin-top:10px" data-order-id="'+esc(o.id)+'" onclick="confirmOrderSale(this.dataset.orderId,this)">تأكيد البيع وخصم المخزون</button><button class="btn danger" style="width:100%;margin-top:8px" data-order-id="'+esc(o.id)+'" onclick="cancelOrder(this.dataset.orderId,this)">إلغاء الطلب وتحرير المخزون المحجوز</button>'))+renderOrderFulfillmentAction(o)+'</div>').join('');
+ }catch(err){box.textContent='تعذر تحميل الطلبات: '+err.message;}
+ updateSelectedOrdersCount();
+}
+function renderOrderFulfillmentAction(o){
+ const next={
+  confirmed:{status:'preparing',label:'بدء تجهيز الطلب',confirm:'بدء تجهيز الطلب رقم '+o.order_number+'؟'},
+  preparing:{status:'shipped',label:'تأكيد شحن الطلب',confirm:'تأكيد شحن الطلب رقم '+o.order_number+'؟'},
+  shipped:{status:'delivered',label:'تأكيد تسليم الطلب',confirm:'تأكيد تسليم الطلب رقم '+o.order_number+'؟'}
+ }[o.order_status];
+ if(!next||!o.stock_deducted_at)return '';
+ return '<button type="button" class="btn" style="width:100%;margin-top:8px" data-order-id="'+esc(o.id)+'" data-next-status="'+next.status+'" onclick="advanceOrderStatus(this.dataset.orderId,this.dataset.nextStatus,this)">'+next.label+'</button>';
+}
+async function advanceOrderStatus(orderId,nextStatus,button){
+ const key=String(orderId),o=adminOrdersData.find(x=>String(x.id)===key);
+ const allowed={preparing:'بدء تجهيز الطلب',shipped:'تأكيد شحن الطلب',delivered:'تأكيد تسليم الطلب'};
+ if(!o||!allowed[nextStatus]||adminOrderActionLocks.has(key))return;
+ if(!o.stock_deducted_at){alert('يجب تأكيد البيع وخصم المخزون أولاً.');return;}
+ if(!confirm(allowed[nextStatus]+' رقم '+o.order_number+'؟'))return;
+ adminOrderActionLocks.add(key);
+ const oldText=button?.textContent;
+ if(button){button.disabled=true;button.textContent='جارٍ تحديث الحالة...';}
+ try{
+  const result=await api('/rest/v1/rpc/mixone_advance_order_status',{method:'POST',body:JSON.stringify({p_order_id:orderId,p_new_status:nextStatus})});
+  if(result?.success!==true)throw new Error('لم تؤكد قاعدة البيانات تحديث حالة الطلب.');
+  toast('تم تحديث حالة الطلب إلى '+({preparing:'قيد التجهيز',shipped:'مشحون',delivered:'تم التسليم'}[nextStatus]));
+  await refreshAdminOrders();
+ }catch(err){alert('تعذر تحديث حالة الطلب: '+err.message);}
+ finally{adminOrderActionLocks.delete(key);if(button){button.disabled=false;button.textContent=oldText||'تحديث الحالة';}}
+}
+function toggleOrderSelection(id,checked){if(checked)selectedOrderIds.add(String(id));else selectedOrderIds.delete(String(id));updateSelectedOrdersCount();}
+function toggleAllOrders(checked){selectedOrderIds=new Set(checked?adminOrdersData.map(o=>String(o.id)):[]);document.querySelectorAll('.order-select').forEach(el=>el.checked=checked);updateSelectedOrdersCount();}
+function updateSelectedOrdersCount(){const el=document.getElementById('selectedOrdersCount');if(el)el.textContent='الطلبات المحددة: '+selectedOrderIds.size;}
+async function deleteSelectedOrders(button){
+ const ids=[...selectedOrderIds].map(String);
+ if(!ids.length){alert('حدد الطلبات التي تريد حذفها أولاً.');return;}
+ if(ids.some(id=>adminOrderActionLocks.has(id))){alert('يوجد إجراء جارٍ على أحد الطلبات المحددة. انتظر اكتماله ثم أعد المحاولة.');return;}
+ if(!confirm('هل أنت متأكد من حذف '+ids.length+' طلب؟ سيتم حذف تفاصيل هذه الطلبات نهائياً.'))return;
+ ids.forEach(id=>adminOrderActionLocks.add(id));
+ const oldText=button?.textContent;if(button){button.disabled=true;button.textContent='جارٍ حذف الطلبات...';}
+ try{
+  const result=await api('/rest/v1/rpc/mixone_delete_orders',{method:'POST',body:JSON.stringify({p_order_ids:ids})});
+  if(!result?.success)throw new Error('لم تؤكد قاعدة البيانات حذف الطلبات.');
+  ids.forEach(id=>selectedOrderIds.delete(id));
+  await refreshAdminOrders();
+  toast('تم حذف '+(result.deleted_count??ids.length)+' طلب بنجاح');
+ }catch(err){alert('تعذر حذف الطلبات: '+err.message);}
+ finally{ids.forEach(id=>adminOrderActionLocks.delete(id));if(button){button.disabled=false;button.textContent=oldText||'حذف الطلبات المحددة';}}
+}
+async function cancelOrder(orderId,button){
+ const key=String(orderId),o=adminOrdersData.find(x=>String(x.id)===key);if(!o||adminOrderActionLocks.has(key))return;
+ if(o.stock_deducted_at){alert('لا يمكن إلغاء طلب تم تأكيد بيعه.');return;}
+ if(o.payment_status==='paid'){alert('لا يمكن إلغاء طلب مدفوع قبل معالجة الاسترداد.');return;}
+ if(o.order_status==='shipped'||o.order_status==='delivered'){alert('لا يمكن إلغاء طلب تم شحنه أو تسليمه.');return;}
+ if(!confirm('إلغاء الطلب رقم '+o.order_number+'؟ سيتم تحرير الكمية المحجوزة منه.'))return;
+ adminOrderActionLocks.add(key);
+ const oldText=button?.textContent;if(button){button.disabled=true;button.textContent='جارٍ الإلغاء...';}
+ try{
+  const result=await api('/rest/v1/rpc/mixone_cancel_order',{method:'POST',body:JSON.stringify({p_order_id:orderId})});
+  if(result?.success!==true)throw new Error('لم تؤكد قاعدة البيانات إلغاء الطلب.');
+  toast('تم إلغاء الطلب وتحرير الكمية المحجوزة');
+  await refreshAdminOrders();
+  await loadServerCatalog();
+ }catch(err){alert('تعذر إلغاء الطلب: '+err.message);}
+ finally{adminOrderActionLocks.delete(key);if(button){button.disabled=false;button.textContent=oldText||'إلغاء الطلب وتحرير المخزون المحجوز';}}
+}
+async function confirmOrderSale(orderId,button){
+ const key=String(orderId),o=adminOrdersData.find(x=>String(x.id)===key);if(!o||adminOrderActionLocks.has(key))return;
+ if(o.payment_status==='failed'||o.payment_status==='refunded'){alert('لا يمكن تأكيد بيع طلب فشل دفعه أو تم استرداده.');return;}
+ if(o.payment_method==='online'&&o.payment_status!=='paid'){alert('لا يمكن تأكيد بيع طلب الدفع الإلكتروني قبل تأكيد السداد.');return;}
+ if(!confirm('تأكيد بيع الطلب رقم '+o.order_number+'؟ سيتم خصم الكميات من المخزون مرة واحدة.'))return;
+ adminOrderActionLocks.add(key);
+ const oldText=button?.textContent;if(button){button.disabled=true;button.textContent='جارٍ تأكيد البيع...';}
+ try{
+  const result=await api('/rest/v1/rpc/mixone_confirm_order_sale',{method:'POST',body:JSON.stringify({p_order_id:orderId})});
+  if(result?.success!==true)throw new Error('لم تؤكد قاعدة البيانات عملية الخصم.');
+  toast('تم تأكيد البيع وخصم المخزون');
+  await refreshAdminOrders();
+  await refreshAdminProducts();
+  await loadServerCatalog();
+  await refreshAdminSales();
+ }catch(err){alert('لم يتم تأكيد البيع: '+err.message)}
+ finally{adminOrderActionLocks.delete(key);if(button){button.disabled=false;button.textContent=oldText||'تأكيد البيع وخصم المخزون';}}
+}
+function chooseSalesPeriod(period){
+ activeSalesPeriod=period;
+ const keys=['day','week','month','year'];
+ document.querySelectorAll('#adminSalesPage .tools button').forEach((b,i)=>b.classList.toggle('secondary',keys[i]!==period));
+ renderAdminSales();
+}
+function refreshAdminSales(){
+ if(!authSession)return;
+ const box=document.getElementById('adminSales');box.textContent='جارٍ تحميل المبيعات...';
+ api('/rest/v1/orders?select=id,order_number,customer_name,phone,governorate,district,address,payment_method,payment_status,total_yer,subtotal_yer,delivery_fee_yer,created_at,stock_deducted_at,order_items(product_name,quantity,unit_price_yer,line_total_yer)&stock_deducted_at=not.is.null&order=stock_deducted_at.desc')
+ .then(rows=>{adminSalesData=rows||[];renderAdminSales();})
+ .catch(err=>{box.textContent='تعذر تحميل المبيعات: '+err.message;});
+}
+function renderAdminSales(){
+ const box=document.getElementById('adminSales'),summary=document.getElementById('salesSummary');
+ const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ if(activeSalesPeriod==='week'){const d=(start.getDay()+6)%7;start.setDate(start.getDate()-d);}
+ if(activeSalesPeriod==='month')start.setDate(1);
+ if(activeSalesPeriod==='year')start.setMonth(0,1);
+ const rows=adminSalesData.filter(o=>{const d=new Date(o.stock_deducted_at);return d>=start&&d<=now;});
+ const total=rows.reduce((sum,o)=>sum+Number(o.total_yer||0),0);
+ const labels={day:'اليوم',week:'هذا الأسبوع',month:'هذا الشهر',year:'هذه السنة'};
+ summary.innerHTML='المبيعات '+labels[activeSalesPeriod]+': <b>'+rows.length+'</b> عملية · إجمالي المبيعات: <b class="price">'+money(total)+'</b>';
+ if(!rows.length){box.innerHTML='<div class="empty">لا توجد مبيعات مؤكدة ضمن هذه الفترة.</div>';return;}
+ box.innerHTML=rows.map((o,i)=>'<div class="adminitem" style="display:block"><div class="section-title"><b>فاتورة مبيعات رقم '+esc(o.order_number)+'</b><b class="price">'+money(o.total_yer)+'</b></div><div class="notice">تاريخ ووقت البيع: '+esc(new Date(o.stock_deducted_at).toLocaleString('ar'))+'<br>العميل: '+esc(o.customer_name)+' · الهاتف: '+esc(o.phone)+'</div><b>تفاصيل الفاتورة:</b>'+(o.order_items||[]).map(it=>'<div class="notice">• '+esc(it.product_name)+' | '+esc(it.quantity)+' × '+money(it.unit_price_yer)+' = '+money(it.line_total_yer)+'</div>').join('')+'<div class="notice">الإجمالي النهائي: <b class="price">'+money(o.total_yer)+'</b></div><div class="tools"><button class="btn small" data-sale-index="'+i+'" onclick="shareSale(this.dataset.saleIndex)">مشاركة الفاتورة واتساب</button><button class="btn secondary small" data-sale-index="'+i+'" onclick="printSale(this.dataset.saleIndex)">طباعة الفاتورة</button></div></div>').join('');
+}
+function saleInvoiceText(o){
+ return ['MIX ONE - فاتورة مبيعات','رقم الفاتورة: '+o.order_number,'تاريخ ووقت البيع: '+new Date(o.stock_deducted_at).toLocaleString('ar'),'العميل: '+o.customer_name,'الهاتف: '+o.phone,'المحافظة: '+(o.governorate||''),'المديرية: '+(o.district||''),'العنوان: '+(o.address||''),'','تفاصيل المنتجات:',...(o.order_items||[]).map(it=>it.product_name+' | '+it.quantity+' × '+Number(it.unit_price_yer).toLocaleString('en-US')+' = '+Number(it.line_total_yer).toLocaleString('en-US')+' ر.ي'),'','قيمة المنتجات: '+Number(o.subtotal_yer||0).toLocaleString('en-US')+' ر.ي','التوصيل: '+Number(o.delivery_fee_yer||0).toLocaleString('en-US')+' ر.ي','الإجمالي النهائي: '+Number(o.total_yer||0).toLocaleString('en-US')+' ر.ي'].join('\n');
+}
+function shareSale(index){
+ const o=adminSalesData[Number(index)];if(!o)return;
+ window.open('https://wa.me/?text='+encodeURIComponent(saleInvoiceText(o)),'_blank');
+}
+function printSale(index){
+ const o=adminSalesData[Number(index)];if(!o)return;
+ const rows=(o.order_items||[]).map(it=>'<tr><td>'+esc(it.product_name)+'</td><td>'+esc(it.quantity)+'</td><td>'+money(it.unit_price_yer)+'</td><td>'+money(it.line_total_yer)+'</td></tr>').join('');
+ const w=window.open('','_blank');if(!w){alert('اسمح بفتح النوافذ المنبثقة لطباعة الفاتورة.');return;}
+ w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>فاتورة MIX ONE</title><style>body{font-family:Arial,Tahoma;padding:24px;color:#111}h1{text-align:center}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #999;padding:9px;text-align:right}.total{font-size:20px;font-weight:bold;margin-top:20px}</style><h1>MIX ONE</h1><h2>فاتورة مبيعات رقم '+esc(o.order_number)+'</h2><p>التاريخ والوقت: '+esc(new Date(o.stock_deducted_at).toLocaleString('ar'))+'</p><p>العميل: '+esc(o.customer_name)+' — الهاتف: '+esc(o.phone)+'</p><p>العنوان: '+esc(o.governorate||'')+' / '+esc(o.district||'')+' / '+esc(o.address||'')+'</p><table><thead><tr><th>المنتج</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>'+rows+'</tbody></table><p>قيمة المنتجات: '+money(o.subtotal_yer)+'</p><p>التوصيل: '+money(o.delivery_fee_yer)+'</p><p class="total">الإجمالي النهائي: '+money(o.total_yer)+'</p><script>window.onload=()=>window.print()<\/script></html>');
+ w.document.close();
+}
+function shareOrder(index){
+ const o=adminOrdersData[Number(index)];if(!o)return;
+ const lines=['طلب MIX ONE رقم: '+o.order_number,'العميل: '+o.customer_name,'الهاتف: '+o.phone,'المحافظة: '+o.governorate,'المديرية: '+o.district,'العنوان: '+o.address,'','المنتجات:',...(o.order_items||[]).map(it=>'• '+it.product_name+' | '+it.quantity+' × '+Number(it.unit_price_yer).toLocaleString('en-US')+' = '+Number(it.line_total_yer).toLocaleString('en-US')+' ر.ي'),'','قيمة المنتجات: '+Number(o.subtotal_yer).toLocaleString('en-US')+' ر.ي','التوصيل: '+Number(o.delivery_fee_yer).toLocaleString('en-US')+' ر.ي','الإجمالي: '+Number(o.total_yer).toLocaleString('en-US')+' ر.ي','طريقة الدفع: '+(o.payment_method==='cod'?'عند الاستلام':'إلكتروني'),'حالة الطلب: '+o.order_status];
+ window.open('https://wa.me/?text='+encodeURIComponent(lines.join('\n')),'_blank');
+}
+function updateProductImagePreview(src){const preview=document.getElementById('productImagePreview');if(preview.dataset.objectUrl){URL.revokeObjectURL(preview.dataset.objectUrl);delete preview.dataset.objectUrl;}if(src){preview.src=src;preview.classList.remove('hidden');}else{preview.removeAttribute('src');preview.classList.add('hidden');}}
+const productImageFileInput=document.getElementById('productImageFile');
+productImageFileInput.addEventListener('change',()=>{const file=productImageFileInput.files?.[0];if(!file){updateProductImagePreview(document.getElementById('productImageUrl').value.trim());return;}if(!file.type.startsWith('image/')||file.size>5*1024*1024){productImageFileInput.value='';alert('اختر ملف صورة لا يتجاوز حجمه 5 ميجابايت.');return;}const preview=document.getElementById('productImagePreview');if(preview.dataset.objectUrl)URL.revokeObjectURL(preview.dataset.objectUrl);const objectUrl=URL.createObjectURL(file);preview.dataset.objectUrl=objectUrl;preview.src=objectUrl;preview.classList.remove('hidden');});
+document.getElementById('productImageUrl').addEventListener('input',e=>{if(!productImageFileInput.files?.length)updateProductImagePreview(e.target.value.trim());});
+async function uploadProductImage(file,folder='products'){if(!file.type.startsWith('image/')||file.size>5*1024*1024)throw new Error('صيغة الصورة غير مدعومة أو حجمها أكبر من 5 ميجابايت.');const ext=({ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','image/avif':'avif' })[file.type];if(!ext)throw new Error('الصيغ المدعومة: JPG وPNG وWEBP وGIF وAVIF.');const path=folder+'/'+Date.now()+'-'+crypto.randomUUID()+'.'+ext;const response=await fetch(SUPABASE_URL+'/storage/v1/object/mix-one-product-images/'+path,{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+authSession.access_token,'Content-Type':file.type,'x-upsert':'false'},body:file});if(!response.ok){const raw=await response.text();let detail=raw;try{detail=JSON.parse(raw).message||raw}catch{}throw new Error('تعذر رفع الصورة: '+detail);}return SUPABASE_URL+'/storage/v1/object/public/mix-one-product-images/'+path.split('/').map(encodeURIComponent).join('/');}
+function resetProductForm(){const form=document.getElementById('productForm');form.reset();form.elements.id.value='';const preview=document.getElementById('productImagePreview');if(preview.dataset.objectUrl){URL.revokeObjectURL(preview.dataset.objectUrl);delete preview.dataset.objectUrl;}preview.removeAttribute('src');preview.classList.add('hidden');document.getElementById('productFormTitle').textContent='إضافة منتج جديد';document.getElementById('saveProductButton').textContent='حفظ المنتج';document.getElementById('cancelEditButton').classList.add('hidden')}
+async function editProduct(id){try{if(!authSession)throw new Error('انتهت جلسة الإدارة. سجّل الدخول مجدداً.');const rows=await api('/rest/v1/products?select=id,name,description,price_yer,category_id,image_url,sku,stock_quantity,is_active&id=eq.'+encodeURIComponent(id));const p=rows?.[0];if(!p)throw new Error('لم يتم العثور على المنتج أو لا تملك صلاحية قراءته.');await refreshAdminProducts();showAdminPage('add');const form=document.getElementById('productForm');for(const [k,v] of Object.entries({id:p.id,name:p.name||'',description:p.description||'',price_yer:p.price_yer??0,image_url:p.image_url||'',sku:p.sku||'',stock_quantity:p.stock_quantity??0,category_id:p.category_id||''}))form.elements.namedItem(k).value=v;form.elements.namedItem('is_active').checked=!!p.is_active;updateProductImagePreview(p.image_url||'');document.getElementById('productFormTitle').textContent='تعديل المنتج';document.getElementById('saveProductButton').textContent='حفظ التعديلات';document.getElementById('cancelEditButton').classList.remove('hidden');}catch(err){alert('تعذر فتح المنتج للتعديل: '+err.message)}}
+document.getElementById('productForm').addEventListener('submit',async e=>{e.preventDefault();if(!authSession){alert('سجّل الدخول أولاً');return}const form=e.target,d=Object.fromEntries(new FormData(form));const payload={name:(d.name||'').trim(),category_id:d.category_id,description:d.description||'',price_yer:Number(d.price_yer),image_url:d.image_url||null,sku:d.sku||null,stock_quantity:Number(d.stock_quantity),is_active:form.elements.namedItem('is_active').checked};if(!payload.name||!payload.category_id||!Number.isFinite(payload.price_yer)||payload.price_yer<0||!Number.isInteger(payload.stock_quantity)||payload.stock_quantity<0){alert('راجع اسم المنتج والقسم والسعر والكمية.');return;}const saveButton=document.getElementById('saveProductButton');saveButton.disabled=true;saveButton.textContent='جارٍ الحفظ...';try{const selectedImage=form.elements.namedItem('product_image_file').files?.[0];if(selectedImage)payload.image_url=await uploadProductImage(selectedImage);const id=d.id;if(id){const changed=await api('/rest/v1/products?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify(payload)});if(!Array.isArray(changed)||changed.length!==1)throw new Error('لم يتم تحديث أي صف. تحقق من صلاحية المدير وسياسات products.');}else{const created=await api('/rest/v1/products',{method:'POST',body:JSON.stringify(payload)});if(!Array.isArray(created)||created.length!==1)throw new Error('لم تؤكد قاعدة البيانات إضافة المنتج.');}resetProductForm();await refreshAdminProducts();await loadServerCatalog();showAdminPage('categories');toast(id?'تم تحديث المنتج بنجاح':'تمت إضافة المنتج بنجاح');}catch(err){alert('لم يتم حفظ المنتج: '+err.message);}finally{saveButton.disabled=false;saveButton.textContent=document.getElementById('productForm').elements.namedItem('id').value?'حفظ التعديلات':'حفظ المنتج';}});
+const productDeleteLocks=new Set();
+async function deleteProduct(id,button){
+ const key=String(id),p=products.find(x=>String(x.id)===key);
+ if(productDeleteLocks.has(key))return;
+ if(!confirm('هل تريد حذف المنتج '+(p?.name||'')+' نهائياً؟'))return;
+ productDeleteLocks.add(key);
+ const oldText=button?.textContent;if(button){button.disabled=true;button.textContent='جارٍ الحذف...';}
+ try{
+  const deleted=await api('/rest/v1/products?id=eq.'+encodeURIComponent(id),{method:'DELETE'});
+  if(!Array.isArray(deleted)||deleted.length!==1)throw new Error('لم يتم حذف أي صف. قد يكون المنتج مرتبطاً بطلب سابق أو لا تملك صلاحية الحذف.');
+  cart=cart.filter(i=>String(i.id)!==key);save();
+  await refreshAdminProducts();await loadServerCatalog();updateCart();toast('تم حذف المنتج بنجاح');
+ }catch(err){alert('تعذر حذف المنتج: '+err.message);}
+ finally{productDeleteLocks.delete(key);if(button){button.disabled=false;button.textContent=oldText||'حذف';}}
+}
+function showModal(id){document.getElementById(id).classList.add('show')}function closeModal(id){document.getElementById(id).classList.remove('show')}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(s){const t=document.createElement('div');t.textContent=s;t.style='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#ff7900;color:#111;padding:12px 18px;border-radius:9px;z-index:30;font-weight:bold';document.body.appendChild(t);setTimeout(()=>t.remove(),1800)}
+toggleCategoryDrawer(false);renderCategories();renderProducts();updateCart();loadServerCatalog();syncCustomerAuthTabs();restoreCustomerSession();
+setInterval(()=>{if(authSession&&document.getElementById('adminModal')?.classList.contains('show'))refreshAdminRecoveryRequests();},30000);
+</script></body></html>
