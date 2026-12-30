@@ -132,6 +132,35 @@ requireCondition(
   'checkout must prefill saved customer contact and delivery details'
 );
 
+
+requireCondition(
+  !html.includes('id="categoryPanel"') && !html.includes('id="categoryBackdrop"'),
+  'the old side category drawer must be removed from the storefront'
+);
+requireCondition(
+  html.includes('function showAllProducts(){allProductsMode=true') &&
+  html.includes("if(sort)sort.value='default'") &&
+  html.includes("if(allProductsMode)list.sort((a,b)=>Date.parse(b.created_at||'')-Date.parse(a.created_at||''))") &&
+  html.includes('created_at:p.created_at'),
+  'all-products view must show available products in newest-first order by default'
+);
+requireCondition(
+  html.includes('featured.map(categoryTile)') &&
+  html.includes('roots.filter(c=>c.show_on_home)'),
+  'homepage category tiles must follow the administrator homepage selection'
+);
+requireCondition(
+  html.includes('function showCategoryProducts(name,id)') &&
+  html.includes('onclick="showCategoryProducts(this.dataset.name,this.dataset.id)">عرض الكل'),
+  'homepage section View All must open the selected section product list'
+);
+requireCondition(
+  html.includes('.grid{grid-template-columns:repeat(6,minmax(0,1fr))') &&
+  html.includes('.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}') &&
+  html.includes('.category-browser{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}'),
+  'product tiles must remain compact and category tiles larger on mobile'
+);
+
 if (count === 0) {
   console.error('No inline JavaScript blocks were found in index.html.');
   process.exitCode = 1;
