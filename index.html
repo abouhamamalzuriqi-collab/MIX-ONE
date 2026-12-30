@@ -672,9 +672,42 @@ function categoryVisualKey(category){
  if(slug==='kids'||slug==='mixone-main-kids'||name.includes('أطفال'))return 'kids';
  return 'seasonal';
 }
+function categoryPhotoFor(category){
+ const name=String(category?.name||'').toLowerCase(),slug=String(category?.slug||'').toLowerCase();
+ if(category?.image_url)return category.image_url;
+ const photos=[
+  [['الساعات','ساعة','watch'],'photo-1523275335684-37898b6baf30'],
+  [['الحقائب','حقيبة','شنط','محافظ','bags','backpack'],'photo-1584917865442-de89df76afd3'],
+  [['الثلاجات','ثلاجة','refrigerator','fridge'],'photo-1571175443880-49e1d25b2bc5'],
+  [['الغسالات','غسالة','washing'],'photo-1584568694244-14fbdf83bd30'],
+  [['العطور','perfume','fragrance'],'photo-1541643600914-78b084683601'],
+  [['المكياج','مكياج','فرش','cosmetic'],'photo-1522335789203-aabd1fc54bc9'],
+  [['البشرة','skin care','العناية بالبشرة'],'photo-1608248543803-ba4f8c70ae0b'],
+  [['الهواتف','جوال','موبايل','آبل','ابل','samsung','iphone'],'photo-1511707171634-5f897ff02aa9'],
+  [['كمبيوتر','لابتوب','حاسوب','laptop'],'photo-1496181133206-80ce9b88a853'],
+  [['سماعات','headphone','صوت'],'photo-1505740420928-5e560c06d30e'],
+  [['أحذية','حذاء','صنادل','sneaker'],'photo-1542291026-7eec264c27ff'],
+  [['ملابس','قمصان','فساتين','عباءات','أزياء','fashion'],'photo-1529139574466-a303027c1d8b'],
+  [['أطفال','ألعاب','رضع','kids','toys'],'photo-1503919005314-30d93d07d823'],
+  [['مطبخ','قدور','أواني','طهي','cooking'],'photo-1556911220-e15b29be8c8f'],
+  [['أثاث','كنب','مجالس','كراسي','طاولات','sofa'],'photo-1555041469-a586c61ea9bc'],
+  [['مفروشات','سرير','غرف النوم','وسائد','bedding'],'photo-1505693416388-ac5ce068fe85'],
+  [['نظارات','sunglasses'],'photo-1511499767150-a48a237f0083'],
+  [['سيارات','سيارة','إطارات','car'],'photo-1492144534655-ae79c964c9d7'],
+  [['رياضة','لياقة','تمارين','fitness'],'photo-1534438327276-14e5300c3a48'],
+  [['سفر','رحلات','تخييم','travel','camping'],'photo-1500530855697-b586d89ba3ee'],
+  [['طعام','غذائية','قهوة','شاي','بقالة','grocery'],'photo-1540189549336-e6e99c3679fe'],
+  [['قرطاسية','كتب','دفاتر','أقلام','مكتبة'],'photo-1455390582262-044cdead277a'],
+  [['أدوات تنظيف','منظفات','تنظيف'],'photo-1585421514738-01798e348b17'],
+  [['أدوات بناء','كهرباء','ورش','لحام','معدات'],'photo-1581092160562-40aa08e78837'],
+  [['هدايا','تغليف','ورود','مناسبات'],'photo-1513201099705-a9746e1e201f']
+ ];
+ const match=photos.find(([terms])=>terms.some(term=>name.includes(term)||slug.includes(term)));
+ return match?'https://images.unsplash.com/'+match[1]+'?auto=format&fit=crop&fm=jpg&q=85&w=640':'';
+}
 function categoryArt(category,extraClass=''){
- const key=categoryVisualKey(category),root=categoryRoot(category||{}),imageUrl=category?.image_url||root?.image_url||'';
- const art=imageUrl?'<img loading="lazy" decoding="async" src="'+esc(imageUrl)+'" alt="'+esc(category?.name||'قسم MIX ONE')+'" style="width:100%;height:100%;object-fit:cover" onerror="this.remove();this.parentElement.classList.add(\'photo-missing\')"><svg class="category-art-fallback" viewBox="0 0 160 160" aria-hidden="true"><use href="/assets/category-visuals.svg#'+key+'"></use></svg>':'<svg class="category-art-fallback" viewBox="0 0 160 160" role="img" aria-label="'+esc(category?.name||'قسم MIX ONE')+'"><use href="/assets/category-visuals.svg#'+key+'"></use></svg>';
+ const key=categoryVisualKey(category),imageUrl=categoryPhotoFor(category);
+ const art=imageUrl?'<img loading="lazy" decoding="async" src="'+esc(imageUrl)+'" alt="'+esc(category?.name||'قسم MIX ONE')+'" style="width:100%;height:100%;object-fit:cover" onerror="this.remove();this.parentElement.classList.add(\\'photo-missing\\')"><svg class="category-art-fallback" viewBox="0 0 160 160" aria-hidden="true"><use href="/assets/category-visuals.svg#'+key+'"></use></svg>':'<svg class="category-art-fallback" viewBox="0 0 160 160" role="img" aria-label="'+esc(category?.name||'قسم MIX ONE')+'"><use href="/assets/category-visuals.svg#'+key+'"></use></svg>';
  return '<div class="category-art theme-'+key+' '+extraClass+'">'+art+'</div>';
 }
 function categoryTile(category){
@@ -697,6 +730,10 @@ function showDepartment(id){
 function renderCategoryLanding(){
  const home=document.getElementById('catalogHome'),landing=document.getElementById('categoryLanding'),productPanel=document.querySelector('.product-panel');
  if(!home||!landing||!productPanel)return;
+ const previousDepartmentRail=landing.querySelector('.department-rail');
+ const previousSubcategoryRail=landing.querySelector('.subcategory-rail');
+ const departmentScroll=previousDepartmentRail?.scrollLeft||0;
+ const subcategoryScroll=previousSubcategoryRail?.scrollLeft||0;
  const searchTerm=(document.getElementById('search')?.value||'').trim();
  if(searchTerm||(catalogView==='products'&&activeCategoryId==='all')){
   home.classList.add('hidden');landing.classList.add('hidden');productPanel.classList.remove('hidden');return;
@@ -726,6 +763,10 @@ function renderCategoryLanding(){
  }
  if(current&&!children.length)productPanel.classList.remove('hidden');
  if(current&&!current.parent_id&&children.length)productPanel.classList.add('hidden');
+ const nextDepartmentRail=landing.querySelector('.department-rail');
+ const nextSubcategoryRail=landing.querySelector('.subcategory-rail');
+ if(nextDepartmentRail)nextDepartmentRail.scrollLeft=departmentScroll;
+ if(nextSubcategoryRail)nextSubcategoryRail.scrollLeft=subcategoryScroll;
 }
 function showAllProducts(){
  catalogView='products';allProductsMode=true;activeCategory='الكل';activeCategoryId='all';
