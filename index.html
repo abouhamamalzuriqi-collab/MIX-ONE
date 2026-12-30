@@ -1436,11 +1436,13 @@ function markCustomerRegistered(){
 function syncCustomerAuthTabs(){
  const signedIn=!!(customerSession&&customerProfile);
  const tab=document.getElementById('customerRegisterTab');
- if(tab){
-  tab.classList.toggle('hidden',!!customerSession);
-  tab.setAttribute('aria-hidden',String(!!customerSession));
-  tab.disabled=!!customerSession;
- }
+ const sideRegister=document.querySelector('.side-menu-register');
+ [tab,sideRegister].forEach(item=>{
+  if(!item)return;
+  item.classList.toggle('hidden',signedIn);
+  item.setAttribute('aria-hidden',String(signedIn));
+  item.disabled=signedIn;
+ });
  const accessButton=document.querySelector('.customer-access-btn');
  if(accessButton)accessButton.textContent=signedIn?'حسابي':'دخول / إنشاء حساب العميل';
 }
@@ -1780,7 +1782,7 @@ async function toggleCustomerOrders(){const panel=document.getElementById('custo
 function logoutCustomer(){
  const accessButton=document.querySelector('.customer-access-btn');if(accessButton)accessButton.textContent='دخول / إنشاء حساب العميل';
  const token=customerSession?.access_token;
- customerSession=null;customerProfile=null;saveCustomerSession();
+ customerSession=null;customerProfile=null;saveCustomerSession();syncCustomerAuthTabs();
  if(token)fetch(SUPABASE_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+token}}).catch(()=>{});
  document.getElementById('customerOrdersPanel').classList.add('hidden');document.getElementById('customerOrdersList').innerHTML='';
  showCustomerAuth('login');document.getElementById('customerLoginForm').reset();toast('تم تسجيل الخروج');
