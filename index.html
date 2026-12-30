@@ -746,6 +746,63 @@ body{
 .side-menu-open{overflow:hidden}.settings-toggle{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 13px}.cart-action{display:flex;align-items:center;gap:7px;min-height:44px}.settings-gear{width:21px;height:21px;flex:0 0 21px;transition:transform .35s ease}.settings-toggle:hover .settings-gear{transform:rotate(45deg)}
 @media(max-width:600px){.top{min-height:74px;padding:11px 4%}.brand{font-size:32px}.brand-wrap .tag{font-size:12px;margin-top:6px}.actions .btn{min-height:42px;padding:8px 11px;font-size:12px}.settings-toggle{min-width:44px}.settings-gear{width:20px;height:20px}.actions{gap:6px}}
 
+
+/* MIX ONE compact full-width promotional strip */
+.hero.promo-hero{
+ box-sizing:border-box!important;width:calc(100% - 24px)!important;max-width:none!important;
+ margin:12px 12px 14px!important;padding:12px 16px!important;
+ min-height:0!important;border-radius:16px!important;overflow:hidden!important;
+ display:flex!important;flex-direction:column!important;gap:10px!important;
+ background:radial-gradient(ellipse at 8% 0%,#ff79001c 0,transparent 42%),linear-gradient(110deg,#171717,#101010 64%,#1b140f)!important;
+ border:1px solid #3b2b20!important;box-shadow:0 8px 22px #0007,inset 0 1px #ffffff0a!important;
+}
+.hero.promo-hero .promo-head{
+ display:grid!important;grid-template-columns:48px minmax(0,1fr)!important;
+ align-items:center!important;gap:12px!important;width:100%!important;
+ min-height:0!important;position:relative!important;
+}
+.hero.promo-hero .promo-brand-mark{
+ width:46px!important;height:46px!important;min-width:46px!important;
+ flex:none!important;border-radius:13px!important;transform:none!important;
+}
+.hero.promo-hero .promo-mark{font-size:25px!important;letter-spacing:-2px!important}
+.hero.promo-hero .promo-mark-line{width:23px!important;height:2px!important;margin-top:3px!important}
+.hero.promo-hero .promo-brand-mark small{font-size:7px!important;margin-top:2px!important}
+.hero.promo-hero .promo-copy{display:block!important;min-width:0!important;width:100%!important;text-align:right!important}
+.hero.promo-hero .promo-kicker{display:block!important;font-size:10px!important;line-height:1.3!important;margin:0 0 2px!important}
+.hero.promo-hero h1{display:block!important;font-size:clamp(17px,2.8vw,23px)!important;line-height:1.25!important;margin:0 0 2px!important;white-space:normal!important}
+.hero.promo-hero p{display:block!important;font-size:10px!important;line-height:1.4!important;margin:0!important;color:#bdbdbd!important}
+.hero.promo-hero .promo-spark{display:none!important}
+.hero.promo-hero .promo-collections{
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ gap:7px!important;width:100%!important;margin:0!important;
+}
+.hero.promo-hero .promo-collection{
+ box-sizing:border-box!important;display:flex!important;flex-direction:row!important;
+ justify-content:center!important;align-items:center!important;gap:6px!important;
+ min-width:0!important;min-height:42px!important;padding:6px 5px!important;
+ border-radius:11px!important;background:linear-gradient(135deg,#202020,#151515)!important;
+ box-shadow:none!important;text-align:center!important;overflow:hidden!important;
+}
+.hero.promo-hero .promo-icon{width:25px!important;height:25px!important;flex:0 0 25px!important;border-radius:8px!important;font-size:14px!important}
+.hero.promo-hero .promo-collection>span:nth-child(2){display:block!important;min-width:0!important}
+.hero.promo-hero .promo-collection b{display:block!important;font-size:10px!important;line-height:1.25!important;white-space:normal!important}
+.hero.promo-hero .promo-collection small{display:none!important}
+.hero.promo-hero .promo-collection i{display:none!important}
+@media(max-width:420px){
+ .hero.promo-hero{width:calc(100% - 16px)!important;margin:9px 8px 12px!important;padding:10px!important;gap:8px!important}
+ .hero.promo-hero .promo-head{grid-template-columns:40px minmax(0,1fr)!important;gap:9px!important}
+ .hero.promo-hero .promo-brand-mark{width:39px!important;height:39px!important;min-width:39px!important}
+ .hero.promo-hero .promo-mark{font-size:22px!important}
+ .hero.promo-hero .promo-kicker{font-size:9px!important}
+ .hero.promo-hero h1{font-size:17px!important}
+ .hero.promo-hero p{font-size:9px!important}
+ .hero.promo-hero .promo-collections{gap:5px!important}
+ .hero.promo-hero .promo-collection{min-height:38px!important;padding:5px 3px!important;gap:4px!important}
+ .hero.promo-hero .promo-icon{width:21px!important;height:21px!important;flex-basis:21px!important;font-size:12px!important}
+ .hero.promo-hero .promo-collection b{font-size:9px!important}
+}
+
 </style>
 </head>
 <body>
