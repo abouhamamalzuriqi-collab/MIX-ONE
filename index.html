@@ -505,6 +505,17 @@ body{
 .category-tile strong{grid-column:2;grid-row:2;text-align:right;font-size:17px;font-weight:900;line-height:1.4;color:#202020}
 .category-node-children .category-node{padding:7px;background:#ffffff08;border-right-width:3px}
 @media(max-width:600px){.category-node{padding:8px;gap:6px}.category-node-children{margin-right:9px;padding-right:8px}.category-tile{grid-template-columns:72px minmax(0,1fr);column-gap:9px;padding:7px}.category-tile .category-art{width:72px;height:66px}.category-tile strong{font-size:15px}.category-tile .category-context{font-size:11px}}
+
+/* Light, distinct card tones by department */
+.category-tile.theme-electronics{background:linear-gradient(110deg,#eaf7ff,#fff 60%,#d8efff);border-color:#7bc3ef}
+.category-tile.theme-appliances{background:linear-gradient(110deg,#f1f5f8,#fff 60%,#dfe8ee);border-color:#a8bac9}
+.category-tile.theme-kitchen{background:linear-gradient(110deg,#fff6df,#fff 60%,#ffebbd);border-color:#edc36b}
+.category-tile.theme-bedding{background:linear-gradient(110deg,#f6edff,#fff 60%,#eadcff);border-color:#c3a8e9}
+.category-tile.theme-beauty{background:linear-gradient(110deg,#fff0f6,#fff 60%,#ffdfec);border-color:#e9a6c4}
+.category-tile.theme-automotive{background:linear-gradient(110deg,#e9f8f1,#fff 60%,#d2f0e3);border-color:#8acdb0}
+.category-tile.theme-fashion{background:linear-gradient(110deg,#fff1e9,#fff 60%,#ffe0d0);border-color:#f1aa87}
+.category-tile.theme-kids{background:linear-gradient(110deg,#fffbe0,#fff 60%,#fff0b5);border-color:#e8ce69}
+.category-tile.theme-seasonal{background:linear-gradient(110deg,#edf5ff,#fff 60%,#dceaff);border-color:#a4c4ed}
 </style>
 </head>
 <body>
@@ -637,7 +648,7 @@ function categoryArt(category,extraClass=''){
 function categoryTile(category){
  const parent=category.parent_id?serverCategories.find(x=>String(x.id)===String(category.parent_id)):null;
  const context=parent?'الفئة ضمن '+parent.name:'القسم الرئيسي';
- return '<button class="category-tile" type="button" data-id="'+esc(category.id)+'" data-name="'+esc(category.name)+'" onclick="showCategoryProducts(this.dataset.name,this.dataset.id)">'+categoryArt(category)+'<span class="category-context">'+esc(context)+'</span><strong>'+esc(category.name)+'</strong></button>';
+ return '<button class="category-tile theme-'+categoryVisualKey(category)+'" type="button" data-id="'+esc(category.id)+'" data-name="'+esc(category.name)+'" onclick="showCategoryProducts(this.dataset.name,this.dataset.id)">'+categoryArt(category)+'<span class="category-context">'+esc(context)+'</span><strong>'+esc(category.name)+'</strong></button>';
 }
 function categoryBranch(category){
  const children=categoryChildren(category.id).filter(x=>x.is_active!==false);
