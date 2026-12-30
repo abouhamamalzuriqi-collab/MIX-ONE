@@ -53,12 +53,19 @@ let a=getAds().find(x=>x.id===id);if(!a)return;
 let pics=(a.photos&&a.photos.length?a.photos:(a.photo?[a.photo]:[]));
 let owned=JSON.parse(localStorage.getItem("mixone_demo_ads")||"[]").some(x=>x.id===id);
 document.getElementById("detailContent").innerHTML=
-'<div class="detail-pic" id="mainAdPhoto" style="'+(pics.length?'background:#111 url(\\''+pics[0]+'\\') center/contain no-repeat':'')+'">'+(pics.length?'':' '+a.emoji)+'</div>'+
-(pics.length>1?'<div style="display:flex;gap:7px;overflow:auto;margin:9px 0">'+pics.map((p,i)=>'<button type="button" onclick="document.getElementById(\\'mainAdPhoto\\').style.backgroundImage=\\'url(\\\\\\''+p+'\\\\\\')\\'" style="flex:0 0 62px;height:58px;border:1px solid #526779;border-radius:8px;background:#101820 url(\\''+p+'\\') center/cover"></button>').join("")+'</div>':'')+
+'<div class="detail-pic" id="mainAdPhoto">'+(pics.length?'':' '+escapeHtml(a.emoji||"📦"))+'</div>'+
+(pics.length>1?'<div id="adPhotoThumbs" style="display:flex;gap:7px;overflow:auto;margin:9px 0">'+pics.map((p,i)=>'<button type="button" class="photo-thumb" data-photo-index="'+i+'" aria-label="عرض الصورة '+(i+1)+'" style="flex:0 0 62px;height:58px;border:1px solid #526779;border-radius:8px;background:#101820 center/cover no-repeat"></button>').join("")+'</div>':'')+
 '<h2>'+escapeHtml(a.title)+'</h2><div class="price">'+money(a.price)+'</div><p>'+escapeHtml(a.description||"")+'</p><div class="detail-meta">القسم: '+escapeHtml(a.category)+' · المدينة: '+escapeHtml(a.city)+' · المعلن: '+escapeHtml(a.seller)+'</div>'+
 (a.phone?'<p><a class="btn" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/'+encodeURIComponent(normalizePhone(a.phone))+'">تواصل مع المعلن عبر واتساب</a></p>':'')+
 (owned?'<div style="display:flex;gap:8px;margin-top:14px"><button class="btn alt" onclick="editMyAd('+a.id+')">تعديل الإعلان</button><button class="btn ghost" onclick="deleteMyAd('+a.id+')">حذف الإعلان</button></div>':'')+
 '<div class="note">الإعلان تجريبي ومحفوظ على هذا الجهاز فقط.</div>';
+const main=document.getElementById("mainAdPhoto");
+if(pics.length){main.style.background='#111 center/contain no-repeat';main.style.backgroundImage='url("'+pics[0]+'")';}
+document.querySelectorAll("#adPhotoThumbs .photo-thumb").forEach(btn=>{
+const index=Number(btn.dataset.photoIndex);
+btn.style.backgroundImage='url("'+pics[index]+'")';
+btn.addEventListener("click",()=>{main.style.backgroundImage='url("'+pics[index]+'")';});
+});
 openModal("detailModal")
 }
 function editMyAd(id){
