@@ -648,7 +648,7 @@ function renderCategoryLanding(){
  if(!home||!landing||!productPanel)return;
  const searchTerm=(document.getElementById('search')?.value||'').trim();
  if(searchTerm||catalogView==='products'){home.classList.add('hidden');landing.classList.add('hidden');productPanel.classList.remove('hidden');return;}
- const roots=categoryChildren(null).filter(x=>x.is_active!==false&&x.show_on_home!==false).sort((a,b)=>Number(a.home_sort_order??a.sort_order??0)-Number(b.home_sort_order??b.sort_order??0));
+ const roots=categoryChildren(null).filter(x=>x.is_active!==false).sort((a,b)=>Number(a.home_sort_order??a.sort_order??0)-Number(b.home_sort_order??b.sort_order??0));
  const current=activeCategoryId==='all'?null:serverCategories.find(x=>String(x.id)===String(activeCategoryId));
  const children=current?categoryChildren(current.id).filter(x=>x.is_active!==false):[];
  if(current){
