@@ -718,11 +718,54 @@ body{
 .promo-deals .promo-icon{color:#ffb45c}
 .promo-bundles .promo-icon{color:#c8a6ff;background:#c8a6ff13;border-color:#c8a6ff44}
 @media(max-width:650px){.hero.promo-hero{padding:16px 13px 13px;margin-top:13px;border-radius:18px}.promo-head{gap:11px;min-height:82px}.promo-brand-mark{width:60px;height:60px;flex-basis:60px;border-radius:16px}.promo-mark{font-size:31px}.hero.promo-hero h1{font-size:22px}.hero.promo-hero p{font-size:11px}.promo-kicker{font-size:9px}.promo-spark{font-size:27px;left:2px}.promo-collections{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:13px}.promo-collection{padding:9px 8px;gap:7px;border-radius:12px}.promo-icon{width:30px;height:30px;flex-basis:30px;font-size:17px}.promo-collection b{font-size:11px}.promo-collection small{font-size:9px}.promo-collection i{font-size:18px}}
+
+/* Sliding account / admin / registration menu */
+.top{min-height:82px;padding:15px 5%;gap:14px}
+.brand-wrap{min-width:0}
+.brand{font-size:clamp(34px,4vw,44px);font-weight:950;letter-spacing:1.8px;line-height:1.05;text-shadow:0 2px 16px #f4a62a25}
+.brand span{color:var(--orange)}
+.brand-wrap .tag{font-size:14px;margin-top:7px;letter-spacing:.15px}
+.menu-toggle{display:inline-flex;align-items:center;gap:8px;min-width:108px;justify-content:center}
+.menu-toggle .action-icon{font-size:18px}
+.side-menu-backdrop{position:fixed;inset:0;z-index:9997;background:#03070dcc;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .26s ease,visibility .26s ease}
+.side-menu-backdrop.show{opacity:1;visibility:visible;pointer-events:auto}
+.store-side-menu{position:fixed;z-index:9998;top:0;right:0;width:min(340px,86vw);height:100vh;height:100dvh;padding:22px 18px;display:flex;flex-direction:column;gap:22px;background:linear-gradient(160deg,#1b2735,#0d131b 78%);border-left:1px solid #f4a62a66;box-shadow:-18px 0 48px #0009;transform:translate3d(110%,0,0);visibility:hidden;pointer-events:none;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s}
+.store-side-menu.open{transform:translate3d(0,0,0);visibility:visible;pointer-events:auto}
+.side-menu-head{display:flex;align-items:center;justify-content:space-between;padding:5px 2px 18px;border-bottom:1px solid #ffffff1c}
+.side-menu-head strong{display:block;font-size:25px;font-weight:950;letter-spacing:1.3px}
+.side-menu-head strong span{color:var(--orange)}
+.side-menu-head small{display:block;color:var(--muted);font-size:12px;margin-top:5px}
+.side-menu-close{width:38px;height:38px;border-radius:11px;background:#ffffff12;color:#fff;font-size:27px;line-height:1}
+.side-menu-links{display:flex;flex-direction:column;gap:11px}
+.side-menu-link{position:relative;display:flex;align-items:center;gap:13px;width:100%;min-height:62px;padding:12px 14px;text-align:right;color:#f5f7fa;background:linear-gradient(110deg,#202e3d,#172330);border:1px solid #3b4d61;border-radius:14px;font-size:16px;font-weight:800;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.side-menu-link:hover{transform:translateX(-3px);border-color:var(--orange);background:linear-gradient(110deg,#2a3948,#1b2937)}
+.side-menu-icon{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:11px;background:#f4a62a20;color:#ffc15b;font-size:22px}
+.side-menu-register{background:linear-gradient(110deg,#e99a22,#ffc15b);color:#17202a;border-color:#ffc15b}
+.side-menu-register .side-menu-icon{background:#17202a18;color:#17202a}
+.side-menu-foot{margin-top:auto;padding:14px 8px;border-top:1px solid #ffffff1c;text-align:center;color:#aab6c4;font-size:12px}
+.side-menu-open{overflow:hidden}
+@media(max-width:600px){.top{min-height:74px;padding:11px 4%}.brand{font-size:32px}.brand-wrap .tag{font-size:11px;margin-top:5px}.actions .btn{min-height:40px;padding:8px 10px;font-size:12px}.menu-toggle{min-width:84px}.actions{gap:6px}}
+
 </style>
 </head>
 <body>
-<header class="top"><div><div class="brand">MIX <span>ONE</span></div><div class="tag">كل احتياجاتك في متجر واحد</div></div><div class="actions"><button class="btn secondary" onclick="openCustomerAccount()"><span class="action-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.2 3.1-5 7-5s6.3 1.8 7 5"/></svg></span> حسابي</button><button class="btn secondary" onclick="openAdmin()"><span class="action-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.1h-2.6v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-1.8-1.8.1-.1A1.7 1.7 0 0 0 8 15a1.7 1.7 0 0 0-1.5-1H6.4v-2.6h.1A1.7 1.7 0 0 0 8 10a1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V5h2.6v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.1v2.6h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span> الإدارة</button><button class="btn" onclick="openCart()"><span class="action-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.5L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></span> السلة <span id="cartCount">0</span></button></div></header>
-<div class="customer-access-bar" style="position:relative"><button class="customer-access-btn" type="button" onclick="openCustomerAccount()">دخول / إنشاء حساب العميل</button><span id="customerMessageBadge" class="message-badge hidden" aria-label="رسائل جديدة">0</span></div>
+<header class="top">
+ <div class="brand-wrap"><div class="brand" aria-label="MIX ONE">MIX <span>ONE</span></div><div class="tag">كل احتياجاتك في متجر واحد</div></div>
+ <div class="actions">
+  <button class="btn" onclick="openCart()"><span class="action-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.5L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></span> السلة <span id="cartCount">0</span></button>
+  <button class="btn secondary menu-toggle" type="button" onclick="toggleStoreSideMenu()" aria-controls="storeSideMenu" aria-expanded="false"><span class="action-icon" aria-hidden="true">☰</span> القائمة</button>
+ </div>
+</header>
+<div class="side-menu-backdrop" id="sideMenuBackdrop" onclick="closeStoreSideMenu()" aria-hidden="true"></div>
+<aside class="store-side-menu" id="storeSideMenu" aria-label="القائمة الجانبية" aria-hidden="true">
+ <div class="side-menu-head"><div><strong>MIX <span>ONE</span></strong><small>القائمة الرئيسية</small></div><button class="side-menu-close" type="button" onclick="closeStoreSideMenu()" aria-label="إغلاق القائمة">×</button></div>
+ <nav class="side-menu-links">
+  <button class="side-menu-link" type="button" onclick="closeStoreSideMenu();openCustomerAccount()"><span class="side-menu-icon">♙</span><span>حسابي</span><span id="customerMessageBadge" class="message-badge hidden" aria-label="رسائل جديدة">0</span></button>
+  <button class="side-menu-link" type="button" onclick="closeStoreSideMenu();openAdmin()"><span class="side-menu-icon">⚙</span><span>الإدارة</span></button>
+  <button class="side-menu-link side-menu-register" type="button" onclick="openCustomerRegister()"><span class="side-menu-icon">＋</span><span>إنشاء حساب</span></button>
+ </nav>
+ <div class="side-menu-foot">تسوّق بذكاء مع MIX ONE</div>
+</aside>
 <section class="hero promo-hero" aria-label="عروض ومختارات MIX ONE">
  <div class="promo-head">
   <div class="promo-brand-mark" aria-hidden="true"><span class="promo-mark">M</span><span class="promo-mark-line"></span><small>ONE</small></div>
@@ -1322,6 +1365,32 @@ async function customerRequest(path,options={}){
  if(!response.ok)throw new Error(data?.message||data?.msg||data?.details||raw||('HTTP '+response.status));
  return data;
 }
+function toggleStoreSideMenu(){
+ const menu=document.getElementById('storeSideMenu');
+ const backdrop=document.getElementById('sideMenuBackdrop');
+ const toggle=document.querySelector('.menu-toggle');
+ const opening=!menu.classList.contains('open');
+ menu.classList.toggle('open',opening);
+ backdrop.classList.toggle('show',opening);
+ menu.setAttribute('aria-hidden',String(!opening));
+ toggle?.setAttribute('aria-expanded',String(opening));
+ document.body.classList.toggle('side-menu-open',opening);
+}
+function closeStoreSideMenu(){
+ const menu=document.getElementById('storeSideMenu');
+ const backdrop=document.getElementById('sideMenuBackdrop');
+ const toggle=document.querySelector('.menu-toggle');
+ menu?.classList.remove('open');backdrop?.classList.remove('show');
+ menu?.setAttribute('aria-hidden','true');toggle?.setAttribute('aria-expanded','false');
+ document.body.classList.remove('side-menu-open');
+}
+function openCustomerRegister(){
+ closeStoreSideMenu();
+ showModal('customerModal');
+ syncCustomerAuthTabs();
+ showCustomerAuth('register');
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeStoreSideMenu();});
 function openCustomerAccount(){
  showModal('customerModal');
  syncCustomerAuthTabs();
@@ -1329,7 +1398,7 @@ function openCustomerAccount(){
  else showCustomerAuth('login');
 }
 function renderCustomerProfile(){
- const accessButton=document.querySelector('.customer-access-btn');if(accessButton)accessButton.textContent='حسابي';
+ // Account access is now grouped in the sliding side menu.
  document.getElementById('customerAuthView').classList.add('hidden');
  document.getElementById('customerProfileView').classList.remove('hidden');
  document.getElementById('customerWelcome').textContent='مرحباً '+(customerProfile.display_name||'')+(customerProfile.is_blocked?' — حسابك موقوف عن إرسال طلبات جديدة، ويمكنك مراجعة طلباتك السابقة. سبب الإيقاف: '+(customerProfile.block_reason||'يرجى التواصل مع الإدارة.'):'');
