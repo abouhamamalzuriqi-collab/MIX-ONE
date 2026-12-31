@@ -104,3 +104,27 @@ test("security headers are present on rejected-origin and API error responses", 
     assert.equal(response.headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=()");
   }
 });
+
+test("preflight rejects non-read methods and unapproved request headers", async () => {
+  const env = { APP_ORIGIN: "https://mix-one-yemen.web.app" };
+  const post = await worker.fetch(request("/api/listings", {
+    method: "OPTIONS",
+    headers: {
+      Origin: env.APP_ORIGIN,
+      "Access-Control-Request-Method": "POST",
+    },
+  }), env);
+  assert.equal(post.status, 403);
+  assert.equal((await post.json()).error, "preflight_not_allowed");
+
+  const customHeader = await worker.fetch(request("/api/listings", {
+    method: "OPTIONS",
+    headers: {
+      Origin: env.APP_ORIGIN,
+      "Access-Control-Request-Method": "GET",
+      "Access-Control-Request-Headers": "x-unapproved-header",
+    },
+  }), env);
+  assert.equal(customHeader.status, 403);
+  assert.equal((await customHeader.json()).error, "preflight_not_allowed");
+});
