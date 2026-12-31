@@ -29,7 +29,7 @@ function json(data, status = 200, extraHeaders = {}) {
 export async function readBoundedJson(request, maxBytes = 4096) {
   const declared = request.headers.get("Content-Length");
   if (declared !== null) {
-    if (!/^\\d+$/.test(declared)) return { ok: false, status: 400, error: "invalid_request" };
+    if (!/^\d+$/.test(declared)) return { ok: false, status: 400, error: "invalid_request" };
     if (Number(declared) > maxBytes) return { ok: false, status: 413, error: "request_too_large" };
   }
   if (!request.body) return { ok: false, status: 400, error: "invalid_json" };
