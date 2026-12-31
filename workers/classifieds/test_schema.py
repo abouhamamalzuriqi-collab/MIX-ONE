@@ -271,5 +271,72 @@ class ClassifiedsSchemaTests(unittest.TestCase):
         self.assertIn(("terms", "terms-v1"), accepted)
 
 
+    def add_report(self, report_id="report-000000000001"):
+        self.db.execute(
+            """INSERT INTO classified_reports
+               (id, listing_id, reporter_id, reason_code, details)
+               VALUES(?, 'listing-000000000001', 'u1', 'prohibited_item',
+                      'Contains a prohibited item')""",
+            (report_id,),
+        )
+        self.db.commit()
+
+    def test_reporter_cannot_open_duplicate_active_reports_for_same_listing(self):
+        self.add_report()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                """INSERT INTO classified_reports
+                   (id, listing_id, reporter_id, reason_code)
+                   VALUES('report-000000000002', 'listing-000000000001',
+                          'u1', 'spam')"""
+            )
+
+    def test_reporter_can_report_again_after_prior_report_is_closed(self):
+        self.add_report()
+        self.db.execute(
+            """UPDATE classified_reports
+               SET status='resolved', resolved_by='u1',
+                   resolution_reason='Reviewed and actioned'
+               WHERE id='report-000000000001'"""
+        )
+        self.db.execute(
+            """INSERT INTO classified_reports
+               (id, listing_id, reporter_id, reason_code)
+               VALUES('report-000000000002', 'listing-000000000001',
+                      'u1', 'new_evidence')"""
+        )
+        self.db.commit()
+        count = self.db.execute(
+            "SELECT COUNT(*) FROM classified_reports WHERE reporter_id='u1'"
+        ).fetchone()[0]
+        self.assertEqual(count, 2)
+
+    def test_report_evidence_cannot_be_rewritten_or_deleted(self):
+        self.add_report()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE classified_reports SET details='Changed evidence' "
+                "WHERE id='report-000000000001'"
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "DELETE FROM classified_reports WHERE id='report-000000000001'"
+            )
+
+    def test_report_cannot_be_closed_without_reviewer_and_resolution_reason(self):
+        self.add_report()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE classified_reports SET status='resolved' "
+                "WHERE id='report-000000000001'"
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                """UPDATE classified_reports SET status='dismissed',
+                   resolved_by='u1', resolution_reason='   '
+                   WHERE id='report-000000000001'"""
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
