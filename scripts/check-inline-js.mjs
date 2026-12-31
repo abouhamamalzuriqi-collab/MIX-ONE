@@ -34,6 +34,7 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
   requireCondition(html.includes('policyVersion') && html.includes('policyAcceptedAt'), 'current privacy/terms consent version and timestamp must be enforced');
   requireCondition(html.includes('function requireDemoLogin') && html.includes('function requireSellerRole'), 'login and seller capability gates must exist');
   requireCondition(html.includes('function inspectDemoAdText') && html.includes('normalizeModerationText'), 'listing title and description must pass the prohibited-content text gate');
+  requireCondition(html.includes('function isDemoAdTextAllowed(ad)') && html.includes('filter(isDemoAdTextAllowed)'), 'unsafe demo listings must be excluded from every catalogue render, including seed and locally stored ads');
   const moderationStart = html.indexOf('function normalizeModerationText(value){');
   const moderationEnd = html.indexOf('function validateDemoAdFields(', moderationStart);
   const moderationSource = moderationStart >= 0 && moderationEnd > moderationStart
