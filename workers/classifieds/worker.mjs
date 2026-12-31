@@ -272,6 +272,9 @@ export default {
           return withCors(json({ error: "report_already_closed" }, 409), request, env);
         }
         const nextStatus = payload.status;
+        if (current.status === nextStatus) {
+          return withCors(json({ error: "report_status_unchanged" }, 409), request, env);
+        }
         const reason = payload.reason.trim();
         const closed = nextStatus === "resolved" || nextStatus === "dismissed";
         const update = await env.CLASSIFIEDS_DB.prepare(`
