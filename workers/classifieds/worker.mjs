@@ -185,6 +185,113 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/admin/reports" && request.method === "GET") {
+      const authorization = await authenticateClassifiedsRequest(request, env);
+      if (!authorization.ok) {
+        return withCors(json({ error: authorization.error }, authorization.status), request, env);
+      }
+      if (!authorization.user.isAdmin) {
+        return withCors(json({ error: "admin_required" }, 403), request, env);
+      }
+      if (!env.CLASSIFIEDS_DB) {
+        return withCors(json({ error: "backend_not_configured" }, 503), request, env);
+      }
+      const status = url.searchParams.get("status") || "open";
+      if (!["open", "triaged", "resolved", "dismissed", "all"].includes(status)) {
+        return withCors(json({ error: "invalid_status_filter" }, 400), request, env);
+      }
+      const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 30, 1), 100);
+      try {
+        const statement = status === "all"
+          ? `SELECT r.id, r.listing_id, r.reporter_id, r.reason_code, r.details,
+                    r.status, r.resolution_reason, r.resolved_by, r.created_at,
+                    r.updated_at, l.title AS listing_title, l.city_code
+             FROM classified_reports r
+             JOIN classified_listings l ON l.id = r.listing_id
+             ORDER BY CASE r.status WHEN 'open' THEN 0 WHEN 'triaged' THEN 1 ELSE 2 END,
+                      r.created_at DESC LIMIT ?`
+          : `SELECT r.id, r.listing_id, r.reporter_id, r.reason_code, r.details,
+                    r.status, r.resolution_reason, r.resolved_by, r.created_at,
+                    r.updated_at, l.title AS listing_title, l.city_code
+             FROM classified_reports r
+             JOIN classified_listings l ON l.id = r.listing_id
+             WHERE r.status = ?
+             ORDER BY r.created_at DESC LIMIT ?`;
+        const result = status === "all"
+          ? await env.CLASSIFIEDS_DB.prepare(statement).bind(limit).all()
+          : await env.CLASSIFIEDS_DB.prepare(statement).bind(status, limit).all();
+        return withCors(json({ reports: result.results || [] }), request, env);
+      } catch {
+        return withCors(json({ error: "temporarily_unavailable" }, 503), request, env);
+      }
+    }
+
+    const reviewMatch = url.pathname.match(/^\/api\/admin\/reports\/([a-f0-9-]{16,64})$/i);
+    if (reviewMatch && request.method === "PATCH") {
+      const authorization = await authenticateClassifiedsRequest(request, env);
+      if (!authorization.ok) {
+        return withCors(json({ error: authorization.error }, authorization.status), request, env);
+      }
+      if (!authorization.user.isAdmin) {
+        return withCors(json({ error: "admin_required" }, 403), request, env);
+      }
+      if (!env.CLASSIFIEDS_DB) {
+        return withCors(json({ error: "backend_not_configured" }, 503), request, env);
+      }
+      const contentType = request.headers.get("Content-Type") || "";
+      if (!contentType.toLowerCase().includes("application/json")) {
+        return withCors(json({ error: "invalid_request" }, 400), request, env);
+      }
+      let payload;
+      try {
+        const rawBody = await request.text();
+        if (new TextEncoder().encode(rawBody).byteLength > 4096) {
+          return withCors(json({ error: "request_too_large" }, 413), request, env);
+        }
+        payload = JSON.parse(rawBody);
+      } catch {
+        return withCors(json({ error: "invalid_json" }, 400), request, env);
+      }
+      if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
+          !["triaged", "resolved", "dismissed"].includes(payload.status) ||
+          typeof payload.reason !== "string" || payload.reason.trim().length < 3 ||
+          payload.reason.trim().length > 1000) {
+        return withCors(json({ error: "invalid_review" }, 400), request, env);
+      }
+      try {
+        const reportId = reviewMatch[1];
+        const current = await env.CLASSIFIEDS_DB.prepare(
+          "SELECT status FROM classified_reports WHERE id = ? LIMIT 1",
+        ).bind(reportId).first();
+        if (!current) return withCors(json({ error: "report_not_found" }, 404), request, env);
+        if (!["open", "triaged"].includes(current.status)) {
+          return withCors(json({ error: "report_already_closed" }, 409), request, env);
+        }
+        const nextStatus = payload.status;
+        const reason = payload.reason.trim();
+        const closed = nextStatus === "resolved" || nextStatus === "dismissed";
+        const eventId = crypto.randomUUID();
+        await env.CLASSIFIEDS_DB.batch([
+          env.CLASSIFIEDS_DB.prepare(`
+            UPDATE classified_reports
+            SET status = ?, resolved_by = ?, resolution_reason = ?,
+                updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+            WHERE id = ? AND status IN ('open','triaged')
+          `).bind(nextStatus, closed ? authorization.user.userId : null,
+            closed ? reason : null, reportId),
+          env.CLASSIFIEDS_DB.prepare(`
+            INSERT INTO classified_report_review_events
+              (id, report_id, reviewer_id, from_status, to_status, review_reason)
+            VALUES (?, ?, ?, ?, ?, ?)
+          `).bind(eventId, reportId, authorization.user.userId,
+            current.status, nextStatus, reason),
+        ]);
+        return withCors(json({ report: { id: reportId, status: nextStatus } }), request, env);
+      } catch {
+        return withCors(json({ error: "temporarily_unavailable" }, 503), request, env);
+      }
+    }
+
     // No create/update/delete listing endpoint is enabled until trusted auth,
     // private media quarantine and a validated moderation adapter exist.
     if (request.method !== "GET") {
