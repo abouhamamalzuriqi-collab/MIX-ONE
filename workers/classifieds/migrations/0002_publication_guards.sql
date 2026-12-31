@@ -99,3 +99,27 @@ WHEN NOT EXISTS (
 BEGIN
   SELECT RAISE(ABORT, 'moderation decision content version is stale');
 END;
+
+-- Adding or removing a photo changes the media set and invalidates the
+-- listing-level approval, even if the remaining photos were approved.
+CREATE TRIGGER IF NOT EXISTS classified_image_insert_invalidates_listing
+AFTER INSERT ON classified_listing_images
+BEGIN
+  UPDATE classified_listings
+  SET moderation_status = 'pending_review',
+      listing_status = 'pending',
+      content_version = content_version + 1,
+      updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+  WHERE id = NEW.listing_id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS classified_image_delete_invalidates_listing
+AFTER DELETE ON classified_listing_images
+BEGIN
+  UPDATE classified_listings
+  SET moderation_status = 'pending_review',
+      listing_status = 'pending',
+      content_version = content_version + 1,
+      updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+  WHERE id = OLD.listing_id;
+END;
