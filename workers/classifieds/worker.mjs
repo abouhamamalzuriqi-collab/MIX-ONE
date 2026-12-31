@@ -144,7 +144,7 @@ export default {
         "prohibited_item", "fraud_or_scam", "counterfeit", "misleading",
         "inappropriate_content", "wrong_category", "spam", "other",
       ]);
-      if (!/^[a-f0-9-]{16,64}$/i.test(listingId) ||
+      if (!/^[a-z0-9_-]{16,64}$/i.test(listingId) ||
           !allowedReasons.has(reasonCode) || details.length > 1000 ||
           (payload.details !== undefined && typeof payload.details !== "string")) {
         return withCors(json({ error: "invalid_report" }, 400), request, env);
