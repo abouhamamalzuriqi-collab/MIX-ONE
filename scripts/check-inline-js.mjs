@@ -34,6 +34,25 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
   requireCondition(html.includes('policyVersion') && html.includes('policyAcceptedAt'), 'current privacy/terms consent version and timestamp must be enforced');
   requireCondition(html.includes('function requireDemoLogin') && html.includes('function requireSellerRole'), 'login and seller capability gates must exist');
   requireCondition(html.includes('function inspectDemoAdText') && html.includes('normalizeModerationText'), 'listing title and description must pass the prohibited-content text gate');
+  const moderationStart = html.indexOf('function normalizeModerationText(value){');
+  const moderationEnd = html.indexOf('function validateDemoAdFields(', moderationStart);
+  const moderationSource = moderationStart >= 0 && moderationEnd > moderationStart
+    ? html.slice(moderationStart, moderationEnd)
+    : '';
+  requireCondition(!!moderationSource && moderationSource.includes('function inspectDemoAdText'), 'moderation normalizer and text gate source must be extractable for tests');
+  if (moderationSource) {
+    const moderationContext = {};
+    new Script(moderationSource + '\\nthis.inspectDemoAdText = inspectDemoAdText; this.normalizeModerationText = normalizeModerationText;',
+      { filename: 'classified-ad-moderation.js' }).runInNewContext(moderationContext);
+    const inspect = moderationContext.inspectDemoAdText;
+    let blocked = false;
+    try { inspect('مُخَدِّرات', ''); } catch { blocked = true; }
+    requireCondition(blocked, 'Arabic diacritics must not bypass the prohibited-goods text gate');
+    blocked = false;
+    try { inspect('هاتف ذكي مستعمل', 'بحالة جيدة ويعمل بصورة ممتازة'); } catch { blocked = true; }
+    requireCondition(!blocked, 'ordinary product titles and descriptions must pass the text gate');
+    requireCondition(moderationContext.normalizeModerationText('أإآىة') === 'ااايه', 'Arabic letter variants must normalize consistently');
+  }
   requireCondition((html.match(/inspectDemoAdText\(title,description\)/g) || []).length >= 2, 'new listings and edits must both run the prohibited-content text gate');
   requireCondition(html.includes('فحص الصور الآلي غير متاح في هذه النسخة التجريبية') && html.includes('سيعاد فحص كل صورة على الخادم'), 'the prototype must disclose that server-side image moderation is not yet available');
   requireCondition(html.includes('function startContact') && html.includes('function openAdd'), 'buyer contact and seller listing flows must exist');
