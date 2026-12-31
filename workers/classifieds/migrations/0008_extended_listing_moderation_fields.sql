@@ -4,7 +4,7 @@
 
 ALTER TABLE classified_listings ADD COLUMN subcategory TEXT;
 ALTER TABLE classified_listings ADD COLUMN tags_json TEXT NOT NULL DEFAULT '[]'
-  CHECK(json_valid(tags_json) AND json_type(tags_json) = 'array');
+  CHECK(CASE WHEN json_valid(tags_json) THEN json_type(tags_json) = 'array' ELSE 0 END);
 ALTER TABLE classified_listings ADD COLUMN condition TEXT;
 ALTER TABLE classified_listings ADD COLUMN unit TEXT;
 ALTER TABLE classified_listings ADD COLUMN brand TEXT;
@@ -13,7 +13,7 @@ ALTER TABLE classified_listings ADD COLUMN location TEXT;
 ALTER TABLE classified_listings ADD COLUMN delivery_terms TEXT;
 ALTER TABLE classified_listings ADD COLUMN payment_terms TEXT;
 ALTER TABLE classified_listings ADD COLUMN custom_fields_json TEXT NOT NULL DEFAULT '{}'
-  CHECK(json_valid(custom_fields_json) AND json_type(custom_fields_json) = 'object');
+  CHECK(CASE WHEN json_valid(custom_fields_json) THEN json_type(custom_fields_json) = 'object' ELSE 0 END);
 
 -- Any seller-editable text change invalidates the previous moderation decision.
 CREATE TRIGGER IF NOT EXISTS classified_listing_extended_content_change_rechecks
