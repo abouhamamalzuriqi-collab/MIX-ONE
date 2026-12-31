@@ -488,5 +488,40 @@ class ClassifiedsSchemaTests(unittest.TestCase):
         self.assertEqual(count, 0)
 
 
+    def test_combined_core_and_extended_edit_increments_version_once(self):
+        self.add_image()
+        self.approve_current_media_and_listing()
+        self.db.execute(
+            """UPDATE classified_listings
+               SET title='Changed title', brand='Changed brand'
+               WHERE id='listing-000000000001'"""
+        )
+        status, listing_status, version = self.db.execute(
+            "SELECT moderation_status, listing_status, content_version "
+            "FROM classified_listings WHERE id='listing-000000000001'"
+        ).fetchone()
+        self.assertEqual((status, listing_status, version),
+                         ("pending_review", "pending", 3))
+
+    def test_seller_name_change_rechecks_every_owned_listing(self):
+        self.db.execute(
+            """INSERT INTO classified_listings
+               (id, owner_id, title, description, category, city_code, policy_version)
+               VALUES('listing-000000000002', 'u1', 'Second item',
+                      'Second description', 'home', 'aden', 'v1')"""
+        )
+        self.db.execute(
+            "UPDATE classified_profiles SET display_name='New seller name' WHERE user_id='u1'"
+        )
+        rows = self.db.execute(
+            """SELECT id, moderation_status, listing_status, content_version
+               FROM classified_listings WHERE owner_id='u1' ORDER BY id"""
+        ).fetchall()
+        self.assertEqual(rows, [
+            ("listing-000000000001", "pending_review", "pending", 2),
+            ("listing-000000000002", "pending_review", "pending", 2),
+        ])
+
+
 if __name__ == "__main__":
     unittest.main()
