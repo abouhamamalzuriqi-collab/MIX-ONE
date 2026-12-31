@@ -13,9 +13,12 @@ async function signedToken(claimOverrides = {}) {
     hash: "SHA-256",
   }, true, ["sign", "verify"]);
   const spki = await webcrypto.subtle.exportKey("spki", pair.publicKey);
-  const pem = "-----BEGIN PUBLIC KEY-----\n" +
-    Buffer.from(spki).toString("base64").match(/.{1,64}/g).join("\n") +
-    "\n-----END PUBLIC KEY-----";
+  const pem = "-----BEGIN PUBLIC KEY-----
+" +
+    Buffer.from(spki).toString("base64").match(/.{1,64}/g).join("
+") +
+    "
+-----END PUBLIC KEY-----";
   const encode = value => Buffer.from(encoder.encode(JSON.stringify(value))).toString("base64url");
   const input = encode({ alg: "RS256", typ: "JWT" }) + "." + encode({
     iss: "https://identity.example",
@@ -35,7 +38,8 @@ async function signedToken(claimOverrides = {}) {
     AUTH_AUDIENCE: "mix-one-classifieds",
   };
 }
-\nfunction request(path, options = {}) {
+
+function request(path, options = {}) {
   return new Request("https://classifieds-api.example" + path, options);
 }
 
@@ -187,7 +191,8 @@ test("account endpoint never accepts writes", async () => {
   const response = await worker.fetch(request("/api/me", { method: "POST" }), {});
   assert.equal(response.status, 503);
   assert.equal((await response.json()).error, "publishing_disabled");
-});\n
+});
+
 test("valid signed identity is resolved from trusted profile and consent rows", async () => {
   const auth = await signedToken();
   const db = {
