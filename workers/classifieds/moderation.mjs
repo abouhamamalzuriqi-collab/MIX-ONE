@@ -81,17 +81,42 @@ export function evaluateListingModeration(input = {}) {
     ["payment_terms", input.paymentTerms],
   ];
 
-  const customFields = input.customFields && typeof input.customFields === "object"
-    ? Object.entries(input.customFields).flatMap(([key, value]) => {
-        const values = Array.isArray(value) ? value : [value];
-        return [
-          ["custom_field_names", key],
-          ...values
-            .filter(item => typeof item === "string" || typeof item === "number")
-            .map(item => [`custom_fields.${key}`, item]),
-        ];
-      })
-    : [];
+  const customFields = [];
+  let customFieldNodes = 0;
+  let customFieldsTooComplex = false;
+  const visitCustomField = (value, path, depth) => {
+    customFieldNodes += 1;
+    if (customFieldNodes > 200 || depth > 8) {
+      customFieldsTooComplex = true;
+      return;
+    }
+    if (typeof value === "string" || typeof value === "number") {
+      customFields.push([path, value]);
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach((item, index) => visitCustomField(item, `${path}[${index}]`, depth + 1));
+      return;
+    }
+    if (value && typeof value === "object") {
+      for (const [key, item] of Object.entries(value)) {
+        customFields.push(["custom_field_names", key]);
+        visitCustomField(item, `${path}.${key}`, depth + 1);
+        if (customFieldsTooComplex) return;
+      }
+    }
+  };
+
+  if (input.customFields && typeof input.customFields === "object" && !Array.isArray(input.customFields)) {
+    for (const [key, value] of Object.entries(input.customFields)) {
+      customFields.push(["custom_field_names", key]);
+      visitCustomField(value, `custom_fields.${key}`, 0);
+      if (customFieldsTooComplex) break;
+    }
+  }
+  if (customFieldsTooComplex) {
+    return { status: "review_required", reason_code: "custom_fields_too_complex" };
+  }
 
   for (const [field, value] of [...fields, ...customFields]) {
     const term = containsBlockedTerm(value);
