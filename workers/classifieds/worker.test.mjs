@@ -13,9 +13,9 @@ async function signedToken(claimOverrides = {}) {
     hash: "SHA-256",
   }, true, ["sign", "verify"]);
   const spki = await webcrypto.subtle.exportKey("spki", pair.publicKey);
-  const pem = "-----BEGIN PUBLIC KEY-----\\n" +
-    Buffer.from(spki).toString("base64").match(/.{1,64}/g).join("\\n") +
-    "\\n-----END PUBLIC KEY-----";
+  const pem = "-----BEGIN PUBLIC KEY-----\n" +
+    Buffer.from(spki).toString("base64").match(/.{1,64}/g).join("\n") +
+    "\n-----END PUBLIC KEY-----";
   const encode = value => Buffer.from(encoder.encode(JSON.stringify(value))).toString("base64url");
   const input = encode({ alg: "RS256", typ: "JWT" }) + "." + encode({
     iss: "https://identity.example",
