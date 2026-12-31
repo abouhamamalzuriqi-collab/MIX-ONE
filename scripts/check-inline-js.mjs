@@ -87,7 +87,7 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
     requireCondition(moderationContext.normalizeModerationText('مخ\u200Bدرات') === 'مخدرات', 'zero-width formatting characters must be removed before moderation');
     requireCondition(moderationContext.normalizeModerationText('١٢٣ ۱۲۳') === '123 123', 'Arabic-Indic and Persian digits must normalize consistently');
   }
-  requireCondition((html.match(/inspectDemoAdText\(title,description,String\(f\.get\("category"\)\|\|""\)\)/g) || []).length >= 2, 'new listings and edits must screen title, description, and category labels');
+  requireCondition((html.match(/inspectDemoAdText\(title,description,\[f\.get\("category"\),f\.get\("city"\),seller\]\.map\(value=>String\(value\|\|""\)\)\.join\(" "\)\)/g) || []).length >= 2, 'new listings and edits must screen title, description, category, city, and seller name');
   const visibilityStart = html.indexOf('function isDemoAdTextAllowed(ad){');
   const visibilityEnd = html.indexOf('function getAds(){', visibilityStart);
   const visibilitySource = visibilityStart >= 0 && visibilityEnd > visibilityStart
@@ -104,6 +104,14 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
     requireCondition(
       moderationContext.isDemoAdTextAllowed({title:'أثاث غرفة نوم',description:'سرير بحالة جيدة',category:'أثاث'}) === true,
       'safe demo listings must remain visible in catalogue results'
+    );
+    requireCondition(
+      moderationContext.isDemoAdTextAllowed({title:'هاتف مستعمل',description:'بحالة جيدة',category:'إلكترونيات',seller:'مخدرات للبيع'}) === false,
+      'prohibited seller-name text must hide a listing from catalogue results'
+    );
+    requireCondition(
+      moderationContext.isDemoAdTextAllowed({title:'هاتف مستعمل',description:'بحالة جيدة',category:'إلكترونيات',city:'مدينة لبيع الأسلحة'}) === false,
+      'prohibited city or location text must hide a listing from catalogue results'
     );
   }
 
