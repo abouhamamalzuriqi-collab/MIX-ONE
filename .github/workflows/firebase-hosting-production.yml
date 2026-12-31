@@ -4,6 +4,11 @@ on:
   push:
     branches:
       - main
+    # Deploy only when the public storefront itself changes.
+    # Backend, moderation, docs and workflow-only commits must not publish.
+    paths:
+      - "index.html"
+      - "assets/**"
 
 permissions:
   contents: read
