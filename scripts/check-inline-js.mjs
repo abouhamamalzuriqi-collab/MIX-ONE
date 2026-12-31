@@ -55,6 +55,12 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
     try { inspect('إعلان شرموطة', ''); } catch { blocked = true; }
     requireCondition(blocked, 'explicit obscene insults must be rejected');
     blocked = false;
+    try { inspect('منتج معروض', 'وصف عادي', 'مخدرات'); } catch { blocked = true; }
+    requireCondition(blocked, 'prohibited category or seller-provided label text must be rejected');
+    blocked = false;
+    try { inspect('منتج منزلي', 'وصف عادي', 'أثاث ومنزل'); } catch { blocked = true; }
+    requireCondition(!blocked, 'safe category labels must pass moderation');
+    blocked = false;
     try { inspect('أثاث غرفة نوم', 'سرير ومخدة بحالة ممتازة'); } catch { blocked = true; }
     requireCondition(!blocked, 'ordinary home and bedding listings must remain publishable');
     blocked = false;
@@ -65,7 +71,7 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
     requireCondition(!blocked, 'ordinary product titles and descriptions must pass the text gate');
     requireCondition(moderationContext.normalizeModerationText('أإآىة') === 'ااايه', 'Arabic letter variants must normalize consistently');
   }
-  requireCondition((html.match(/inspectDemoAdText\(title,description\)/g) || []).length >= 2, 'new listings and edits must both run the prohibited-content text gate');
+  requireCondition((html.match(/inspectDemoAdText\(title,description,String\(f\.get\("category"\)\|\|""\)\)/g) || []).length >= 2, 'new listings and edits must screen title, description, and category labels');
   requireCondition(html.includes('فحص الصور الآلي غير متاح في هذه النسخة التجريبية') && html.includes('سيعاد فحص كل صورة على الخادم'), 'the prototype must disclose that server-side image moderation is not yet available');
   requireCondition(html.includes('function startContact') && html.includes('function openAdd'), 'buyer contact and seller listing flows must exist');
   requireCondition(html.includes('إبلاغ عن الإعلان') && html.includes('function shareAd'), 'report and share listing actions must exist');
