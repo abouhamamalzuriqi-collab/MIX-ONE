@@ -95,7 +95,7 @@ export function evaluateListingModeration(input = {}) {
       return;
     }
     if (Array.isArray(value)) {
-      value.forEach((item, index) => visitCustomField(item, `${path}[${index}]`, depth + 1));
+      value.forEach(item => visitCustomField(item, path, depth + 1));
       return;
     }
     if (value && typeof value === "object") {
