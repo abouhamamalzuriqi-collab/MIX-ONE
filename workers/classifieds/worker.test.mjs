@@ -1,0 +1,77 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker, { PUBLIC_LISTING_SQL } from "./worker.mjs";
+
+function request(path, options = {}) {
+  return new Request("https://classifieds-api.example" + path, options);
+}
+
+test("health endpoint is available without database bindings", async () => {
+  const response = await worker.fetch(request("/health"), {});
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).ok, true);
+});
+
+test("unknown browser origins are rejected", async () => {
+  const response = await worker.fetch(request("/api/listings", {
+    headers: { Origin: "https://attacker.example" },
+  }), { APP_ORIGIN: "https://mix-one-yemen.web.app" });
+  assert.equal(response.status, 403);
+});
+
+test("publishing remains disabled even if a database binding exists", async () => {
+  const response = await worker.fetch(request("/api/listings", { method: "POST" }), {
+    CLASSIFIEDS_DB: {},
+  });
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error, "publishing_disabled");
+});
+
+test("public reads fail closed when the isolated database is not configured", async () => {
+  const response = await worker.fetch(request("/api/listings"), {});
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error, "backend_not_configured");
+});
+
+test("public listing query excludes pending, rejected and incomplete image sets", () => {
+  assert.match(PUBLIC_LISTING_SQL, /l\.listing_status = 'active'/);
+  assert.match(PUBLIC_LISTING_SQL, /l\.moderation_status = 'approved'/);
+  assert.match(PUBLIC_LISTING_SQL, /i\.media_status != 'approved'/);
+  assert.match(PUBLIC_LISTING_SQL, /NOT EXISTS/);
+  assert.match(PUBLIC_LISTING_SQL, /EXISTS/);
+});
+
+test("database errors and exhausted quotas return unavailable, never demo content", async () => {
+  const db = {
+    prepare() {
+      return {
+        bind() {
+          return {
+            async all() { throw new Error("quota exceeded"); },
+          };
+        },
+      };
+    },
+  };
+  const response = await worker.fetch(request("/api/listings"), { CLASSIFIEDS_DB: db });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "temporarily_unavailable" });
+});
+
+test("public listing limit is bounded to 50", async () => {
+  let boundLimit;
+  const db = {
+    prepare(sql) {
+      assert.match(sql, /ORDER BY l\.created_at DESC LIMIT \?/);
+      return {
+        bind(limit) {
+          boundLimit = limit;
+          return { async all() { return { results: [] }; } };
+        },
+      };
+    },
+  };
+  const response = await worker.fetch(request("/api/listings?limit=9999"), { CLASSIFIEDS_DB: db });
+  assert.equal(response.status, 200);
+  assert.equal(boundLimit, 50);
+});
