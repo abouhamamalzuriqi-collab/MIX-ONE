@@ -99,7 +99,7 @@ class ClassifiedsSchemaTests(unittest.TestCase):
         ).fetchone()
         self.assertEqual((status, listing_status, version), ("pending_review", "pending", 3))
 
-    def test_adding_or_removing_photo_invalidates_listing_approval(self):
+    def test_adding_photo_invalidates_listing_approval(self):
         self.add_image()
         self.approve_current_media_and_listing()
         self.add_image("image-000000000002", "quarantine/b")
@@ -108,6 +108,18 @@ class ClassifiedsSchemaTests(unittest.TestCase):
             "WHERE id='listing-000000000001'"
         ).fetchone()
         self.assertEqual((status, listing_status), ("pending_review", "pending"))
+
+    def test_removing_photo_invalidates_listing_approval(self):
+        self.add_image()
+        self.approve_current_media_and_listing()
+        self.db.execute(
+            "DELETE FROM classified_listing_images WHERE id='image-000000000001'"
+        )
+        status, listing_status, version = self.db.execute(
+            "SELECT moderation_status, listing_status, content_version "
+            "FROM classified_listings WHERE id='listing-000000000001'"
+        ).fetchone()
+        self.assertEqual((status, listing_status, version), ("pending_review", "pending", 3))
 
     def test_replacing_photo_bytes_quarantines_it_and_rechecks_listing(self):
         self.add_image()
@@ -125,8 +137,13 @@ class ClassifiedsSchemaTests(unittest.TestCase):
             "SELECT listing_status, moderation_status FROM classified_listings "
             "WHERE id='listing-000000000001'"
         ).fetchone()
+        version = self.db.execute(
+            "SELECT content_version FROM classified_listings "
+            "WHERE id='listing-000000000001'"
+        ).fetchone()[0]
         self.assertEqual(media_status, "quarantined")
         self.assertEqual((listing_status, review_status), ("pending", "pending_review"))
+        self.assertEqual(version, 3)
 
     def test_publication_requires_current_decision_and_all_approved_images(self):
         self.add_image()
