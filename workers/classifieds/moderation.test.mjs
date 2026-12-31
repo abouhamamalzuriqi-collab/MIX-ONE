@@ -40,6 +40,17 @@ test("blocked Arabic terms split by spaces or punctuation are still detected", (
   }
 });
 
+test("spaced blocked letters are detected inside longer sentences", () => {
+  for (const title of [
+    "متوفر للبيع م خ د ر ا ت بسعر مناسب",
+    "هذا إعلان يتضمن س.ل.ا.ح ممنوع",
+  ]) {
+    const result = evaluateListingModeration({ ...cleanListing, title });
+    assert.equal(result.status, "rejected", title);
+    assert.equal(result.reason_code, "prohibited_text");
+  }
+});
+
 test("all supplied listing text fields are inspected", () => {
   for (const field of ["description", "category", "subcategory", "city", "sellerName"]) {
     const result = evaluateListingModeration({ ...cleanListing, [field]: "بيع سلاح" });
