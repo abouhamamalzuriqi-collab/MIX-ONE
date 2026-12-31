@@ -82,6 +82,19 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
       try { inspect(title, description, label); } catch { rejected = true; }
       requireCondition(rejected, 'high-confidence prohibited category must be rejected: ' + title);
     }
+    for (const [title,description] of [
+      ['كحولية',''],
+      ['كحولي',''],
+      ['م ش ر و ب ا ت ك ح و ل ي ه',''],
+      ['مشروبات كحولية',''],
+    ]) {
+      let rejected = false;
+      try { inspect(title, description); } catch { rejected = true; }
+      requireCondition(rejected, 'normalized Arabic alcohol variants must be rejected: ' + title);
+    }
+    blocked = false;
+    try { inspect('معلومات عامة', 'تاريخ الكحوليات النباتية واستخداماتها'); } catch { blocked = true; }
+    requireCondition(!blocked, 'safe longer words must not be rejected by partial prohibited-word matches');
     blocked = false;
     try { inspect('منتج معروض', 'وصف عادي', 'مخدرات'); } catch { blocked = true; }
     requireCondition(blocked, 'prohibited category or seller-provided label text must be rejected');
