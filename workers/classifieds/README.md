@@ -25,10 +25,11 @@ resource has been created.
 - An image cannot be approved unless a matching image-level moderation decision
   exists for the current listing content version.
 - Adding, removing, or replacing an image invalidates the listing approval.
-- The current D1 content-change trigger invalidates approval when title,
-  description, category, city code, price, currency, or policy version changes.
-  Any future seller-editable listing column must be added to that trigger and
-  its schema tests before the field is exposed in the product UI.
+- D1 content-change triggers invalidate approval when core or extended seller
+  text fields change, and when the seller display name changes. The schema
+  tests cover extended text edits, seller-name edits, and JSON shape checks.
+  Any future seller-editable listing column must be added to the relevant
+  trigger and schema tests before the field is exposed in the product UI.
 - Moderation decisions are append-only.
 - Report evidence cannot be rewritten or deleted; a signed-in reporter can have only one open/triaged report per listing, and closure requires a reviewer plus a resolution reason.
 
@@ -47,6 +48,7 @@ resource has been created.
 - `migrations/0005_report_rate_limits.sql`: atomic limit of five report submissions per account per UTC hour.
 - `migrations/0006_admin_report_review.sql`: isolated admin allowlist and append-only report-review event history.
 - `migrations/0007_atomic_report_review_audit.sql`: database trigger writes each status-change audit event atomically with the report update.
+- `migrations/0008_extended_listing_moderation_fields.sql`: adds structured seller-entered text fields, validates JSON field shapes, and invalidates approvals when any extended field or seller display name changes.
 - `*.test.mjs`: Worker, authentication, authorization and moderation contract tests.
 - `test_schema.py`: SQLite tests for D1-compatible schema invariants.
 
