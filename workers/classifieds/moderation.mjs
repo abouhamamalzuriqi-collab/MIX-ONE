@@ -60,9 +60,22 @@ export function evaluateListingModeration(input = {}) {
     ["currency", input.currency],
     ["condition", input.condition],
     ["unit", input.unit],
+    ["brand", input.brand],
+    ["model", input.model],
+    ["location", input.location],
+    ["delivery_terms", input.deliveryTerms],
+    ["payment_terms", input.paymentTerms],
   ];
 
-  for (const [field, value] of fields) {
+  const customFields = input.customFields && typeof input.customFields === "object"
+    ? Object.entries(input.customFields).flatMap(([key, value]) => {
+        const values = Array.isArray(value) ? value : [value];
+        return values.filter(item => typeof item === "string" || typeof item === "number")
+          .map(item => [`custom_fields.${key}`, item]);
+      })
+    : [];
+
+  for (const [field, value] of [...fields, ...customFields]) {
     const term = containsBlockedTerm(value);
     if (term) {
       return {
