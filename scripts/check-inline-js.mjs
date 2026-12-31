@@ -93,11 +93,11 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
     );
   }
 
-  const photoHelperMatch = html.match(/function safePhotoUrl\\(value\\)\\{[^\\n]*\\}/);
+  const photoHelperMatch = html.match(/function safePhotoUrl\(value\)\{[^\n]*\}/);
   requireCondition(!!photoHelperMatch, 'photo URL allowlist helper must exist');
   if (photoHelperMatch) {
     const photoContext = {};
-    new Script(photoHelperMatch[0] + '\\nthis.safePhotoUrl = safePhotoUrl;', { filename: 'classified-photo-allowlist.js' }).runInNewContext(photoContext);
+    new Script(photoHelperMatch[0] + '\nthis.safePhotoUrl = safePhotoUrl;', { filename: 'classified-photo-allowlist.js' }).runInNewContext(photoContext);
     const safePhoto = photoContext.safePhotoUrl;
     const validJpeg = 'data:image/jpeg;base64,' + 'A'.repeat(40);
     requireCondition(safePhoto(validJpeg) === validJpeg, 'supported base64 JPEG data URLs must remain accepted');
