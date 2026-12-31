@@ -1,0 +1,153 @@
+import pathlib
+import sqlite3
+import unittest
+
+ROOT = pathlib.Path(__file__).parent
+
+
+class ClassifiedsSchemaTests(unittest.TestCase):
+    def setUp(self):
+        self.db = sqlite3.connect(":memory:")
+        self.db.execute("PRAGMA foreign_keys = ON")
+        for migration in sorted((ROOT / "migrations").glob("*.sql")):
+            self.db.executescript(migration.read_text(encoding="utf-8"))
+        self.db.execute(
+            "INSERT INTO classified_profiles(user_id, display_name) VALUES('u1', 'Seller')"
+        )
+        self.db.execute(
+            """INSERT INTO classified_listings
+               (id, owner_id, title, description, category, city_code, policy_version)
+               VALUES('listing-000000000001', 'u1', 'Phone for sale',
+                      'Good working condition', 'electronics', 'sanaa', 'v1')"""
+        )
+        self.db.commit()
+
+    def tearDown(self):
+        self.db.close()
+
+    def add_image(self, image_id="image-000000000001", object_key="quarantine/a"):
+        self.db.execute(
+            """INSERT INTO classified_listing_images
+               (id, listing_id, owner_id, object_key)
+               VALUES(?, 'listing-000000000001', 'u1', ?)""",
+            (image_id, object_key),
+        )
+        self.db.commit()
+
+    def approve_current_media_and_listing(self):
+        self.db.execute(
+            "UPDATE classified_listing_images SET media_status='approved' WHERE listing_id=?",
+            ("listing-000000000001",),
+        )
+        version = self.db.execute(
+            "SELECT content_version FROM classified_listings WHERE id=?",
+            ("listing-000000000001",),
+        ).fetchone()[0]
+        self.db.execute(
+            """INSERT INTO classified_moderation_decisions
+               (id, listing_id, decision, policy_code, policy_version,
+                decision_source, reason_code, content_version)
+               VALUES('decision-000000000001', 'listing-000000000001', 'approved',
+                      'baseline', 'v1', 'human', 'review_passed', ?)""",
+            (version,),
+        )
+        self.db.execute(
+            """UPDATE classified_listings
+               SET moderation_status='approved', listing_status='active'
+               WHERE id='listing-000000000001'"""
+        )
+        self.db.commit()
+
+    def test_new_listing_cannot_start_public_or_approved(self):
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                """INSERT INTO classified_listings
+                   (id, owner_id, title, description, category, city_code,
+                    policy_version, moderation_status, listing_status)
+                   VALUES('listing-000000000002','u1','Bad','Bad','other','sanaa',
+                          'v1','approved','active')"""
+            )
+
+    def test_new_image_must_start_in_quarantine(self):
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                """INSERT INTO classified_listing_images
+                   (id, listing_id, owner_id, object_key, media_status)
+                   VALUES('image-000000000002','listing-000000000001','u1',
+                          'public/a','approved')"""
+            )
+
+    def test_listing_edit_invalidates_approval_and_increments_version(self):
+        self.add_image()
+        self.approve_current_media_and_listing()
+        self.db.execute(
+            "UPDATE classified_listings SET title='Changed title' WHERE id=?",
+            ("listing-000000000001",),
+        )
+        status, listing_status, version = self.db.execute(
+            "SELECT moderation_status, listing_status, content_version "
+            "FROM classified_listings WHERE id='listing-000000000001'"
+        ).fetchone()
+        self.assertEqual((status, listing_status, version), ("pending_review", "pending", 3))
+
+    def test_adding_or_removing_photo_invalidates_listing_approval(self):
+        self.add_image()
+        self.approve_current_media_and_listing()
+        self.add_image("image-000000000002", "quarantine/b")
+        status, listing_status = self.db.execute(
+            "SELECT moderation_status, listing_status FROM classified_listings "
+            "WHERE id='listing-000000000001'"
+        ).fetchone()
+        self.assertEqual((status, listing_status), ("pending_review", "pending"))
+
+    def test_replacing_photo_bytes_quarantines_it_and_rechecks_listing(self):
+        self.add_image()
+        self.approve_current_media_and_listing()
+        self.db.execute(
+            """UPDATE classified_listing_images
+               SET object_key='quarantine/replaced'
+               WHERE id='image-000000000001'"""
+        )
+        media_status = self.db.execute(
+            "SELECT media_status FROM classified_listing_images "
+            "WHERE id='image-000000000001'"
+        ).fetchone()[0]
+        listing_status, review_status = self.db.execute(
+            "SELECT listing_status, moderation_status FROM classified_listings "
+            "WHERE id='listing-000000000001'"
+        ).fetchone()
+        self.assertEqual(media_status, "quarantined")
+        self.assertEqual((listing_status, review_status), ("pending", "pending_review"))
+
+    def test_publication_requires_current_decision_and_all_approved_images(self):
+        self.add_image()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                """UPDATE classified_listings
+                   SET moderation_status='approved', listing_status='active'
+                   WHERE id='listing-000000000001'"""
+            )
+
+    def test_moderation_decisions_are_append_only(self):
+        self.add_image()
+        version = self.db.execute(
+            "SELECT content_version FROM classified_listings WHERE id=?",
+            ("listing-000000000001",),
+        ).fetchone()[0]
+        self.db.execute(
+            """INSERT INTO classified_moderation_decisions
+               (id, listing_id, decision, policy_code, policy_version,
+                decision_source, reason_code, content_version)
+               VALUES('decision-000000000002','listing-000000000001','review_required',
+                      'baseline','v1','server_rule','needs_review',?)""",
+            (version,),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "DELETE FROM classified_moderation_decisions WHERE id=?",
+                ("decision-000000000002",),
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
