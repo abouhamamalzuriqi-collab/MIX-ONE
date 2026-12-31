@@ -25,6 +25,12 @@ function json(data, status = 200, extraHeaders = {}) {
 }
 
 
+/** Accept application/json (optionally with parameters), not lookalike media types. */
+export function isJsonContentType(value) {
+  if (typeof value !== "string") return false;
+  return value.split(";")[0].trim().toLowerCase() === "application/json";
+}
+
 /** Read JSON with a hard streaming byte cap, including when Content-Length is absent. */
 export async function readBoundedJson(request, maxBytes = 4096) {
   const declared = request.headers.get("Content-Length");
@@ -154,7 +160,7 @@ export default {
         return withCors(json({ error: "backend_not_configured" }, 503), request, env);
       }
       const contentType = request.headers.get("Content-Type") || "";
-      if (!contentType.toLowerCase().includes("application/json")) {
+      if (!isJsonContentType(contentType)) {
         return withCors(json({ error: "invalid_request" }, 400), request, env);
       }
       const parsedBody = await readBoundedJson(request, 4096);
@@ -271,7 +277,7 @@ export default {
         return withCors(json({ error: "backend_not_configured" }, 503), request, env);
       }
       const contentType = request.headers.get("Content-Type") || "";
-      if (!contentType.toLowerCase().includes("application/json")) {
+      if (!isJsonContentType(contentType)) {
         return withCors(json({ error: "invalid_request" }, 400), request, env);
       }
       const parsedBody = await readBoundedJson(request, 4096);

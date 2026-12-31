@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
-import worker, { PUBLIC_LISTING_SQL, readBoundedJson } from "./worker.mjs";
+import worker, { PUBLIC_LISTING_SQL, isJsonContentType, readBoundedJson } from "./worker.mjs";
 
 
 async function signedToken(claimOverrides = {}) {
@@ -39,6 +39,18 @@ async function signedToken(claimOverrides = {}) {
 function request(path, options = {}) {
   return new Request("https://classifieds-api.example" + path, options);
 }
+
+
+test("JSON content type validation rejects lookalike and ambiguous media types", () => {
+  assert.equal(isJsonContentType("application/json"), true);
+  assert.equal(isJsonContentType("Application/JSON; charset=utf-8"), true);
+  assert.equal(isJsonContentType(" application/json ; charset=UTF-8"), true);
+  assert.equal(isJsonContentType("application/jsonp"), false);
+  assert.equal(isJsonContentType("application/json-seq"), false);
+  assert.equal(isJsonContentType("text/plain"), false);
+  assert.equal(isJsonContentType("application/json, text/plain"), false);
+  assert.equal(isJsonContentType(null), false);
+});
 
 test("health endpoint is available without database bindings", async () => {
   const response = await worker.fetch(request("/health"), {});
