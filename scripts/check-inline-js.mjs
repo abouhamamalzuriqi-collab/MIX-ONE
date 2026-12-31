@@ -93,6 +93,19 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
     );
   }
 
+  const photoHelperMatch = html.match(/function safePhotoUrl\\(value\\)\\{[^\\n]*\\}/);
+  requireCondition(!!photoHelperMatch, 'photo URL allowlist helper must exist');
+  if (photoHelperMatch) {
+    const photoContext = {};
+    new Script(photoHelperMatch[0] + '\\nthis.safePhotoUrl = safePhotoUrl;', { filename: 'classified-photo-allowlist.js' }).runInNewContext(photoContext);
+    const safePhoto = photoContext.safePhotoUrl;
+    const validJpeg = 'data:image/jpeg;base64,' + 'A'.repeat(40);
+    requireCondition(safePhoto(validJpeg) === validJpeg, 'supported base64 JPEG data URLs must remain accepted');
+    requireCondition(safePhoto('https://example.com/image.jpg') === '', 'remote image URLs must not enter the demo image renderer');
+    requireCondition(safePhoto('data:image/svg+xml;base64,PHN2Zz4=') === '', 'SVG data URLs must be rejected');
+    requireCondition(safePhoto('data:text/html;base64,PHNjcmlwdD4=') === '', 'HTML data URLs must be rejected');
+    requireCondition(safePhoto('data:image/jpeg;base64,not base64!') === '', 'malformed base64 image payloads must be rejected');
+  }
   requireCondition(html.includes('فحص الصور الآلي غير متاح في هذه النسخة التجريبية') && html.includes('سيعاد فحص كل صورة على الخادم'), 'the prototype must disclose that server-side image moderation is not yet available');
   requireCondition(html.includes('function startContact') && html.includes('function openAdd'), 'buyer contact and seller listing flows must exist');
   requireCondition(html.includes('إبلاغ عن الإعلان') && html.includes('function shareAd'), 'report and share listing actions must exist');
