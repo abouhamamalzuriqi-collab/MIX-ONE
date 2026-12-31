@@ -36,6 +36,9 @@ jobs:
       - name: Test isolated classifieds Worker fail-closed API
         run: node --test workers/classifieds/*.test.mjs
 
+      - name: Test isolated classifieds D1 schema guards
+        run: python3 -m unittest discover -s workers/classifieds -p 'test_*.py' -v
+
       - name: Set up Supabase CLI
         id: setup_supabase
         uses: supabase/setup-cli@v3.2.0
