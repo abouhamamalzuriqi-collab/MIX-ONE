@@ -31,6 +31,13 @@ function requireCondition(condition, description) {
 
 // Classifieds production build: validate its own contracts instead of the legacy storefront.
 if (html.includes('name="mixone-platform" content="classifieds"')) {
+  const firebaseConfig = JSON.parse(readFileSync(new URL('../firebase.json', import.meta.url), 'utf8'));
+  const hostingHeaders = firebaseConfig.hosting?.headers?.flatMap(rule => rule.headers || []) || [];
+  const headerValue = name => hostingHeaders.find(header => header.key.toLowerCase() === name.toLowerCase())?.value || '';
+  requireCondition(headerValue('X-Content-Type-Options') === 'nosniff', 'hosting must prevent MIME type sniffing');
+  requireCondition(headerValue('X-Frame-Options') === 'DENY', 'hosting must prevent framing and basic clickjacking');
+  requireCondition(headerValue('Referrer-Policy') === 'strict-origin-when-cross-origin', 'hosting must limit cross-origin referrer leakage');
+  requireCondition(headerValue('Permissions-Policy') === 'camera=(), microphone=(), geolocation=()', 'unused sensitive browser capabilities must be disabled');
   requireCondition(html.includes('policyVersion') && html.includes('policyAcceptedAt'), 'current privacy/terms consent version and timestamp must be enforced');
   requireCondition(html.includes('function requireDemoLogin') && html.includes('function requireSellerRole'), 'login and seller capability gates must exist');
   requireCondition(html.includes('function inspectDemoAdText') && html.includes('normalizeModerationText'), 'listing title and description must pass the prohibited-content text gate');
