@@ -31,6 +31,15 @@ test("Arabic diacritics and letter variants do not bypass exact blocked terms", 
   assert.equal(result.field, "title");
 });
 
+
+test("blocked Arabic terms split by spaces or punctuation are still detected", () => {
+  for (const title of ["م خ د ر ا ت", "م-خ-د-ر-ا-ت", "س.ل.ا.ح"]) {
+    const result = evaluateListingModeration({ ...cleanListing, title });
+    assert.equal(result.status, "rejected", title);
+    assert.equal(result.reason_code, "prohibited_text");
+  }
+});
+
 test("all supplied listing text fields are inspected", () => {
   for (const field of ["description", "category", "subcategory", "city", "sellerName"]) {
     const result = evaluateListingModeration({ ...cleanListing, [field]: "بيع سلاح" });
