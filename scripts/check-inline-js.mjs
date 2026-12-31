@@ -33,6 +33,9 @@ function requireCondition(condition, description) {
 if (html.includes('name="mixone-platform" content="classifieds"')) {
   requireCondition(html.includes('policyVersion') && html.includes('policyAcceptedAt'), 'current privacy/terms consent version and timestamp must be enforced');
   requireCondition(html.includes('function requireDemoLogin') && html.includes('function requireSellerRole'), 'login and seller capability gates must exist');
+  requireCondition(html.includes('function inspectDemoAdText') && html.includes('normalizeModerationText'), 'listing title and description must pass the prohibited-content text gate');
+  requireCondition((html.match(/inspectDemoAdText\\(title,description\\)/g) || []).length >= 2, 'new listings and edits must both run the prohibited-content text gate');
+  requireCondition(html.includes('فحص الصور الآلي غير متاح في هذه النسخة التجريبية') && html.includes('سيعاد فحص كل صورة على الخادم'), 'the prototype must disclose that server-side image moderation is not yet available');
   requireCondition(html.includes('function startContact') && html.includes('function openAdd'), 'buyer contact and seller listing flows must exist');
   requireCondition(html.includes('إبلاغ عن الإعلان') && html.includes('function shareAd'), 'report and share listing actions must exist');
   requireCondition(html.includes('localStorage') && !/supabase\\.co|createClient|SUPABASE_URL/i.test(html), 'demo data must remain local and must not connect to the production store database');
