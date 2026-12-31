@@ -32,6 +32,10 @@ function withCors(response, request, env) {
   const origin = request.headers.get("Origin");
   if (!origin || !env.APP_ORIGIN || origin !== env.APP_ORIGIN) return response;
   const headers = new Headers(response.headers);
+  headers.set("x-content-type-options", "nosniff");
+  headers.set("x-frame-options", "DENY");
+  headers.set("referrer-policy", "no-referrer");
+  headers.set("permissions-policy", "camera=(), microphone=(), geolocation=()");
   headers.set("access-control-allow-origin", env.APP_ORIGIN);
   headers.set("vary", "Origin");
   headers.set("access-control-allow-methods", "GET, OPTIONS");
