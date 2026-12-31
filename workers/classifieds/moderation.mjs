@@ -36,13 +36,15 @@ function containsBlockedTerm(value) {
   const normalized = normalizeModerationText(value);
   if (!normalized) return null;
   const words = new Set(normalized.split(" "));
-  const compact = normalized.replace(/\\s+/g, "");
+  const compactSingleLetters = normalized.split(" ").every(token => Array.from(token).length === 1)
+    ? normalized.replace(/\s+/g, "")
+    : null;
   for (const term of BLOCKED_TERMS) {
     const normalizedTerm = normalizeModerationText(term);
     if (normalizedTerm.includes(" ")) {
       if ((" " + normalized + " ").includes(" " + normalizedTerm + " ")) return normalizedTerm;
     } else if (words.has(normalizedTerm) ||
-               (normalizedTerm.length >= 4 && compact.includes(normalizedTerm))) {
+               (normalizedTerm.length >= 4 && compactSingleLetters === normalizedTerm)) {
       return normalizedTerm;
     }
   }
