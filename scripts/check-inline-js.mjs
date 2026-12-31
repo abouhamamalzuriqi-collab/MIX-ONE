@@ -42,7 +42,7 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
   requireCondition(!!moderationSource && moderationSource.includes('function inspectDemoAdText'), 'moderation normalizer and text gate source must be extractable for tests');
   if (moderationSource) {
     const moderationContext = {};
-    new Script(moderationSource + '\\nthis.inspectDemoAdText = inspectDemoAdText; this.normalizeModerationText = normalizeModerationText;',
+    new Script(moderationSource + '\nthis.inspectDemoAdText = inspectDemoAdText; this.normalizeModerationText = normalizeModerationText;',
       { filename: 'classified-ad-moderation.js' }).runInNewContext(moderationContext);
     const inspect = moderationContext.inspectDemoAdText;
     let blocked = false;
