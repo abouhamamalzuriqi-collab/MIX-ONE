@@ -51,8 +51,10 @@ export async function verifyBearerToken(request, env, nowSeconds = Math.floor(Da
 
     if (!env.AUTH_PUBLIC_KEY_PEM || !env.AUTH_ISSUER || !env.AUTH_AUDIENCE) return null;
 
+    // Bound untrusted header input before base64/JSON parsing or crypto work.
+    if (match[1].length > 8192) return null;
     const parts = match[1].split(".");
-    if (parts.length !== 3 || parts.some((part) => !part)) return null;
+    if (parts.length !== 3 || parts.some((part) => !part || part.length > 4096)) return null;
     const [encodedHeader, encodedPayload, encodedSignature] = parts;
     const header = decodeJsonPart(encodedHeader);
     const claims = decodeJsonPart(encodedPayload);
