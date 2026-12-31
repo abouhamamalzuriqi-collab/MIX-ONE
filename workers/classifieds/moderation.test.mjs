@@ -110,3 +110,21 @@ test("ordinary numeric price and common currency labels remain acceptable", () =
   });
   assert.equal(result.status, "approved");
 });
+
+
+test("brand, model, delivery and payment text fields are inspected", () => {
+  for (const field of ["brand", "model", "location", "deliveryTerms", "paymentTerms"]) {
+    const result = evaluateListingModeration({ ...cleanListing, [field]: "مخدرات" });
+    assert.equal(result.status, "rejected", field);
+    assert.equal(result.field, field.replace(/[A-Z]/g, letter => "_" + letter.toLowerCase()));
+  }
+});
+
+test("custom seller-entered text values are inspected, including arrays", () => {
+  const result = evaluateListingModeration({
+    ...cleanListing,
+    customFields: { color: "أسود", notes: ["مناسب", "مخدرات"] },
+  });
+  assert.equal(result.status, "rejected");
+  assert.equal(result.field, "custom_fields.notes");
+});
