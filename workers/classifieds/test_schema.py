@@ -338,5 +338,34 @@ class ClassifiedsSchemaTests(unittest.TestCase):
             )
 
 
+    def test_report_rate_limit_allows_five_per_utc_hour(self):
+        self.db.execute(
+            """INSERT INTO classified_report_rate_limits
+               (reporter_id, window_start, request_count)
+               VALUES('u1', 1000, 1)"""
+        )
+        for expected in range(2, 6):
+            row = self.db.execute(
+                """INSERT INTO classified_report_rate_limits
+                   (reporter_id, window_start, request_count)
+                   VALUES('u1', 1000, 1)
+                   ON CONFLICT(reporter_id, window_start) DO UPDATE
+                   SET request_count=request_count + 1
+                   WHERE request_count < 5
+                   RETURNING request_count"""
+            ).fetchone()
+            self.assertEqual(row[0], expected)
+        blocked = self.db.execute(
+            """INSERT INTO classified_report_rate_limits
+               (reporter_id, window_start, request_count)
+               VALUES('u1', 1000, 1)
+               ON CONFLICT(reporter_id, window_start) DO UPDATE
+               SET request_count=request_count + 1
+               WHERE request_count < 5
+               RETURNING request_count"""
+        ).fetchone()
+        self.assertIsNone(blocked)
+
+
 if __name__ == "__main__":
     unittest.main()
