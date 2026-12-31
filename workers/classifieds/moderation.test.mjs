@@ -1,0 +1,92 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { evaluateListingModeration, normalizeModerationText } from "./moderation.mjs";
+
+const cleanListing = {
+  title: "هاتف ذكي مستعمل",
+  description: "بحالة جيدة ويعمل بصورة ممتازة",
+  category: "إلكترونيات",
+  subcategory: "هواتف",
+  tags: ["مستعمل", "نظيف"],
+  city: "الحديدة",
+  sellerName: "متجر التقنية",
+  images: [{ verdict: "approved" }],
+  imageProviderConfigured: true,
+};
+
+test("clean text and fully approved images can pass the decision contract", () => {
+  assert.deepEqual(evaluateListingModeration(cleanListing), {
+    status: "approved",
+    reason_code: "all_checks_passed",
+  });
+});
+
+test("Arabic diacritics and letter variants do not bypass exact blocked terms", () => {
+  const result = evaluateListingModeration({
+    ...cleanListing,
+    title: "مُخَدِّرات",
+  });
+  assert.equal(result.status, "rejected");
+  assert.equal(result.reason_code, "prohibited_text");
+  assert.equal(result.field, "title");
+});
+
+test("all supplied listing text fields are inspected", () => {
+  for (const field of ["description", "category", "subcategory", "city", "sellerName"]) {
+    const result = evaluateListingModeration({ ...cleanListing, [field]: "بيع سلاح" });
+    assert.equal(result.status, "rejected", field);
+  }
+  assert.equal(
+    evaluateListingModeration({ ...cleanListing, tags: ["منتج", "مخدرات"] }).status,
+    "rejected",
+  );
+});
+
+test("missing images or missing image moderation configuration never approve", () => {
+  assert.equal(
+    evaluateListingModeration({ ...cleanListing, images: [] }).status,
+    "review_required",
+  );
+  assert.equal(
+    evaluateListingModeration({ ...cleanListing, imageProviderConfigured: false }).status,
+    "review_required",
+  );
+});
+
+test("one pending or missing image verdict keeps the whole listing private", () => {
+  const result = evaluateListingModeration({
+    ...cleanListing,
+    images: [{ verdict: "approved" }, { verdict: "pending" }],
+  });
+  assert.deepEqual(result, {
+    status: "review_required",
+    reason_code: "image_verdict_incomplete",
+  });
+});
+
+test("one rejected image rejects the listing", () => {
+  const result = evaluateListingModeration({
+    ...cleanListing,
+    images: [{ verdict: "approved" }, { verdict: "rejected" }],
+  });
+  assert.deepEqual(result, {
+    status: "rejected",
+    reason_code: "image_rejected",
+  });
+});
+
+test("normalization removes Arabic marks, tatweel, zero-width characters and digit variants", () => {
+  assert.equal(normalizeModerationText("مُخَـدِّرات"), "مخدرات");
+  assert.equal(normalizeModerationText("مخ\u200Bدرات"), "مخ درات");
+  assert.equal(normalizeModerationText("١٢٣ ۱۲۳"), "123 123");
+});
+
+test("ordinary longer words are not rejected by substring matching", () => {
+  assert.equal(
+    evaluateListingModeration({
+      ...cleanListing,
+      description: "معلومات عامة عن تاريخ الاستخدامات النباتية",
+    }).status,
+    "approved",
+  );
+});
