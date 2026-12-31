@@ -47,8 +47,8 @@ const money=n=>n===0?'قابل للتفاوض':new Intl.NumberFormat('ar-YE').fo
 function saveLocalAds(ads){const serialized=JSON.stringify(ads);if(serialized.length>1800000)throw new Error("مساحة التخزين التجريبية قاربت الحد الآمن. قلّل عدد الصور أو احذف إعلاناً قديماً ثم حاول مجدداً.");try{localStorage.setItem("mixone_demo_ads",serialized);}catch(err){throw new Error("مساحة التخزين في المتصفح غير كافية لحفظ الإعلان. احذف بعض الإعلانات أو الصور القديمة ثم أعد المحاولة.");}}
 function getLocalAds(){try{const value=JSON.parse(localStorage.getItem('mixone_demo_ads')||'[]');return Array.isArray(value)?value.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)):[]}catch{return []}}
 function getAds(){return [...seed,...getLocalAds()]}
-function getFavorites(){try{return JSON.parse(localStorage.getItem("mixone_demo_favorites")||"[]")}catch{return []}}
-function toggleFavorite(id){let ids=getFavorites();ids=ids.includes(id)?ids.filter(x=>x!==id):[...ids,id];localStorage.setItem("mixone_demo_favorites",JSON.stringify(ids));renderAds()}
+function getFavorites(){try{const value=JSON.parse(localStorage.getItem("mixone_demo_favorites")||"[]");return Array.isArray(value)?value.filter(id=>typeof id==="number"&&Number.isFinite(id)):[]}catch{return []}}
+function toggleFavorite(id){if(!Number.isFinite(Number(id)))return;let ids=getFavorites();ids=ids.includes(Number(id))?ids.filter(x=>x!==Number(id)):[...ids,Number(id)];try{localStorage.setItem("mixone_demo_favorites",JSON.stringify(ids));renderAds();}catch{alert("تعذر حفظ المفضلة في مساحة المتصفح. تحقق من المساحة المتاحة ثم حاول مجدداً.");}}
 function showSaved(){viewMode="saved";selected="الكل";visibleAdsCount=12;renderCats();renderAds()}
 function showMine(){if(!requireDemoLogin("عرض إعلاناتك"))return;viewMode="mine";mineStatusFilter="all";selected="الكل";visibleAdsCount=12;renderCats();renderAds()}
 function setMineStatusFilter(status){mineStatusFilter=status;visibleAdsCount=12;renderAds()}
