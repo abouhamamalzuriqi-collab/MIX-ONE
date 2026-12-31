@@ -73,6 +73,25 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
     requireCondition(moderationContext.normalizeModerationText('أإآىة') === 'ااايه', 'Arabic letter variants must normalize consistently');
   }
   requireCondition((html.match(/inspectDemoAdText\(title,description,String\(f\.get\("category"\)\|\|""\)\)/g) || []).length >= 2, 'new listings and edits must screen title, description, and category labels');
+  const visibilityStart = html.indexOf('function isDemoAdTextAllowed(ad){');
+  const visibilityEnd = html.indexOf('function getAds(){', visibilityStart);
+  const visibilitySource = visibilityStart >= 0 && visibilityEnd > visibilityStart
+    ? html.slice(visibilityStart, visibilityEnd)
+    : '';
+  requireCondition(!!visibilitySource, 'catalogue visibility gate source must be available for behavioral tests');
+  if (visibilitySource && moderationContext.inspectDemoAdText) {
+    new Script(visibilitySource + '\\nthis.isDemoAdTextAllowed = isDemoAdTextAllowed;',
+      { filename: 'classified-ad-visibility.js' }).runInNewContext(moderationContext);
+    requireCondition(
+      moderationContext.isDemoAdTextAllowed({title:'مخدرات للبيع',description:'',category:'عام'}) === false,
+      'prohibited demo listing content must be hidden from catalogue results'
+    );
+    requireCondition(
+      moderationContext.isDemoAdTextAllowed({title:'أثاث غرفة نوم',description:'سرير بحالة جيدة',category:'أثاث'}) === true,
+      'safe demo listings must remain visible in catalogue results'
+    );
+  }
+
   requireCondition(html.includes('فحص الصور الآلي غير متاح في هذه النسخة التجريبية') && html.includes('سيعاد فحص كل صورة على الخادم'), 'the prototype must disclose that server-side image moderation is not yet available');
   requireCondition(html.includes('function startContact') && html.includes('function openAdd'), 'buyer contact and seller listing flows must exist');
   requireCondition(html.includes('إبلاغ عن الإعلان') && html.includes('function shareAd'), 'report and share listing actions must exist');
