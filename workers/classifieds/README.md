@@ -25,8 +25,10 @@ resource has been created.
 - An image cannot be approved unless a matching image-level moderation decision
   exists for the current listing content version.
 - Adding, removing, or replacing an image invalidates the listing approval.
-- Editing title, description, category, city, price, currency, or policy version
-  invalidates the previous listing approval.
+- The current D1 content-change trigger invalidates approval when title,
+  description, category, city code, price, currency, or policy version changes.
+  Any future seller-editable listing column must be added to that trigger and
+  its schema tests before the field is exposed in the product UI.
 - Moderation decisions are append-only.
 - Report evidence cannot be rewritten or deleted; a signed-in reporter can have only one open/triaged report per listing, and closure requires a reviewer plus a resolution reason.
 
@@ -70,7 +72,7 @@ Before any public deployment, the project still needs:
 4. Server-only moderation decision writes and audit controls.
 5. Provision the first administrator explicitly in the isolated database after identity verification; the allowlist is intentionally not seeded from client input or JWT role claims.
 6. Operational monitoring, backups, tested deletion/retention workflows, and an assigned human moderation team for submitted reports.
-6. A separate Cloudflare deployment configuration and resource identifiers.
+7. A separate Cloudflare deployment configuration and resource identifiers.
 
 Do not treat Workers AI vision descriptions or object detection as a substitute
 for an actual prohibited-content image moderation verdict. Until a trusted
