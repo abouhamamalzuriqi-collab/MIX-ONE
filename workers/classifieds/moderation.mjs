@@ -70,8 +70,12 @@ export function evaluateListingModeration(input = {}) {
   const customFields = input.customFields && typeof input.customFields === "object"
     ? Object.entries(input.customFields).flatMap(([key, value]) => {
         const values = Array.isArray(value) ? value : [value];
-        return values.filter(item => typeof item === "string" || typeof item === "number")
-          .map(item => [`custom_fields.${key}`, item]);
+        return [
+          ["custom_field_names", key],
+          ...values
+            .filter(item => typeof item === "string" || typeof item === "number")
+            .map(item => [`custom_fields.${key}`, item]),
+        ];
       })
     : [];
 
