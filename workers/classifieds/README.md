@@ -24,7 +24,7 @@ resource has been created.
 
 ## Files
 
-- `worker.mjs`: read-only fail-closed API.
+- `worker.mjs`: read-only fail-closed API.\n- `auth.mjs`: provider-agnostic RS256 JWT verification contract (not wired to routes).\n- `auth.test.mjs`: token signature, issuer, audience, expiry, not-before, algorithm and tampering tests.
 - `moderation.mjs`: normalized text rules and fail-closed decision contract.
 - `migrations/0001_initial.sql`: isolated classifieds schema.
 - `migrations/0002_publication_guards.sql`: content and media invalidation.
