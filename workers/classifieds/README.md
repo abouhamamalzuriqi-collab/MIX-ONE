@@ -32,7 +32,7 @@ resource has been created.
 
 ## Files
 
-- `worker.mjs`: fail-closed API with authenticated, rate-limited report intake and trusted-admin report review; listing writes remain disabled.
+- `worker.mjs`: fail-closed API with authenticated, rate-limited report intake and trusted-admin report review with database-enforced atomic audit; listing writes remain disabled.
 - `auth.mjs`: provider-agnostic RS256 JWT verification contract.
 - `auth.test.mjs`: token signature, issuer, audience, expiry, not-before, algorithm and tampering tests.
 - `access.mjs`: trusted account and versioned-consent authorization.
@@ -44,6 +44,7 @@ resource has been created.
 - `migrations/0004_report_audit_guards.sql`: active duplicate-report prevention, immutable submitted evidence, retained audit history, and accountable closure.
 - `migrations/0005_report_rate_limits.sql`: atomic limit of five report submissions per account per UTC hour.
 - `migrations/0006_admin_report_review.sql`: isolated admin allowlist and append-only report-review event history.
+- `migrations/0007_atomic_report_review_audit.sql`: database trigger writes each status-change audit event atomically with the report update.
 - `*.test.mjs`: Worker, authentication, authorization and moderation contract tests.
 - `test_schema.py`: SQLite tests for D1-compatible schema invariants.
 
