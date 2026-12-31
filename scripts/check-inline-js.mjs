@@ -52,6 +52,12 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
     try { inspect('م خ د ر ا ت', ''); } catch { blocked = true; }
     requireCondition(blocked, 'spaces inserted between Arabic letters must not bypass the prohibited-goods text gate');
     blocked = false;
+    try { inspect('إعلان شرموطة', ''); } catch { blocked = true; }
+    requireCondition(blocked, 'explicit obscene insults must be rejected');
+    blocked = false;
+    try { inspect('أثاث غرفة نوم', 'سرير ومخدة بحالة ممتازة'); } catch { blocked = true; }
+    requireCondition(!blocked, 'ordinary home and bedding listings must remain publishable');
+    blocked = false;
     try { inspect('مخدة نوم مريحة', 'مخدة منزلية بحالة جيدة'); } catch { blocked = true; }
     requireCondition(!blocked, 'innocent words that resemble a prohibited term must not be blocked by substring matching');
     blocked = false;
