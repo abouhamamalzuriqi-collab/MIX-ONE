@@ -37,7 +37,7 @@ resource has been created.
 - `auth.test.mjs`: token signature, issuer, audience, expiry, not-before, algorithm and tampering tests.
 - `access.mjs`: trusted account and versioned-consent authorization.
 - `access.test.mjs`: active/blocked account, role, consent and database-failure tests.
-- `moderation.mjs`: normalized text rules and fail-closed decision contract.
+- `moderation.mjs`: normalized text rules and fail-closed decision contract covering title, description, categories, tags, seller name, price, currency, condition, unit, brand, model, location, delivery/payment terms, and configured custom text fields.
 - `migrations/0001_initial.sql`: isolated classifieds schema.
 - `migrations/0002_publication_guards.sql`: content and media invalidation.
 - `migrations/0003_image_decision_guards.sql`: image-specific approval rules.
