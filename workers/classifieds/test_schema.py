@@ -158,5 +158,37 @@ class ClassifiedsSchemaTests(unittest.TestCase):
             )
 
 
+    def test_image_cannot_be_approved_without_current_image_decision(self):
+        self.add_image()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                """UPDATE classified_listing_images SET media_status='approved'
+                   WHERE id='image-000000000001'"""
+            )
+
+    def test_rejecting_an_approved_image_invalidates_the_listing(self):
+        self.add_image()
+        self.approve_current_media_and_listing()
+        self.db.execute(
+            """INSERT INTO classified_moderation_decisions
+               (id, listing_id, image_id, decision, policy_code, policy_version,
+                decision_source, reason_code, content_version)
+               SELECT 'decision-image-reject-0001', l.id, i.id, 'rejected',
+                      'image-check', 'v1', 'human', 'image_rejected', l.content_version
+               FROM classified_listings l
+               JOIN classified_listing_images i ON i.listing_id=l.id
+               WHERE l.id='listing-000000000001'"""
+        )
+        self.db.execute(
+            """UPDATE classified_listing_images SET media_status='rejected'
+               WHERE id='image-000000000001'"""
+        )
+        status, listing_status, version = self.db.execute(
+            "SELECT moderation_status, listing_status, content_version "
+            "FROM classified_listings WHERE id='listing-000000000001'"
+        ).fetchone()
+        self.assertEqual((status, listing_status, version), ("pending_review", "pending", 3))
+
+
 if __name__ == "__main__":
     unittest.main()
