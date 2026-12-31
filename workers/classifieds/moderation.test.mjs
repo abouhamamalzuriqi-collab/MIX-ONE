@@ -77,7 +77,7 @@ test("one rejected image rejects the listing", () => {
 
 test("normalization removes Arabic marks, tatweel, zero-width characters and digit variants", () => {
   assert.equal(normalizeModerationText("مُخَـدِّرات"), "مخدرات");
-  assert.equal(normalizeModerationText("مخ\u200Bدرات"), "مخ درات");
+  assert.equal(normalizeModerationText("مخ\u200Bدرات"), "مخدرات");
   assert.equal(normalizeModerationText("١٢٣ ۱۲۳"), "123 123");
 });
 
