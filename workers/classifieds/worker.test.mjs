@@ -610,3 +610,17 @@ test("bounded JSON reader validates UTF-8 and parses valid small JSON", async ()
   const malformed = request("/api/reports", { method: "POST", body: "{" });
   assert.deepEqual(await readBoundedJson(malformed, 4096), { ok: false, status: 400, error: "invalid_json" });
 });
+
+
+test("bounded JSON reader accepts a valid numeric Content-Length", async () => {
+  const body = JSON.stringify({ ok: true });
+  const req = request("/api/reports", { method: "POST", headers: { "Content-Length": String(new TextEncoder().encode(body).byteLength) }, body });
+  assert.deepEqual(await readBoundedJson(req, 4096), { ok: true, payload: { ok: true } });
+});
+
+test("bounded JSON reader rejects malformed and oversized declared lengths", async () => {
+  const malformed = request("/api/reports", { method: "POST", headers: { "Content-Length": "12x" }, body: "{}" });
+  assert.deepEqual(await readBoundedJson(malformed, 4096), { ok: false, status: 400, error: "invalid_request" });
+  const oversized = request("/api/reports", { method: "POST", headers: { "Content-Length": "4097" }, body: "{}" });
+  assert.deepEqual(await readBoundedJson(oversized, 4096), { ok: false, status: 413, error: "request_too_large" });
+});
