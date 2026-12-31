@@ -367,5 +367,41 @@ class ClassifiedsSchemaTests(unittest.TestCase):
         self.assertIsNone(blocked)
 
 
+    def test_admin_allowlist_and_report_review_audit_are_append_only(self):
+        self.db.execute(
+            "INSERT INTO classified_admins(user_id, active) VALUES('u1', 1)"
+        )
+        admin = self.db.execute(
+            "SELECT user_id FROM classified_admins WHERE user_id='u1' AND active=1"
+        ).fetchone()
+        self.assertEqual(admin, ("u1",))
+        self.add_report()
+        self.db.execute(
+            """INSERT INTO classified_report_review_events
+               (id, report_id, reviewer_id, from_status, to_status, review_reason)
+               VALUES('event-000000000001', 'report-000000000001', 'u1',
+                      'open', 'triaged', 'Review started')"""
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE classified_report_review_events SET review_reason='rewritten' "
+                "WHERE id='event-000000000001'"
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "DELETE FROM classified_report_review_events WHERE id='event-000000000001'"
+            )
+
+    def test_report_review_event_requires_existing_admin_identity_foreign_key(self):
+        self.add_report()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                """INSERT INTO classified_report_review_events
+                   (id, report_id, reviewer_id, from_status, to_status, review_reason)
+                   VALUES('event-000000000002', 'report-000000000001', 'missing-admin',
+                          'open', 'triaged', 'Review started')"""
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
