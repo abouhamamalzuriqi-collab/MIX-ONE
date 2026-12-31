@@ -274,22 +274,17 @@ export default {
         const nextStatus = payload.status;
         const reason = payload.reason.trim();
         const closed = nextStatus === "resolved" || nextStatus === "dismissed";
-        const eventId = crypto.randomUUID();
-        await env.CLASSIFIEDS_DB.batch([
-          env.CLASSIFIEDS_DB.prepare(`
-            UPDATE classified_reports
-            SET status = ?, resolved_by = ?, resolution_reason = ?,
-                updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-            WHERE id = ? AND status IN ('open','triaged')
-          `).bind(nextStatus, closed ? authorization.user.userId : null,
-            closed ? reason : null, reportId),
-          env.CLASSIFIEDS_DB.prepare(`
-            INSERT INTO classified_report_review_events
-              (id, report_id, reviewer_id, from_status, to_status, review_reason)
-            VALUES (?, ?, ?, ?, ?, ?)
-          `).bind(eventId, reportId, authorization.user.userId,
-            current.status, nextStatus, reason),
-        ]);
+        const update = await env.CLASSIFIEDS_DB.prepare(`
+          UPDATE classified_reports
+          SET status = ?, resolved_by = ?, resolution_reason = ?,
+              last_reviewed_by = ?, last_review_reason = ?,
+              updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+          WHERE id = ? AND status IN ('open','triaged')
+        `).bind(nextStatus, closed ? authorization.user.userId : null,
+          closed ? reason : null, authorization.user.userId, reason, reportId).run();
+        if (update.meta?.changes !== 1) {
+          return withCors(json({ error: "report_already_reviewed" }, 409), request, env);
+        }
         return withCors(json({ report: { id: reportId, status: nextStatus } }), request, env);
       } catch {
         return withCors(json({ error: "temporarily_unavailable" }, 503), request, env);
