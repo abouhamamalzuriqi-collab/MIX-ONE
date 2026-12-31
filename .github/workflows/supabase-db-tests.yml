@@ -33,6 +33,9 @@ jobs:
       - name: Check inline JavaScript syntax
         run: node scripts/check-inline-js.mjs
 
+      - name: Test isolated classifieds Worker fail-closed API
+        run: node --test workers/classifieds/worker.test.mjs
+
       - name: Set up Supabase CLI
         id: setup_supabase
         uses: supabase/setup-cli@v3.2.0
