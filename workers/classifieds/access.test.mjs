@@ -110,3 +110,23 @@ test("administrator permission comes only from the trusted allowlist", async () 
   assert.equal(result.user.isAdmin, true);
 });
 
+test("administrator allowlist requires an active row and exact authenticated user", async () => {
+  const env = envFor();
+  const originalPrepare = env.CLASSIFIEDS_DB.prepare;
+  let adminQuerySeen = false;
+  env.CLASSIFIEDS_DB.prepare = sql => {
+    if (sql.includes("FROM classified_admins")) {
+      adminQuerySeen = true;
+      assert.match(sql, /user_id = \? AND active = 1/);
+      return { bind(userId) {
+        assert.equal(userId, identity.userId);
+        return { async first() { return null; } };
+      } };
+    }
+    return originalPrepare(sql);
+  };
+  const result = await authorizeVerifiedIdentity(identity, env);
+  assert.equal(adminQuerySeen, true);
+  assert.equal(result.ok, true);
+  assert.equal(result.user.isAdmin, false);
+});
