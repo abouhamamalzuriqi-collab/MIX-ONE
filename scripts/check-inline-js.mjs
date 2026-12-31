@@ -49,6 +49,12 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
     try { inspect('مُخَدِّرات', ''); } catch { blocked = true; }
     requireCondition(blocked, 'Arabic diacritics must not bypass the prohibited-goods text gate');
     blocked = false;
+    try { inspect('م خ د ر ا ت', ''); } catch { blocked = true; }
+    requireCondition(blocked, 'spaces inserted between Arabic letters must not bypass the prohibited-goods text gate');
+    blocked = false;
+    try { inspect('مخدة نوم مريحة', 'مخدة منزلية بحالة جيدة'); } catch { blocked = true; }
+    requireCondition(!blocked, 'innocent words that resemble a prohibited term must not be blocked by substring matching');
+    blocked = false;
     try { inspect('هاتف ذكي مستعمل', 'بحالة جيدة ويعمل بصورة ممتازة'); } catch { blocked = true; }
     requireCondition(!blocked, 'ordinary product titles and descriptions must pass the text gate');
     requireCondition(moderationContext.normalizeModerationText('أإآىة') === 'ااايه', 'Arabic letter variants must normalize consistently');
