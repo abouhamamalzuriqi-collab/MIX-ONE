@@ -128,3 +128,13 @@ test("preflight rejects non-read methods and unapproved request headers", async 
   assert.equal(customHeader.status, 403);
   assert.equal((await customHeader.json()).error, "preflight_not_allowed");
 });
+
+test("preflight requires an explicit allowed request method", async () => {
+  const env = { APP_ORIGIN: "https://mix-one-yemen.web.app" };
+  const response = await worker.fetch(request("/api/listings", {
+    method: "OPTIONS",
+    headers: { Origin: env.APP_ORIGIN },
+  }), env);
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).error, "preflight_not_allowed");
+});
