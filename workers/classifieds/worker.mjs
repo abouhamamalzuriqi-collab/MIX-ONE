@@ -40,7 +40,8 @@ function withCors(response, request, env) {
   headers.set("permissions-policy", "camera=(), microphone=(), geolocation=()");
   headers.set("access-control-allow-origin", env.APP_ORIGIN);
   headers.set("vary", "Origin");
-  headers.set("access-control-allow-methods", "GET, OPTIONS");
+  headers.set("access-control-allow-methods",
+    new URL(request.url).pathname === "/api/reports" ? "GET, POST, OPTIONS" : "GET, OPTIONS");
   headers.set("access-control-allow-headers", "authorization, content-type");
   return new Response(response.body, { status: response.status, headers });
 }
@@ -71,19 +72,20 @@ const PUBLIC_LISTING_SQL = `
 export default {
   async fetch(request, env) {
     if (!originAllowed(request, env)) return json({ error: "origin_not_allowed" }, 403);
+    const url = new URL(request.url);
     if (request.method === "OPTIONS") {
       const requestedMethod = request.headers.get("Access-Control-Request-Method");
+      const allowedMethod = requestedMethod?.toUpperCase() === "GET" ||
+        (url.pathname === "/api/reports" && requestedMethod?.toUpperCase() === "POST");
       const requestedHeaders = (request.headers.get("Access-Control-Request-Headers") || "")
         .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
       const allowedHeaders = new Set(["authorization", "content-type"]);
-      if (requestedMethod?.toUpperCase() !== "GET" ||
-          requestedHeaders.some(value => !allowedHeaders.has(value))) {
+      if (!allowedMethod || requestedHeaders.some(value => !allowedHeaders.has(value))) {
         return withCors(json({ error: "preflight_not_allowed" }, 403), request, env);
       }
       return withCors(new Response(null, { status: 204 }), request, env);
     }
 
-    const url = new URL(request.url);
     if (url.pathname === "/health" && request.method === "GET") {
       return withCors(json({ ok: true, service: "mix-one-classifieds-api", mode: "isolated-preview" }), request, env);
     }
@@ -102,7 +104,85 @@ export default {
       return withCors(json({ user: authorization.user }), request, env);
     }
 
-    // No create/update/delete endpoint is enabled until trusted auth, consent,
+    // Reports are the only authenticated write path currently enabled.
+    // They do not publish or modify listings.
+    if (url.pathname === "/api/reports" && request.method === "POST") {
+      const authorization = await authenticateClassifiedsRequest(request, env);
+      if (!authorization.ok) {
+        return withCors(json({ error: authorization.error }, authorization.status), request, env);
+      }
+      if (!env.CLASSIFIEDS_DB) {
+        return withCors(json({ error: "backend_not_configured" }, 503), request, env);
+      }
+      const contentType = request.headers.get("Content-Type") || "";
+      const declaredLength = Number(request.headers.get("Content-Length") || 0);
+      if (!contentType.toLowerCase().includes("application/json") ||
+          (declaredLength && declaredLength > 4096)) {
+        return withCors(json({ error: "invalid_request" }, 400), request, env);
+      }
+      let payload;
+      try {
+        const rawBody = await request.text();
+        if (new TextEncoder().encode(rawBody).byteLength > 4096) {
+          return withCors(json({ error: "request_too_large" }, 413), request, env);
+        }
+        payload = JSON.parse(rawBody);
+      } catch {
+        return withCors(json({ error: "invalid_json" }, 400), request, env);
+      }
+      const listingId = typeof payload?.listingId === "string" ? payload.listingId.trim() : "";
+      const reasonCode = typeof payload?.reasonCode === "string" ? payload.reasonCode.trim() : "";
+      const details = typeof payload?.details === "string" ? payload.details.trim() : "";
+      const allowedReasons = new Set([
+        "prohibited_item", "fraud_or_scam", "counterfeit", "misleading",
+        "inappropriate_content", "wrong_category", "spam", "other",
+      ]);
+      if (!/^[a-f0-9-]{16,64}$/i.test(listingId) ||
+          !allowedReasons.has(reasonCode) || details.length > 1000 ||
+          (payload.details !== undefined && typeof payload.details !== "string")) {
+        return withCors(json({ error: "invalid_report" }, 400), request, env);
+      }
+      try {
+        const windowStart = Math.floor(Date.now() / 3600000) * 3600;
+        const rate = await env.CLASSIFIEDS_DB.prepare(`
+          INSERT INTO classified_report_rate_limits (reporter_id, window_start, request_count)
+          VALUES (?, ?, 1)
+          ON CONFLICT(reporter_id, window_start) DO UPDATE
+          SET request_count = request_count + 1
+          WHERE request_count < 5
+          RETURNING request_count
+        `).bind(authorization.user.userId, windowStart).first();
+        if (!rate) {
+          return withCors(json({ error: "report_rate_limit_exceeded" }, 429), request, env);
+        }
+        const listing = await env.CLASSIFIEDS_DB.prepare(`
+          SELECT owner_id FROM classified_listings
+          WHERE id = ? AND listing_status = 'active'
+            AND moderation_status = 'approved'
+          LIMIT 1
+        `).bind(listingId).first();
+        if (!listing) {
+          return withCors(json({ error: "listing_not_reportable" }, 404), request, env);
+        }
+        if (listing.owner_id === authorization.user.userId) {
+          return withCors(json({ error: "cannot_report_own_listing" }, 403), request, env);
+        }
+        const reportId = crypto.randomUUID();
+        await env.CLASSIFIEDS_DB.prepare(`
+          INSERT INTO classified_reports
+            (id, listing_id, reporter_id, reason_code, details)
+          VALUES (?, ?, ?, ?, ?)
+        `).bind(reportId, listingId, authorization.user.userId, reasonCode, details || null).run();
+        return withCors(json({ report: { id: reportId, status: "open" } }, 201), request, env);
+      } catch (error) {
+        if (String(error?.message || "").includes("UNIQUE constraint failed")) {
+          return withCors(json({ error: "duplicate_active_report" }, 409), request, env);
+        }
+        return withCors(json({ error: "temporarily_unavailable" }, 503), request, env);
+      }
+    }
+
+    // No create/update/delete listing endpoint is enabled until trusted auth,
     // private media quarantine and a validated moderation adapter exist.
     if (request.method !== "GET") {
       return withCors(json({
