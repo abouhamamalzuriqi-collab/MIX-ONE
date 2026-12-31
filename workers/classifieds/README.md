@@ -14,8 +14,8 @@ resource has been created.
 - Database failures and quota exhaustion return unavailable; the API never
   falls back to demo/localStorage data.
 - `auth.mjs` verifies RS256 bearer tokens against exact configured issuer and
-  audience values. It is not wired to Worker routes because no real identity
-  provider has been selected or configured.
+  audience values. The verifier is wired to the read-only identity and report
+  routes, but no real identity provider or signing keys have been selected or configured.
 - `GET /api/me` calls the token verifier and `access.mjs` to return the
   authenticated account only after D1 confirms active status, a valid role,
   and current privacy/terms consent. This is a read-only identity endpoint.
