@@ -10,6 +10,10 @@ test("health endpoint is available without database bindings", async () => {
   const response = await worker.fetch(request("/health"), {});
   assert.equal(response.status, 200);
   assert.equal((await response.json()).ok, true);
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(response.headers.get("x-frame-options"), "DENY");
+  assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+  assert.equal(response.headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=()");
 });
 
 test("unknown browser origins are rejected", async () => {
