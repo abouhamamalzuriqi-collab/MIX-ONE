@@ -36,6 +36,8 @@ test("public reads fail closed when the isolated database is not configured", as
 test("public listing query excludes pending, rejected and incomplete image sets", () => {
   assert.match(PUBLIC_LISTING_SQL, /l\.listing_status = 'active'/);
   assert.match(PUBLIC_LISTING_SQL, /l\.moderation_status = 'approved'/);
+  assert.match(PUBLIC_LISTING_SQL, /d\.decision = 'approved'/);
+  assert.match(PUBLIC_LISTING_SQL, /d\.content_version = l\.content_version/);
   assert.match(PUBLIC_LISTING_SQL, /i\.media_status != 'approved'/);
   assert.match(PUBLIC_LISTING_SQL, /NOT EXISTS/);
   assert.match(PUBLIC_LISTING_SQL, /EXISTS/);
