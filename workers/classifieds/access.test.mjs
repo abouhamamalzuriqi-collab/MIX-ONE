@@ -21,8 +21,9 @@ function envFor({ profile = {
             return {
               async first() {
                 if (fail) throw new Error("db unavailable");
-                assert.match(sql, /FROM classified_profiles/);
-                return profile;
+                if (sql.includes("FROM classified_profiles")) return profile;
+                if (sql.includes("FROM classified_admins")) return null;
+                throw new Error("unexpected first query");
               },
               async all() {
                 if (fail) throw new Error("db unavailable");
@@ -47,6 +48,7 @@ test("authorizes active account only with both current policy consents", async (
     displayName: "Buyer",
     role: "buyer",
     status: "active",
+    isAdmin: false,
   });
 });
 
@@ -90,3 +92,21 @@ test("fails closed when database or policy configuration is unavailable", async 
   const dbError = await authorizeVerifiedIdentity(identity, envFor({ fail: true }));
   assert.equal(dbError.error, "authorization_backend_unavailable");
 });
+
+test("administrator permission comes only from the trusted allowlist", async () => {
+  const env = envFor();
+  const originalPrepare = env.CLASSIFIEDS_DB.prepare;
+  env.CLASSIFIEDS_DB.prepare = sql => {
+    if (sql.includes("FROM classified_admins")) {
+      return { bind(userId) {
+        assert.equal(userId, "user-1");
+        return { async first() { return { user_id: "user-1" }; } };
+      } };
+    }
+    return originalPrepare(sql);
+  };
+  const result = await authorizeVerifiedIdentity(identity, env);
+  assert.equal(result.ok, true);
+  assert.equal(result.user.isAdmin, true);
+});
+
