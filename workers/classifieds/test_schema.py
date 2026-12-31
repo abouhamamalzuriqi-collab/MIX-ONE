@@ -26,11 +26,16 @@ class ClassifiedsSchemaTests(unittest.TestCase):
         self.db.close()
 
     def add_image(self, image_id="image-000000000001", object_key="quarantine/a"):
+        sort_order = self.db.execute(
+            "SELECT COALESCE(MAX(sort_order) + 1, 0) "
+            "FROM classified_listing_images WHERE listing_id=?",
+            ("listing-000000000001",),
+        ).fetchone()[0]
         self.db.execute(
             """INSERT INTO classified_listing_images
-               (id, listing_id, owner_id, object_key)
-               VALUES(?, 'listing-000000000001', 'u1', ?)""",
-            (image_id, object_key),
+               (id, listing_id, owner_id, object_key, sort_order)
+               VALUES(?, 'listing-000000000001', 'u1', ?, ?)""",
+            (image_id, object_key, sort_order),
         )
         self.db.commit()
 
@@ -112,8 +117,11 @@ class ClassifiedsSchemaTests(unittest.TestCase):
     def test_removing_photo_invalidates_listing_approval(self):
         self.add_image()
         self.approve_current_media_and_listing()
+        # Keep the image row as an audit reference; removal is a soft state
+        # transition because moderation decisions are append-only.
         self.db.execute(
-            "DELETE FROM classified_listing_images WHERE id='image-000000000001'"
+            """UPDATE classified_listing_images SET media_status='removed'
+               WHERE id='image-000000000001'"""
         )
         status, listing_status, version = self.db.execute(
             "SELECT moderation_status, listing_status, content_version "
