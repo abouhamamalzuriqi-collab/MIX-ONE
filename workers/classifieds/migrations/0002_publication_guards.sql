@@ -55,12 +55,15 @@ BEGIN
   SET media_status = 'quarantined'
   WHERE id = NEW.id;
 
+  -- If the image was already quarantined, the media-status trigger above
+  -- does not fire; invalidate the parent here. Otherwise that trigger already
+  -- invalidated it and incremented the version.
   UPDATE classified_listings
   SET moderation_status = 'pending_review',
       listing_status = 'pending',
       content_version = content_version + 1,
       updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-  WHERE id = NEW.listing_id;
+  WHERE id = NEW.listing_id AND OLD.media_status = 'quarantined';
 END;
 
 -- Approval must have a listing-level approval decision for this exact content
