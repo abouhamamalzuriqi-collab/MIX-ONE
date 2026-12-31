@@ -24,6 +24,41 @@ function json(data, status = 200, extraHeaders = {}) {
   });
 }
 
+
+/** Read JSON with a hard streaming byte cap, including when Content-Length is absent. */
+export async function readBoundedJson(request, maxBytes = 4096) {
+  const declared = request.headers.get("Content-Length");
+  if (declared !== null) {
+    if (!/^\\d+$/.test(declared)) return { ok: false, status: 400, error: "invalid_request" };
+    if (Number(declared) > maxBytes) return { ok: false, status: 413, error: "request_too_large" };
+  }
+  if (!request.body) return { ok: false, status: 400, error: "invalid_json" };
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return { ok: false, status: 413, error: "request_too_large" };
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    const raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return { ok: true, payload: JSON.parse(raw) };
+  } catch {
+    return { ok: false, status: 400, error: "invalid_json" };
+  } finally {
+    try { reader.releaseLock(); } catch {}
+  }
+}
+
 function originAllowed(request, env) {
   const origin = request.headers.get("Origin");
   if (!origin) return true;
@@ -119,21 +154,14 @@ export default {
         return withCors(json({ error: "backend_not_configured" }, 503), request, env);
       }
       const contentType = request.headers.get("Content-Type") || "";
-      const declaredLength = Number(request.headers.get("Content-Length") || 0);
-      if (!contentType.toLowerCase().includes("application/json") ||
-          (declaredLength && declaredLength > 4096)) {
+      if (!contentType.toLowerCase().includes("application/json")) {
         return withCors(json({ error: "invalid_request" }, 400), request, env);
       }
-      let payload;
-      try {
-        const rawBody = await request.text();
-        if (new TextEncoder().encode(rawBody).byteLength > 4096) {
-          return withCors(json({ error: "request_too_large" }, 413), request, env);
-        }
-        payload = JSON.parse(rawBody);
-      } catch {
-        return withCors(json({ error: "invalid_json" }, 400), request, env);
+      const parsedBody = await readBoundedJson(request, 4096);
+      if (!parsedBody.ok) {
+        return withCors(json({ error: parsedBody.error }, parsedBody.status), request, env);
       }
+      const payload = parsedBody.payload;
       if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
         return withCors(json({ error: "invalid_report" }, 400), request, env);
       }
@@ -246,16 +274,11 @@ export default {
       if (!contentType.toLowerCase().includes("application/json")) {
         return withCors(json({ error: "invalid_request" }, 400), request, env);
       }
-      let payload;
-      try {
-        const rawBody = await request.text();
-        if (new TextEncoder().encode(rawBody).byteLength > 4096) {
-          return withCors(json({ error: "request_too_large" }, 413), request, env);
-        }
-        payload = JSON.parse(rawBody);
-      } catch {
-        return withCors(json({ error: "invalid_json" }, 400), request, env);
+      const parsedBody = await readBoundedJson(request, 4096);
+      if (!parsedBody.ok) {
+        return withCors(json({ error: parsedBody.error }, parsedBody.status), request, env);
       }
+      const payload = parsedBody.payload;
       if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
           !["triaged", "resolved", "dismissed"].includes(payload.status) ||
           typeof payload.reason !== "string" || payload.reason.trim().length < 3 ||

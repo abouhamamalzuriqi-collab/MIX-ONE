@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
-import worker, { PUBLIC_LISTING_SQL } from "./worker.mjs";
+import worker, { PUBLIC_LISTING_SQL, readBoundedJson } from "./worker.mjs";
 
 
 async function signedToken(claimOverrides = {}) {
@@ -589,4 +589,24 @@ test("admin review preflight rejects malformed and nested report paths", async (
     assert.equal(response.status, 403, path);
     assert.deepEqual(await response.json(), { error: "preflight_not_allowed" });
   }
+});
+
+
+test("bounded JSON reader rejects oversized streaming bodies without Content-Length", async () => {
+  let cancelled = false;
+  const body = new ReadableStream({
+    start(controller) { controller.enqueue(new TextEncoder().encode("x".repeat(4097))); },
+    cancel() { cancelled = true; },
+  });
+  const req = new Request("https://classifieds-api.example/api/reports", { method: "POST", body, duplex: "half" });
+  const result = await readBoundedJson(req, 4096);
+  assert.deepEqual(result, { ok: false, status: 413, error: "request_too_large" });
+  assert.equal(cancelled, true);
+});
+
+test("bounded JSON reader validates UTF-8 and parses valid small JSON", async () => {
+  const req = request("/api/reports", { method: "POST", body: JSON.stringify({ ok: true }) });
+  assert.deepEqual(await readBoundedJson(req, 4096), { ok: true, payload: { ok: true } });
+  const malformed = request("/api/reports", { method: "POST", body: "{" });
+  assert.deepEqual(await readBoundedJson(malformed, 4096), { ok: false, status: 400, error: "invalid_json" });
 });
