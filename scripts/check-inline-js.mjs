@@ -80,7 +80,7 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
     : '';
   requireCondition(!!visibilitySource, 'catalogue visibility gate source must be available for behavioral tests');
   if (visibilitySource && moderationContext.inspectDemoAdText) {
-    new Script(visibilitySource + '\\nthis.isDemoAdTextAllowed = isDemoAdTextAllowed;',
+    new Script(visibilitySource + '\nthis.isDemoAdTextAllowed = isDemoAdTextAllowed;',
       { filename: 'classified-ad-visibility.js' }).runInNewContext(moderationContext);
     requireCondition(
       moderationContext.isDemoAdTextAllowed({title:'مخدرات للبيع',description:'',category:'عام'}) === false,
