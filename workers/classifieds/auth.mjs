@@ -1,6 +1,7 @@
 /**
  * Provider-agnostic RS256 bearer verification for the isolated classifieds API.
- * Deliberately not wired to routes until a real issuer and keys are configured.
+ * Wired through access.mjs to read-only identity and report routes; no real
+ * issuer, audience, public key, or deployment secrets are configured yet.
  * Never trust role claims here; load account status and role from the server DB.
  */
 
