@@ -403,5 +403,47 @@ class ClassifiedsSchemaTests(unittest.TestCase):
             )
 
 
+    def test_report_status_change_writes_atomic_review_audit(self):
+        self.add_report()
+        self.db.execute(
+            """UPDATE classified_reports
+               SET status='triaged', last_reviewed_by='u1',
+                   last_review_reason='Initial review' 
+               WHERE id='report-000000000001' AND status='open'"""
+        )
+        event = self.db.execute(
+            """SELECT reviewer_id, from_status, to_status, review_reason
+               FROM classified_report_review_events
+               WHERE report_id='report-000000000001'"""
+        ).fetchone()
+        self.assertEqual(event, ("u1", "open", "triaged", "Initial review"))
+
+    def test_report_status_cannot_change_without_review_identity_and_reason(self):
+        self.add_report()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                """UPDATE classified_reports SET status='triaged'
+                   WHERE id='report-000000000001'"""
+            )
+        status = self.db.execute(
+            "SELECT status FROM classified_reports WHERE id='report-000000000001'"
+        ).fetchone()[0]
+        self.assertEqual(status, "open")
+
+    def test_report_review_audit_rolls_back_with_failed_status_update(self):
+        self.add_report()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                """UPDATE classified_reports
+                   SET status='resolved', last_reviewed_by='u1',
+                       last_review_reason='  '
+                   WHERE id='report-000000000001'"""
+            )
+        count = self.db.execute(
+            "SELECT COUNT(*) FROM classified_report_review_events"
+        ).fetchone()[0]
+        self.assertEqual(count, 0)
+
+
 if __name__ == "__main__":
     unittest.main()
