@@ -296,7 +296,8 @@ class ClassifiedsSchemaTests(unittest.TestCase):
         self.db.execute(
             """UPDATE classified_reports
                SET status='resolved', resolved_by='u1',
-                   resolution_reason='Reviewed and actioned'
+                   resolution_reason='Reviewed and actioned',
+                   last_reviewed_by='u1', last_review_reason='Reviewed and actioned'
                WHERE id='report-000000000001'"""
         )
         self.db.execute(
