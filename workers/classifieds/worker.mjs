@@ -70,6 +70,14 @@ export default {
   async fetch(request, env) {
     if (!originAllowed(request, env)) return json({ error: "origin_not_allowed" }, 403);
     if (request.method === "OPTIONS") {
+      const requestedMethod = request.headers.get("Access-Control-Request-Method");
+      const requestedHeaders = (request.headers.get("Access-Control-Request-Headers") || "")
+        .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
+      const allowedHeaders = new Set(["authorization", "content-type"]);
+      if ((requestedMethod && requestedMethod.toUpperCase() !== "GET") ||
+          requestedHeaders.some(value => !allowedHeaders.has(value))) {
+        return withCors(json({ error: "preflight_not_allowed" }, 403), request, env);
+      }
       return withCors(new Response(null, { status: 204 }), request, env);
     }
 
