@@ -128,3 +128,13 @@ test("custom seller-entered text values are inspected, including arrays", () => 
   assert.equal(result.status, "rejected");
   assert.equal(result.field, "custom_fields.notes");
 });
+
+ 
+test("custom field labels are inspected as seller-entered text", () => {
+  const result = evaluateListingModeration({
+    ...cleanListing,
+    customFields: { "مخدرات": "غير متوفر" },
+  });
+  assert.equal(result.status, "rejected");
+  assert.equal(result.field, "custom_field_names");
+});
