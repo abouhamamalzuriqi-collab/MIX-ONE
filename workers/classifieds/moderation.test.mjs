@@ -90,3 +90,23 @@ test("ordinary longer words are not rejected by substring matching", () => {
     "approved",
   );
 });
+
+
+test("price, currency, condition and unit text fields are inspected", () => {
+  for (const field of ["price", "currency", "condition", "unit"]) {
+    const result = evaluateListingModeration({ ...cleanListing, [field]: "مخدرات" });
+    assert.equal(result.status, "rejected", field);
+    assert.equal(result.field, field);
+  }
+});
+
+test("ordinary numeric price and common currency labels remain acceptable", () => {
+  const result = evaluateListingModeration({
+    ...cleanListing,
+    price: "25000",
+    currency: "ريال يمني",
+    condition: "مستعمل بحالة جيدة",
+    unit: "للقطعة",
+  });
+  assert.equal(result.status, "approved");
+});
