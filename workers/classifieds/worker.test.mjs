@@ -415,10 +415,11 @@ test("admin report queue rejects ordinary authenticated users", async () => {
       throw new Error("unexpected query");
     },
   };
-  const response = await worker.fetch(request("/api/admin/reports"), {
+  const response = await worker.fetch(request("/api/admin/reports", {
+    headers: { Authorization: "Bearer " + auth.token },
+  }), {
     ...auth, CLASSIFIEDS_DB: db,
     PRIVACY_POLICY_VERSION: "privacy-v1", TERMS_POLICY_VERSION: "terms-v1",
-    headers: { Authorization: "Bearer " + auth.token },
   });
   assert.equal(response.status, 403);
   assert.deepEqual(await response.json(), { error: "admin_required" });
