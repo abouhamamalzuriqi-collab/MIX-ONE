@@ -1,8 +1,41 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { webcrypto } from "node:crypto";
 import worker, { PUBLIC_LISTING_SQL } from "./worker.mjs";
 
-function request(path, options = {}) {
+
+async function signedToken(claimOverrides = {}) {
+  const encoder = new TextEncoder();
+  const pair = await webcrypto.subtle.generateKey({
+    name: "RSASSA-PKCS1-v1_5",
+    modulusLength: 2048,
+    publicExponent: new Uint8Array([1, 0, 1]),
+    hash: "SHA-256",
+  }, true, ["sign", "verify"]);
+  const spki = await webcrypto.subtle.exportKey("spki", pair.publicKey);
+  const pem = "-----BEGIN PUBLIC KEY-----\\n" +
+    Buffer.from(spki).toString("base64").match(/.{1,64}/g).join("\\n") +
+    "\\n-----END PUBLIC KEY-----";
+  const encode = value => Buffer.from(encoder.encode(JSON.stringify(value))).toString("base64url");
+  const input = encode({ alg: "RS256", typ: "JWT" }) + "." + encode({
+    iss: "https://identity.example",
+    aud: "mix-one-classifieds",
+    sub: "user-123",
+    exp: Math.floor(Date.now() / 1000) + 300,
+    role: "admin",
+    ...claimOverrides,
+  });
+  const signature = await webcrypto.subtle.sign(
+    "RSASSA-PKCS1-v1_5", pair.privateKey, encoder.encode(input),
+  );
+  return {
+    token: input + "." + Buffer.from(signature).toString("base64url"),
+    AUTH_PUBLIC_KEY_PEM: pem,
+    AUTH_ISSUER: "https://identity.example",
+    AUTH_AUDIENCE: "mix-one-classifieds",
+  };
+}
+\nfunction request(path, options = {}) {
   return new Request("https://classifieds-api.example" + path, options);
 }
 
@@ -154,4 +187,75 @@ test("account endpoint never accepts writes", async () => {
   const response = await worker.fetch(request("/api/me", { method: "POST" }), {});
   assert.equal(response.status, 503);
   assert.equal((await response.json()).error, "publishing_disabled");
+});\n
+test("valid signed identity is resolved from trusted profile and consent rows", async () => {
+  const auth = await signedToken();
+  const db = {
+    prepare(sql) {
+      if (sql.includes("FROM classified_profiles")) {
+        return {
+          bind(userId) {
+            assert.equal(userId, "user-123");
+            return { async first() {
+              return { user_id: "user-123", display_name: "مستخدم تجريبي", role: "buyer", status: "active" };
+            } };
+          },
+        };
+      }
+      if (sql.includes("FROM classified_consents")) {
+        return {
+          bind(userId, privacyVersion, termsVersion) {
+            assert.equal(userId, "user-123");
+            assert.equal(privacyVersion, "privacy-v1");
+            assert.equal(termsVersion, "terms-v1");
+            return { async all() {
+              return { results: [
+                { policy_type: "privacy", policy_version: "privacy-v1" },
+                { policy_type: "terms", policy_version: "terms-v1" },
+              ] };
+            } };
+          },
+        };
+      }
+      throw new Error("unexpected query");
+    },
+  };
+  const response = await worker.fetch(request("/api/me", {
+    headers: { Authorization: "Bearer " + auth.token },
+  }), {
+    ...auth,
+    CLASSIFIEDS_DB: db,
+    PRIVACY_POLICY_VERSION: "privacy-v1",
+    TERMS_POLICY_VERSION: "terms-v1",
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    user: { userId: "user-123", displayName: "مستخدم تجريبي", role: "buyer", status: "active" },
+  });
+});
+
+test("account endpoint rejects a verified token without current policy consent", async () => {
+  const auth = await signedToken();
+  const db = {
+    prepare(sql) {
+      if (sql.includes("FROM classified_profiles")) {
+        return { bind() { return { async first() {
+          return { user_id: "user-123", display_name: "مستخدم", role: "seller", status: "active" };
+        } }; } };
+      }
+      return { bind() { return { async all() {
+        return { results: [{ policy_type: "privacy", policy_version: "old-version" }] };
+      } }; } };
+    },
+  };
+  const response = await worker.fetch(request("/api/me", {
+    headers: { Authorization: "Bearer " + auth.token },
+  }), {
+    ...auth,
+    CLASSIFIEDS_DB: db,
+    PRIVACY_POLICY_VERSION: "privacy-v1",
+    TERMS_POLICY_VERSION: "terms-v1",
+  });
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "current_policy_consent_required" });
 });
