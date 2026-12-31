@@ -130,6 +130,9 @@ export default {
       } catch {
         return withCors(json({ error: "invalid_json" }, 400), request, env);
       }
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+        return withCors(json({ error: "invalid_report" }, 400), request, env);
+      }
       const listingId = typeof payload?.listingId === "string" ? payload.listingId.trim() : "";
       const reasonCode = typeof payload?.reasonCode === "string" ? payload.reasonCode.trim() : "";
       const details = typeof payload?.details === "string" ? payload.details.trim() : "";
@@ -143,18 +146,6 @@ export default {
         return withCors(json({ error: "invalid_report" }, 400), request, env);
       }
       try {
-        const windowStart = Math.floor(Date.now() / 3600000) * 3600;
-        const rate = await env.CLASSIFIEDS_DB.prepare(`
-          INSERT INTO classified_report_rate_limits (reporter_id, window_start, request_count)
-          VALUES (?, ?, 1)
-          ON CONFLICT(reporter_id, window_start) DO UPDATE
-          SET request_count = request_count + 1
-          WHERE request_count < 5
-          RETURNING request_count
-        `).bind(authorization.user.userId, windowStart).first();
-        if (!rate) {
-          return withCors(json({ error: "report_rate_limit_exceeded" }, 429), request, env);
-        }
         const listing = await env.CLASSIFIEDS_DB.prepare(`
           SELECT owner_id FROM classified_listings
           WHERE id = ? AND listing_status = 'active'
@@ -166,6 +157,18 @@ export default {
         }
         if (listing.owner_id === authorization.user.userId) {
           return withCors(json({ error: "cannot_report_own_listing" }, 403), request, env);
+        }
+        const windowStart = Math.floor(Date.now() / 3600000) * 3600;
+        const rate = await env.CLASSIFIEDS_DB.prepare(`
+          INSERT INTO classified_report_rate_limits (reporter_id, window_start, request_count)
+          VALUES (?, ?, 1)
+          ON CONFLICT(reporter_id, window_start) DO UPDATE
+          SET request_count = request_count + 1
+          WHERE request_count < 5
+          RETURNING request_count
+        `).bind(authorization.user.userId, windowStart).first();
+        if (!rate) {
+          return withCors(json({ error: "report_rate_limit_exceeded" }, 429), request, env);
         }
         const reportId = crypto.randomUUID();
         await env.CLASSIFIEDS_DB.prepare(`
