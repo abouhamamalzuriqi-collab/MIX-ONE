@@ -68,6 +68,20 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
     blocked = false;
     try { inspect('إعلان شرموطة', ''); } catch { blocked = true; }
     requireCondition(blocked, 'explicit obscene insults must be rejected');
+    for (const [title,description,label] of [
+      ['بيع سجائر','منتج متاح',''],
+      ['مشروب','كحولي للبيع',''],
+      ['بيع فيب','جهاز إلكتروني',''],
+      ['حيوان محمي للبيع','تفاصيل التواصل',''],
+      ['آثار مسروقة','قطعة أثرية',''],
+      ['اختراق حسابات','خدمة رقمية',''],
+      ['بيع بيانات مسروقة','قائمة حسابات',''],
+      ['ابتزاز إلكتروني','خدمة','']
+    ]) {
+      let rejected = false;
+      try { inspect(title, description, label); } catch { rejected = true; }
+      requireCondition(rejected, 'high-confidence prohibited category must be rejected: ' + title);
+    }
     blocked = false;
     try { inspect('منتج معروض', 'وصف عادي', 'مخدرات'); } catch { blocked = true; }
     requireCondition(blocked, 'prohibited category or seller-provided label text must be rejected');
