@@ -277,6 +277,46 @@ test("account endpoint rejects a verified token without current policy consent",
   assert.deepEqual(await response.json(), { error: "current_policy_consent_required" });
 });
 
+test("report and admin review routes reject JSON lookalike media types", async () => {
+  const auth = await signedToken();
+  const db = {
+    prepare(sql) {
+      if (sql.includes("FROM classified_profiles")) return { bind() { return { async first() {
+        return { user_id: "user-123", display_name: "مشرف", role: "buyer", status: "active" };
+      } }; } };
+      if (sql.includes("FROM classified_consents")) return { bind() { return { async all() {
+        return { results: [
+          { policy_type: "privacy", policy_version: "privacy-v1" },
+          { policy_type: "terms", policy_version: "terms-v1" },
+        ] };
+      } }; } };
+      if (sql.includes("FROM classified_admins")) return { bind() { return { async first() {
+        return { user_id: "user-123" };
+      } }; } };
+      throw new Error("content-type guard should run before report database queries");
+    },
+  };
+  const env = {
+    ...auth, CLASSIFIEDS_DB: db,
+    PRIVACY_POLICY_VERSION: "privacy-v1", TERMS_POLICY_VERSION: "terms-v1",
+  };
+  const report = await worker.fetch(request("/api/reports", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + auth.token, "Content-Type": "application/jsonp" },
+    body: JSON.stringify({ listingId: "listing-000000000001", reasonCode: "spam" }),
+  }), env);
+  assert.equal(report.status, 400);
+  assert.deepEqual(await report.json(), { error: "invalid_request" });
+
+  const review = await worker.fetch(request("/api/admin/reports/report-000000000001", {
+    method: "PATCH",
+    headers: { Authorization: "Bearer " + auth.token, "Content-Type": "application/json-seq" },
+    body: JSON.stringify({ status: "resolved", reason: "Reviewed and actioned" }),
+  }), env);
+  assert.equal(review.status, 400);
+  assert.deepEqual(await review.json(), { error: "invalid_request" });
+});
+
 test("report submission requires verified identity before touching the database", async () => {
   const response = await worker.fetch(request("/api/reports", {
     method: "POST",
