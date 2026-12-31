@@ -51,6 +51,18 @@ All tables need explicit RLS policies. Seller ownership and moderation must be e
 - Save reports server-side and provide a restricted moderation workflow.
 - Add rate limits/abuse controls where supported by the existing free infrastructure.
 
+#### Mandatory pre-publication content gate
+- Treat every new listing and every edit as untrusted until the complete moderation pipeline finishes.
+- Inspect the title, description, category, seller-supplied labels, and every uploaded image; do not inspect only the first image.
+- Normalize Arabic text (diacritics, tatweel, alef variants, spacing, punctuation, and common obfuscation) and apply a maintained policy taxonomy for prohibited goods, illegal services, sexual/exploitative content, harassment, fraud, and dangerous items.
+- Run image-content moderation against the actual decoded image pixels, not only the filename, MIME type, extension, or client-side metadata. Reject or quarantine explicit sexual content, exploitative imagery, prohibited goods, and clearly unsafe material.
+- Do not publish images or listing details publicly while checks are pending. The server must own the state transition; acceptable states include pending_review, approved, and rejected.
+- Auto-reject high-confidence policy violations and retain a reason code for authorized moderators. Send uncertain/low-confidence cases to restricted human review rather than silently approving them.
+- Re-run the complete checks on every edit and image replacement. A previously approved listing must not remain public while changed content is being checked.
+- Enforce the publication gate in server/database authorization and storage access rules. A frontend-only filter or a localStorage flag is never sufficient.
+- Keep moderation provider selection open until privacy, accuracy, retention, data location, and free-tier limits are verified. Do not enable any paid image/text moderation API, subscription, or usage-billed service without the user's explicit approval.
+- Until a real server-side image moderation service is available and tested, clearly label image moderation as unavailable in the prototype; do not claim that browser-side checks can recognize prohibited image content.
+
 ### Phase E — Verification before public launch
 - Test unauthenticated access, cross-user reads/writes, seller ownership, stale consent, malicious input, image access, report visibility, and moderation permissions.
 - Run migrations against a local disposable database first.
