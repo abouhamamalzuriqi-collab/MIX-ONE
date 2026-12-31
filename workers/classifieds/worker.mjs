@@ -230,7 +230,7 @@ export default {
       }
     }
 
-    const reviewMatch = url.pathname.match(/^\/api\/admin\/reports\/([a-f0-9-]{16,64})$/i);
+    const reviewMatch = url.pathname.match(/^\/api\/admin\/reports\/([a-z0-9_-]{16,64})$/i);
     if (reviewMatch && request.method === "PATCH") {
       const authorization = await authenticateClassifiedsRequest(request, env);
       if (!authorization.ok) {
