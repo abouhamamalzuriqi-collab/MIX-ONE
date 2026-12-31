@@ -7,7 +7,7 @@ resource has been created.
 
 ## Current behavior
 
-- `worker.mjs` exposes a health check, public approved-listing reads, authenticated identity reads, and authenticated report submission.
+- `worker.mjs` exposes a health check, public approved-listing reads, authenticated identity reads, authenticated report submission, and an administrator-only report queue/review API.
 - Listing creation, editing, and deletion remain deliberately disabled (HTTP 503); report intake does not change listing visibility or content.
 - Public listing queries require an active listing, a current listing-level
   approval decision, at least one image, and every image approved.
@@ -32,7 +32,7 @@ resource has been created.
 
 ## Files
 
-- `worker.mjs`: fail-closed API with authenticated, rate-limited report intake; listing writes remain disabled.
+- `worker.mjs`: fail-closed API with authenticated, rate-limited report intake and trusted-admin report review; listing writes remain disabled.
 - `auth.mjs`: provider-agnostic RS256 JWT verification contract.
 - `auth.test.mjs`: token signature, issuer, audience, expiry, not-before, algorithm and tampering tests.
 - `access.mjs`: trusted account and versioned-consent authorization.
@@ -43,6 +43,7 @@ resource has been created.
 - `migrations/0003_image_decision_guards.sql`: image-specific approval rules.
 - `migrations/0004_report_audit_guards.sql`: active duplicate-report prevention, immutable submitted evidence, retained audit history, and accountable closure.
 - `migrations/0005_report_rate_limits.sql`: atomic limit of five report submissions per account per UTC hour.
+- `migrations/0006_admin_report_review.sql`: isolated admin allowlist and append-only report-review event history.
 - `*.test.mjs`: Worker, authentication, authorization and moderation contract tests.
 - `test_schema.py`: SQLite tests for D1-compatible schema invariants.
 
@@ -66,7 +67,8 @@ Before any public deployment, the project still needs:
 3. A real image moderation provider or staffed human review process, including
    documented accuracy, privacy, retention, data-region, and free-tier limits.
 4. Server-only moderation decision writes and audit controls.
-5. Operational monitoring, backups, tested deletion/retention workflows, and a staffed moderation queue for submitted reports.
+5. Provision the first administrator explicitly in the isolated database after identity verification; the allowlist is intentionally not seeded from client input or JWT role claims.
+6. Operational monitoring, backups, tested deletion/retention workflows, and an assigned human moderation team for submitted reports.
 6. A separate Cloudflare deployment configuration and resource identifiers.
 
 Do not treat Workers AI vision descriptions or object detection as a substitute
