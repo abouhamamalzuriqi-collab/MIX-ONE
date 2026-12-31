@@ -22,5 +22,5 @@ enable_confirmations = false
 verify_jwt = false
 
 # Email testing is not part of the current username/password CI flow.
-[inbucket]
+[local_smtp]
 enabled = false
