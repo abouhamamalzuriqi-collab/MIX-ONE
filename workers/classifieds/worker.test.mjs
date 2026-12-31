@@ -283,6 +283,16 @@ test("authenticated report submission validates listing and inserts a private re
   let inserted;
   const db = {
     prepare(sql) {
+      if (sql.includes("FROM classified_profiles")) return { bind() { return { async first() {
+        return { user_id: "user-123", display_name: "مستخدم", role: "buyer", status: "active" };
+      } }; } };
+      if (sql.includes("FROM classified_consents")) return { bind() { return { async all() {
+        return { results: [
+          { policy_type: "privacy", policy_version: "privacy-v1" },
+          { policy_type: "terms", policy_version: "terms-v1" },
+        ] };
+      } }; } };
+      if (sql.includes("FROM classified_admins")) return { bind() { return { async first() { return null; } }; } };
       if (sql.includes("INSERT INTO classified_report_rate_limits")) {
         return { bind(userId, windowStart) {
           assert.equal(userId, "user-123");
@@ -332,6 +342,16 @@ test("report submission blocks self-reporting and enforces atomic rate limit", a
   const auth = await signedToken();
   const makeDb = ({ ownerId = "seller-456", rate = { request_count: 1 } } = {}) => ({
     prepare(sql) {
+      if (sql.includes("FROM classified_profiles")) return { bind() { return { async first() {
+        return { user_id: "user-123", display_name: "مستخدم", role: "buyer", status: "active" };
+      } }; } };
+      if (sql.includes("FROM classified_consents")) return { bind() { return { async all() {
+        return { results: [
+          { policy_type: "privacy", policy_version: "privacy-v1" },
+          { policy_type: "terms", policy_version: "terms-v1" },
+        ] };
+      } }; } };
+      if (sql.includes("FROM classified_admins")) return { bind() { return { async first() { return null; } }; } };
       if (sql.includes("INSERT INTO classified_report_rate_limits")) {
         return { bind() { return { async first() { return rate; } }; } };
       }
