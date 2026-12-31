@@ -557,5 +557,33 @@ class ClassifiedsSchemaTests(unittest.TestCase):
         ])
 
 
+    def test_publication_requires_at_least_one_image(self):
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE classified_listings SET moderation_status='approved', "
+                "listing_status='active' WHERE id='listing-000000000001'"
+            )
+
+    def test_publication_rejects_image_with_stale_approved_decision_but_quarantined_media(self):
+        self.add_image()
+        version = self.db.execute(
+            "SELECT content_version FROM classified_listings WHERE id='listing-000000000001'"
+        ).fetchone()[0]
+        self.db.execute(
+            """INSERT INTO classified_moderation_decisions
+               (id, listing_id, image_id, decision, policy_code, policy_version,
+                decision_source, reason_code, content_version)
+               VALUES('decision-quarantined-image-0001', 'listing-000000000001',
+                      'image-000000000001', 'approved', 'image-check', 'v1',
+                      'human', 'image_passed', ?)""",
+            (version,),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE classified_listings SET moderation_status='approved', "
+                "listing_status='active' WHERE id='listing-000000000001'"
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
