@@ -6,6 +6,8 @@
  * image set is approved. Writes remain disabled until server-side identity,
  * consent, quarantine storage and a real moderation provider are configured.
  */
+import { authenticateClassifiedsRequest } from "./access.mjs";
+
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
   "cache-control": "no-store",
@@ -88,6 +90,16 @@ export default {
 
     if (!url.pathname.startsWith("/api/")) {
       return withCors(json({ error: "not_found" }, 404), request, env);
+    }
+
+    // Authenticated identity endpoint is read-only. Identity, role, account
+    // status and current policy consent are resolved from trusted server data.
+    if (url.pathname === "/api/me" && request.method === "GET") {
+      const authorization = await authenticateClassifiedsRequest(request, env);
+      if (!authorization.ok) {
+        return withCors(json({ error: authorization.error }, authorization.status), request, env);
+      }
+      return withCors(json({ user: authorization.user }), request, env);
     }
 
     // No create/update/delete endpoint is enabled until trusted auth, consent,
