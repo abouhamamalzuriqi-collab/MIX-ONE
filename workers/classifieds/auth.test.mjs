@@ -63,10 +63,11 @@ test("accepts a valid RS256 token and returns only verified identity", async () 
   });
 });
 
-test("rejects missing auth configuration and malformed bearer tokens", async () => {
+test("rejects missing auth configuration, malformed and oversized bearer tokens", async () => {
   const f = await fixture();
   assert.equal(await verify(f.token, {}), null);
   assert.equal(await verify("not.a.valid.token", f.env), null);
+  assert.equal(await verify("a".repeat(8193), f.env), null);
 });
 
 test("rejects wrong issuer, audience, expired and not-yet-valid tokens", async () => {
