@@ -185,9 +185,35 @@ export default {
       }
       try {
         const listing = await env.CLASSIFIEDS_DB.prepare(`
-          SELECT owner_id FROM classified_listings
-          WHERE id = ? AND listing_status = 'active'
-            AND moderation_status = 'approved'
+          SELECT l.owner_id FROM classified_listings AS l
+          WHERE l.id = ?
+            AND l.listing_status = 'active'
+            AND l.moderation_status = 'approved'
+            AND EXISTS (
+              SELECT 1 FROM classified_moderation_decisions AS d
+              WHERE d.listing_id = l.id
+                AND d.image_id IS NULL
+                AND d.decision = 'approved'
+                AND d.content_version = l.content_version
+            )
+            AND EXISTS (
+              SELECT 1 FROM classified_listing_images AS i
+              WHERE i.listing_id = l.id
+            )
+            AND NOT EXISTS (
+              SELECT 1 FROM classified_listing_images AS i
+              WHERE i.listing_id = l.id
+                AND (
+                  i.media_status != 'approved'
+                  OR NOT EXISTS (
+                    SELECT 1 FROM classified_moderation_decisions AS d
+                    WHERE d.listing_id = l.id
+                      AND d.image_id = i.id
+                      AND d.decision = 'approved'
+                      AND d.content_version = l.content_version
+                  )
+                )
+            )
           LIMIT 1
         `).bind(listingId).first();
         if (!listing) {
