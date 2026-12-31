@@ -138,3 +138,20 @@ test("preflight requires an explicit allowed request method", async () => {
   assert.equal(response.status, 403);
   assert.equal((await response.json()).error, "preflight_not_allowed");
 });
+
+test("account endpoint requires a verified bearer identity", async () => {
+  const response = await worker.fetch(request("/api/me", {
+    headers: { Origin: "https://mix-one-yemen.web.app" },
+  }), {
+    APP_ORIGIN: "https://mix-one-yemen.web.app",
+    CLASSIFIEDS_DB: {},
+  });
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "unauthorized" });
+});
+
+test("account endpoint never accepts writes", async () => {
+  const response = await worker.fetch(request("/api/me", { method: "POST" }), {});
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error, "publishing_disabled");
+});
