@@ -454,18 +454,9 @@ test("trusted administrator can list reports and apply an audited review decisio
       } };
       if (sql.includes("UPDATE classified_reports")) return { bind(...args) {
         calls.push({ type: "update", args });
-        return { sql };
-      } };
-      if (sql.includes("INSERT INTO classified_report_review_events")) return { bind(...args) {
-        calls.push({ type: "event", args });
-        return { sql };
+        return { async run() { return { meta: { changes: 1 } }; } };
       } };
       throw new Error("unexpected query: " + sql);
-    },
-    async batch(statements) {
-      assert.equal(statements.length, 2);
-      assert.equal(calls.length, 2);
-      return [{ success: true }, { success: true }];
     },
   };
   const env = {
@@ -490,8 +481,8 @@ test("trusted administrator can list reports and apply an audited review decisio
   assert.equal(calls[0].args[0], "resolved");
   assert.equal(calls[0].args[1], "user-123");
   assert.equal(calls[0].args[2], "Reviewed and actioned");
-  assert.equal(calls[1].type, "event");
-  assert.equal(calls[1].args[2], "user-123");
+  assert.equal(calls[0].args[3], "user-123");
+  assert.equal(calls[0].args[4], "Reviewed and actioned");
 });
 
 test("admin review preflight permits PATCH only on report review paths", async () => {
