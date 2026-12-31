@@ -37,6 +37,10 @@ export async function authorizeVerifiedIdentity(identity, env) {
       return { ok: false, status: 403, error: "current_policy_consent_required" };
     }
 
+    const adminRow = await env.CLASSIFIEDS_DB.prepare(
+      "SELECT user_id FROM classified_admins WHERE user_id = ? AND active = 1 LIMIT 1",
+    ).bind(identity.userId).first();
+
     return {
       ok: true,
       user: Object.freeze({
@@ -44,6 +48,7 @@ export async function authorizeVerifiedIdentity(identity, env) {
         displayName: profile.display_name,
         role: profile.role,
         status: profile.status,
+        isAdmin: Boolean(adminRow),
       }),
     };
   } catch {
