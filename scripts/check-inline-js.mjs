@@ -63,6 +63,9 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
     try { inspect('م خ د ر ا ت', ''); } catch { blocked = true; }
     requireCondition(blocked, 'spaces inserted between Arabic letters must not bypass the prohibited-goods text gate');
     blocked = false;
+    try { inspect('مخ\u200Bدرات للبيع', ''); } catch { blocked = true; }
+    requireCondition(blocked, 'zero-width and directional formatting characters must not bypass the prohibited-goods text gate');
+    blocked = false;
     try { inspect('إعلان شرموطة', ''); } catch { blocked = true; }
     requireCondition(blocked, 'explicit obscene insults must be rejected');
     blocked = false;
@@ -81,6 +84,8 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
     try { inspect('هاتف ذكي مستعمل', 'بحالة جيدة ويعمل بصورة ممتازة'); } catch { blocked = true; }
     requireCondition(!blocked, 'ordinary product titles and descriptions must pass the text gate');
     requireCondition(moderationContext.normalizeModerationText('أإآىة') === 'ااايه', 'Arabic letter variants must normalize consistently');
+    requireCondition(moderationContext.normalizeModerationText('مخ\u200Bدرات') === 'مخدرات', 'zero-width formatting characters must be removed before moderation');
+    requireCondition(moderationContext.normalizeModerationText('١٢٣ ۱۲۳') === '123 123', 'Arabic-Indic and Persian digits must normalize consistently');
   }
   requireCondition((html.match(/inspectDemoAdText\(title,description,String\(f\.get\("category"\)\|\|""\)\)/g) || []).length >= 2, 'new listings and edits must screen title, description, and category labels');
   const visibilityStart = html.indexOf('function isDemoAdTextAllowed(ad){');
