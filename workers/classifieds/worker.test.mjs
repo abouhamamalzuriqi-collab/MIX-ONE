@@ -352,8 +352,11 @@ test("authenticated report submission validates listing and inserts a private re
           return { async first() { return { request_count: 1 }; } };
         } };
       }
-      if (sql.includes("SELECT owner_id FROM classified_listings")) {
+      if (sql.includes("FROM classified_listings AS l")) {
         return { bind(id) {
+          assert.ok(sql.includes("d.image_id IS NULL"));
+          assert.ok(sql.includes("i.media_status != 'approved'"));
+          assert.ok(sql.includes("d.content_version = l.content_version"));
           assert.equal(id, "listing-000000000001");
           return { async first() { return { owner_id: "seller-456" }; } };
         } };
@@ -407,8 +410,13 @@ test("report submission blocks self-reporting and enforces atomic rate limit", a
       if (sql.includes("INSERT INTO classified_report_rate_limits")) {
         return { bind() { return { async first() { return rate; } }; } };
       }
-      if (sql.includes("SELECT owner_id FROM classified_listings")) {
-        return { bind() { return { async first() { return { owner_id: ownerId }; } }; } };
+      if (sql.includes("FROM classified_listings AS l")) {
+        return { bind() {
+          assert.ok(sql.includes("d.image_id IS NULL"));
+          assert.ok(sql.includes("i.media_status != 'approved'"));
+          assert.ok(sql.includes("d.content_version = l.content_version"));
+          return { async first() { return { owner_id: ownerId }; } };
+        } };
       }
       throw new Error("unexpected query");
     },
