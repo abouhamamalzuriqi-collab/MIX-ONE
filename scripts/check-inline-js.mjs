@@ -114,7 +114,7 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
     requireCondition(moderationContext.normalizeModerationText('مخ\u200Bدرات') === 'مخدرات', 'zero-width formatting characters must be removed before moderation');
     requireCondition(moderationContext.normalizeModerationText('١٢٣ ۱۲۳') === '123 123', 'Arabic-Indic and Persian digits must normalize consistently');
   }
-  requireCondition((html.match(/inspectDemoAdText\(title,description,\[f\.get\("category"\),f\.get\("city"\),seller\]\.map\(value=>String\(value\|\|""\)\)\.join\(" "\)\)/g) || []).length >= 2, 'new listings and edits must screen title, description, category, city, and seller name');
+  requireCondition((html.match(/inspectDemoAdText\(title,description,\[f\.get\("category"\),location,seller\]\.map\(value=>String\(value\|\|""\)\)\.join\(" "\)\)/g) || []).length >= 2, 'new listings and edits must screen title, description, category, governorate/district, and seller name');
   requireCondition(/seller=typeof a\.seller==="string"\?a\.seller:"";inspectDemoAdText/.test(html), 'editing an existing listing must define its saved seller name before moderation');
   const districtFieldCount = (html.match(/name="district"/g) || []).length;
   requireCondition(districtFieldCount === 2, 'both add and edit listing forms must expose the optional district field');
