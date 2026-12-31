@@ -1,0 +1,66 @@
+# MIX ONE Classifieds Worker (isolated, not deployed)
+
+This directory is an implementation starter for the classifieds platform. It is
+not connected to the existing MIX ONE storefront and is not deployed to
+Cloudflare. No D1 database, R2 bucket, Worker service, account setting, or paid
+resource has been created.
+
+## Current behavior
+
+- `worker.mjs` exposes a health check and read-only listing routes.
+- Publishing, editing, and deleting are deliberately disabled (HTTP 503).
+- Public listing queries require an active listing, a current listing-level
+  approval decision, at least one image, and every image approved.
+- Database failures and quota exhaustion return unavailable; the API never
+  falls back to demo/localStorage data.
+- `moderation.mjs` is a conservative text-rule and decision contract. It is
+  not a complete content classifier and does not inspect image pixels.
+- An image cannot be approved unless a matching image-level moderation decision
+  exists for the current listing content version.
+- Adding, removing, or replacing an image invalidates the listing approval.
+- Editing title, description, category, city, price, currency, or policy version
+  invalidates the previous listing approval.
+- Moderation decisions are append-only.
+
+## Files
+
+- `worker.mjs`: read-only fail-closed API.
+- `moderation.mjs`: normalized text rules and fail-closed decision contract.
+- `migrations/0001_initial.sql`: isolated classifieds schema.
+- `migrations/0002_publication_guards.sql`: content and media invalidation.
+- `migrations/0003_image_decision_guards.sql`: image-specific approval rules.
+- `*.test.mjs`: Worker and moderation contract tests.
+- `test_schema.py`: SQLite tests for D1-compatible schema invariants.
+
+## Local tests
+
+```sh
+node --test workers/classifieds/*.test.mjs
+python3 -m unittest discover -s workers/classifieds -p 'test_*.py' -v
+```
+
+## Deployment gates still open
+
+Before any public deployment, the project still needs:
+
+1. A selected and verified authentication issuer, strict server-side token
+   validation, account/role enforcement, and versioned privacy/terms consent.
+2. A private R2 quarantine bucket with server-authorized uploads, byte-level
+   image decoding, digest verification, and no public object URLs.
+3. A real image moderation provider or staffed human review process, including
+   documented accuracy, privacy, retention, data-region, and free-tier limits.
+4. Server-only moderation decision writes and audit controls.
+5. Rate limits, abuse protection, operational monitoring, backups, and tested
+   deletion/retention workflows.
+6. A separate Cloudflare deployment configuration and resource identifiers.
+
+Do not treat Workers AI vision descriptions or object detection as a substitute
+for an actual prohibited-content image moderation verdict. Until a trusted
+provider returns an explicit approved verdict, the image remains private.
+
+## Safety boundary
+
+Never run these migrations against the storefront Supabase database or any
+existing MIX ONE store database. Never deploy this Worker or create Cloudflare
+resources without explicit user authorization. The Firebase storefront remains
+the existing product baseline and is outside this backend's database scope.
