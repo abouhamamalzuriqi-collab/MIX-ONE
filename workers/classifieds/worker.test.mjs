@@ -536,3 +536,41 @@ test("concurrent admin review receives conflict when conditional update changes 
   assert.deepEqual(await response.json(), { error: "report_already_reviewed" });
 });
 
+
+
+test("admin cannot submit a no-op report status transition", async () => {
+  const auth = await signedToken();
+  const db = {
+    prepare(sql) {
+      if (sql.includes("FROM classified_profiles")) return { bind() { return { async first() {
+        return { user_id: "user-123", display_name: "مشرف", role: "buyer", status: "active" };
+      } }; } };
+      if (sql.includes("FROM classified_consents")) return { bind() { return { async all() {
+        return { results: [
+          { policy_type: "privacy", policy_version: "privacy-v1" },
+          { policy_type: "terms", policy_version: "terms-v1" },
+        ] };
+      } }; } };
+      if (sql.includes("FROM classified_admins")) return { bind() { return { async first() {
+        return { user_id: "user-123" };
+      } }; } };
+      if (sql.includes("SELECT status FROM classified_reports")) return { bind() { return { async first() {
+        return { status: "triaged" };
+      } }; } };
+      throw new Error("unexpected query: " + sql);
+    },
+  };
+  const response = await worker.fetch(request("/api/admin/reports/report-000000000001", {
+    method: "PATCH",
+    headers: {
+      Authorization: "Bearer " + auth.token,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ status: "triaged", reason: "Still reviewing" }),
+  }), {
+    ...auth, CLASSIFIEDS_DB: db,
+    PRIVACY_POLICY_VERSION: "privacy-v1", TERMS_POLICY_VERSION: "terms-v1",
+  });
+  assert.equal(response.status, 409);
+  assert.deepEqual(await response.json(), { error: "report_status_unchanged" });
+});
