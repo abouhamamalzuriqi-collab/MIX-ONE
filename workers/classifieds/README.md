@@ -28,6 +28,7 @@ resource has been created.
 - Editing title, description, category, city, price, currency, or policy version
   invalidates the previous listing approval.
 - Moderation decisions are append-only.
+- Report evidence cannot be rewritten or deleted; a signed-in reporter can have only one open/triaged report per listing, and closure requires a reviewer plus a resolution reason.
 
 ## Files
 
@@ -40,6 +41,7 @@ resource has been created.
 - `migrations/0001_initial.sql`: isolated classifieds schema.
 - `migrations/0002_publication_guards.sql`: content and media invalidation.
 - `migrations/0003_image_decision_guards.sql`: image-specific approval rules.
+- `migrations/0004_report_audit_guards.sql`: active duplicate-report prevention, immutable submitted evidence, retained audit history, and accountable closure.
 - `*.test.mjs`: Worker, authentication, authorization and moderation contract tests.
 - `test_schema.py`: SQLite tests for D1-compatible schema invariants.
 
