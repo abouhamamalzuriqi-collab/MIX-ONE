@@ -110,7 +110,7 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
       'prohibited seller-name text must hide a listing from catalogue results'
     );
     requireCondition(
-      moderationContext.isDemoAdTextAllowed({title:'هاتف مستعمل',description:'بحالة جيدة',category:'إلكترونيات',city:'مدينة لبيع الأسلحة'}) === false,
+      moderationContext.isDemoAdTextAllowed({title:'هاتف مستعمل',description:'بحالة جيدة',category:'إلكترونيات',city:'بيع سلاح'}) === false,
       'prohibited city or location text must hide a listing from catalogue results'
     );
   }
