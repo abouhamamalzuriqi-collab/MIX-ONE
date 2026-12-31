@@ -20,3 +20,7 @@ enable_confirmations = false
 # Customer username/password auth is handled by a server-side Edge Function.
 [functions.customer-auth]
 verify_jwt = false
+
+# Email testing is not part of the current username/password CI flow.
+[inbucket]
+enabled = false
