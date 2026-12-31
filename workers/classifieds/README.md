@@ -16,9 +16,10 @@ resource has been created.
 - `auth.mjs` verifies RS256 bearer tokens against exact configured issuer and
   audience values. It is not wired to Worker routes because no real identity
   provider has been selected or configured.
-- `access.mjs` resolves account status, role and current privacy/terms consent
-  from D1 after token verification. It never trusts role claims in the token.
-  It is a tested authorization component, not yet called by a route.
+- `GET /api/me` calls the token verifier and `access.mjs` to return the
+  authenticated account only after D1 confirms active status, a valid role,
+  and current privacy/terms consent. This is a read-only identity endpoint.
+  It does not enable listing creation, editing, deletion, or publication.
 - `moderation.mjs` is a conservative text-rule and decision contract. It is
   not a complete content classifier and does not inspect image pixels.
 - An image cannot be approved unless a matching image-level moderation decision
@@ -53,9 +54,10 @@ python3 -m unittest discover -s workers/classifieds -p 'test_*.py' -v
 
 Before any public deployment, the project still needs:
 
-1. A selected and verified authentication issuer, deployment secrets, and
-   wiring of token verification plus account/consent authorization into every
-   protected Worker route.
+1. A selected and verified authentication issuer and deployment secrets.
+   The read-only `GET /api/me` route is wired, but no real issuer or keys are
+   configured. Any future write/admin routes must independently enforce the
+   same trusted identity and consent checks.
 2. A private R2 quarantine bucket with server-authorized uploads, byte-level
    image decoding, digest verification, and no public object URLs.
 3. A real image moderation provider or staffed human review process, including
