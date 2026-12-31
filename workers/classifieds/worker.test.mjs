@@ -261,3 +261,117 @@ test("account endpoint rejects a verified token without current policy consent",
   assert.equal(response.status, 403);
   assert.deepEqual(await response.json(), { error: "current_policy_consent_required" });
 });
+
+test("report submission requires verified identity before touching the database", async () => {
+  const response = await worker.fetch(request("/api/reports", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      listingId: "listing-000000000001",
+      reasonCode: "spam",
+    }),
+  }), { CLASSIFIEDS_DB: {} });
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "unauthorized" });
+});
+
+test("authenticated report submission validates listing and inserts a private report", async () => {
+  const auth = await signedToken();
+  let inserted;
+  const db = {
+    prepare(sql) {
+      if (sql.includes("INSERT INTO classified_report_rate_limits")) {
+        return { bind(userId, windowStart) {
+          assert.equal(userId, "user-123");
+          assert.ok(Number.isInteger(windowStart));
+          return { async first() { return { request_count: 1 }; } };
+        } };
+      }
+      if (sql.includes("SELECT owner_id FROM classified_listings")) {
+        return { bind(id) {
+          assert.equal(id, "listing-000000000001");
+          return { async first() { return { owner_id: "seller-456" }; } };
+        } };
+      }
+      if (sql.includes("INSERT INTO classified_reports")) {
+        return { bind(...values) {
+          inserted = values;
+          return { async run() { return { success: true }; } };
+        } };
+      }
+      throw new Error("unexpected query");
+    },
+  };
+  const response = await worker.fetch(request("/api/reports", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + auth.token, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      listingId: "listing-000000000001",
+      reasonCode: "prohibited_item",
+      details: "Suspected prohibited item",
+    }),
+  }), {
+    ...auth,
+    CLASSIFIEDS_DB: db,
+    PRIVACY_POLICY_VERSION: "privacy-v1",
+    TERMS_POLICY_VERSION: "terms-v1",
+  });
+  assert.equal(response.status, 201);
+  const body = await response.json();
+  assert.equal(body.report.status, "open");
+  assert.equal(inserted[1], "listing-000000000001");
+  assert.equal(inserted[2], "user-123");
+  assert.equal(inserted[3], "prohibited_item");
+  assert.equal(inserted[4], "Suspected prohibited item");
+});
+
+test("report submission blocks self-reporting and enforces atomic rate limit", async () => {
+  const auth = await signedToken();
+  const makeDb = ({ ownerId = "seller-456", rate = { request_count: 1 } } = {}) => ({
+    prepare(sql) {
+      if (sql.includes("INSERT INTO classified_report_rate_limits")) {
+        return { bind() { return { async first() { return rate; } }; } };
+      }
+      if (sql.includes("SELECT owner_id FROM classified_listings")) {
+        return { bind() { return { async first() { return { owner_id: ownerId }; } }; } };
+      }
+      throw new Error("unexpected query");
+    },
+  });
+  const requestOptions = {
+    method: "POST",
+    headers: { Authorization: "Bearer " + auth.token, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      listingId: "listing-000000000001",
+      reasonCode: "spam",
+    }),
+  };
+  const baseEnv = {
+    ...auth,
+    PRIVACY_POLICY_VERSION: "privacy-v1",
+    TERMS_POLICY_VERSION: "terms-v1",
+  };
+  const own = await worker.fetch(request("/api/reports", requestOptions), {
+    ...baseEnv, CLASSIFIEDS_DB: makeDb({ ownerId: "user-123" }),
+  });
+  assert.equal(own.status, 403);
+  assert.equal((await own.json()).error, "cannot_report_own_listing");
+
+  const limited = await worker.fetch(request("/api/reports", requestOptions), {
+    ...baseEnv, CLASSIFIEDS_DB: makeDb({ rate: null }),
+  });
+  assert.equal(limited.status, 429);
+  assert.equal((await limited.json()).error, "report_rate_limit_exceeded");
+});
+
+test("report preflight permits POST only on the report endpoint", async () => {
+  const env = { APP_ORIGIN: "https://mix-one-yemen.web.app" };
+  const reports = await worker.fetch(request("/api/reports", {
+    method: "OPTIONS",
+    headers: { Origin: env.APP_ORIGIN, "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "authorization, content-type" },
+  }), env);
+  assert.equal(reports.status, 204);
+  assert.match(reports.headers.get("access-control-allow-methods"), /POST/);
+});
+
