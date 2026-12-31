@@ -474,7 +474,7 @@ test("trusted administrator can list reports and apply an audited review decisio
   };
   const headers = { Authorization: "Bearer " + auth.token };
   const list = await worker.fetch(request("/api/admin/reports?status=open", { headers }), env);
-  assert.equal(list.status, 200);
+  assert.equal(list.status, 200, JSON.stringify(await list.clone().json()));
   assert.equal((await list.json()).reports.length, 1);
 
   const review = await worker.fetch(request("/api/admin/reports/report-000000000001", {
