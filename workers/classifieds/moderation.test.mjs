@@ -158,3 +158,29 @@ test("custom field labels are inspected as seller-entered text", () => {
   assert.equal(result.status, "rejected");
   assert.equal(result.field, "custom_field_names");
 });
+
+test("nested custom field values and nested labels are inspected", () => {
+  const result = evaluateListingModeration({
+    ...cleanListing,
+    customFields: {
+      specifications: {
+        notes: "مخدرات",
+      },
+    },
+  });
+  assert.equal(result.status, "rejected");
+  assert.equal(result.field, "custom_fields.specifications.notes");
+});
+
+test("excessively nested custom fields require review instead of approval", () => {
+  let nested = "نص عادي";
+  for (let index = 0; index < 10; index += 1) nested = { nested };
+  const result = evaluateListingModeration({
+    ...cleanListing,
+    customFields: { details: nested },
+  });
+  assert.deepEqual(result, {
+    status: "review_required",
+    reason_code: "custom_fields_too_complex",
+  });
+});
