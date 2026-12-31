@@ -13,6 +13,12 @@ resource has been created.
   approval decision, at least one image, and every image approved.
 - Database failures and quota exhaustion return unavailable; the API never
   falls back to demo/localStorage data.
+- `auth.mjs` verifies RS256 bearer tokens against exact configured issuer and
+  audience values. It is not wired to Worker routes because no real identity
+  provider has been selected or configured.
+- `access.mjs` resolves account status, role and current privacy/terms consent
+  from D1 after token verification. It never trusts role claims in the token.
+  It is a tested authorization component, not yet called by a route.
 - `moderation.mjs` is a conservative text-rule and decision contract. It is
   not a complete content classifier and does not inspect image pixels.
 - An image cannot be approved unless a matching image-level moderation decision
@@ -24,12 +30,16 @@ resource has been created.
 
 ## Files
 
-- `worker.mjs`: read-only fail-closed API.\n- `auth.mjs`: provider-agnostic RS256 JWT verification contract (not wired to routes).\n- `auth.test.mjs`: token signature, issuer, audience, expiry, not-before, algorithm and tampering tests.
+- `worker.mjs`: read-only fail-closed API.
+- `auth.mjs`: provider-agnostic RS256 JWT verification contract.
+- `auth.test.mjs`: token signature, issuer, audience, expiry, not-before, algorithm and tampering tests.
+- `access.mjs`: trusted account and versioned-consent authorization.
+- `access.test.mjs`: active/blocked account, role, consent and database-failure tests.
 - `moderation.mjs`: normalized text rules and fail-closed decision contract.
 - `migrations/0001_initial.sql`: isolated classifieds schema.
 - `migrations/0002_publication_guards.sql`: content and media invalidation.
 - `migrations/0003_image_decision_guards.sql`: image-specific approval rules.
-- `*.test.mjs`: Worker and moderation contract tests.
+- `*.test.mjs`: Worker, authentication, authorization and moderation contract tests.
 - `test_schema.py`: SQLite tests for D1-compatible schema invariants.
 
 ## Local tests
@@ -43,8 +53,9 @@ python3 -m unittest discover -s workers/classifieds -p 'test_*.py' -v
 
 Before any public deployment, the project still needs:
 
-1. A selected and verified authentication issuer, strict server-side token
-   validation, account/role enforcement, and versioned privacy/terms consent.
+1. A selected and verified authentication issuer, deployment secrets, and
+   wiring of token verification plus account/consent authorization into every
+   protected Worker route.
 2. A private R2 quarantine bucket with server-authorized uploads, byte-level
    image decoding, digest verification, and no public object URLs.
 3. A real image moderation provider or staffed human review process, including
