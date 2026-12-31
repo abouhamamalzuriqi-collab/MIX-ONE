@@ -88,3 +88,19 @@ test("public listing limit is bounded to 50", async () => {
   assert.equal(response.status, 200);
   assert.equal(boundLimit, 50);
 });
+
+test("security headers are present on rejected-origin and API error responses", async () => {
+  const cases = [
+    { path: "/health", headers: { Origin: "https://attacker.example" }, env: { APP_ORIGIN: "https://mix-one-yemen.web.app" }, status: 403 },
+    { path: "/missing", headers: {}, env: {}, status: 404 },
+    { path: "/api/listings", headers: {}, env: {}, status: 503 },
+  ];
+  for (const item of cases) {
+    const response = await worker.fetch(request(item.path, { headers: item.headers }), item.env);
+    assert.equal(response.status, item.status);
+    assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(response.headers.get("x-frame-options"), "DENY");
+    assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+    assert.equal(response.headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=()");
+  }
+});
