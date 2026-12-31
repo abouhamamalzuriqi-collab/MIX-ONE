@@ -132,6 +132,13 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
     requireCondition(safePhoto('data:image/jpeg;base64,' + 'A'.repeat(1200004)) === '', 'oversized stored image payloads must be rejected');
   }
   requireCondition(html.includes('فحص الصور الآلي غير متاح في هذه النسخة التجريبية') && html.includes('سيعاد فحص كل صورة على الخادم'), 'the prototype must disclose that server-side image moderation is not yet available');
+  const photoProcessorStart = html.indexOf('async function compressPhoto(file){');
+  const photoProcessorEnd = html.indexOf('\ndocument.getElementById("addForm")', photoProcessorStart);
+  const photoProcessor = photoProcessorStart >= 0 && photoProcessorEnd > photoProcessorStart ? html.slice(photoProcessorStart, photoProcessorEnd) : '';
+  requireCondition(!!photoProcessor, 'listing photo processor must be available for safety checks');
+  requireCondition(photoProcessor.includes('file.size>8*1024*1024'), 'listing photo uploads must enforce the 8 MB input limit');
+  requireCondition(photoProcessor.includes('img.width*img.height>40000000'), 'decoded listing photos must enforce a 40 megapixel ceiling');
+  requireCondition(photoProcessor.includes('allowed=["image/jpeg","image/png","image/webp"]'), 'listing photo uploads must allow only supported raster image MIME types');
   requireCondition(html.includes('function startContact') && html.includes('function openAdd'), 'buyer contact and seller listing flows must exist');
   requireCondition(html.includes('إبلاغ عن الإعلان') && html.includes('function shareAd'), 'report and share listing actions must exist');
   requireCondition(html.includes('localStorage') && !/supabase\\.co|createClient|SUPABASE_URL/i.test(html), 'demo data must remain local and must not connect to the production store database');
