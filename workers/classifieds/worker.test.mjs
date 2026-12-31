@@ -17,7 +17,7 @@ test("health endpoint is available without database bindings", async () => {
 });
 
 test("allowed preflight responses retain security headers", async () => {
-  const response = await worker.fetch(request("/api/listings", { method: "OPTIONS", headers: { Origin: "https://mix-one-yemen.web.app" } }), { APP_ORIGIN: "https://mix-one-yemen.web.app" });
+  const response = await worker.fetch(request("/api/listings", { method: "OPTIONS", headers: { Origin: "https://mix-one-yemen.web.app", "Access-Control-Request-Method": "GET" } }), { APP_ORIGIN: "https://mix-one-yemen.web.app" });
   assert.equal(response.status, 204);
   assert.equal(response.headers.get("x-frame-options"), "DENY");
   assert.equal(response.headers.get("referrer-policy"), "no-referrer");
