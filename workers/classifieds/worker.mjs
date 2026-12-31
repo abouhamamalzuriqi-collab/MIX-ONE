@@ -42,7 +42,7 @@ function withCors(response, request, env) {
   headers.set("vary", "Origin");
   const path = new URL(request.url).pathname;
   const writeMethods = path === "/api/reports" ? "GET, POST, OPTIONS" :
-    path.startsWith("/api/admin/reports/") ? "GET, PATCH, OPTIONS" : "GET, OPTIONS";
+    /^\/api\/admin\/reports\/[a-z0-9_-]{16,64}$/i.test(path) ? "GET, PATCH, OPTIONS" : "GET, OPTIONS";
   headers.set("access-control-allow-methods", writeMethods);
   headers.set("access-control-allow-headers", "authorization, content-type");
   return new Response(response.body, { status: response.status, headers });
@@ -80,7 +80,7 @@ export default {
       const method = requestedMethod?.toUpperCase();
       const allowedMethod = method === "GET" ||
         (url.pathname === "/api/reports" && method === "POST") ||
-        (url.pathname.startsWith("/api/admin/reports/") && method === "PATCH");
+        (/^\/api\/admin\/reports\/[a-z0-9_-]{16,64}$/i.test(url.pathname) && method === "PATCH");
       const requestedHeaders = (request.headers.get("Access-Control-Request-Headers") || "")
         .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
       const allowedHeaders = new Set(["authorization", "content-type"]);
