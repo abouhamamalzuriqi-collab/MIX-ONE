@@ -35,19 +35,28 @@ class ClassifiedsSchemaTests(unittest.TestCase):
         self.db.commit()
 
     def approve_current_media_and_listing(self):
-        self.db.execute(
-            "UPDATE classified_listing_images SET media_status='approved' WHERE listing_id=?",
-            ("listing-000000000001",),
-        )
         version = self.db.execute(
             "SELECT content_version FROM classified_listings WHERE id=?",
             ("listing-000000000001",),
         ).fetchone()[0]
         self.db.execute(
             """INSERT INTO classified_moderation_decisions
+               (id, listing_id, image_id, decision, policy_code, policy_version,
+                decision_source, reason_code, content_version)
+               VALUES('decision-image-000000000001', 'listing-000000000001',
+                      'image-000000000001', 'approved', 'image-check', 'v1',
+                      'human', 'image_passed', ?)""",
+            (version,),
+        )
+        self.db.execute(
+            "UPDATE classified_listing_images SET media_status='approved' WHERE listing_id=?",
+            ("listing-000000000001",),
+        )
+        self.db.execute(
+            """INSERT INTO classified_moderation_decisions
                (id, listing_id, decision, policy_code, policy_version,
                 decision_source, reason_code, content_version)
-               VALUES('decision-000000000001', 'listing-000000000001', 'approved',
+               VALUES('decision-listing-000000000001', 'listing-000000000001', 'approved',
                       'baseline', 'v1', 'human', 'review_passed', ?)""",
             (version,),
         )
