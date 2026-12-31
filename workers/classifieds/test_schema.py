@@ -72,6 +72,48 @@ class ClassifiedsSchemaTests(unittest.TestCase):
         )
         self.db.commit()
 
+
+    def test_extended_seller_text_edit_invalidates_listing_approval(self):
+        self.add_image()
+        self.approve_current_media_and_listing()
+        self.db.execute(
+            """UPDATE classified_listings
+               SET brand='Changed brand', tags_json='["updated"]',
+                   custom_fields_json='{"color":"blue"}'
+               WHERE id='listing-000000000001'"""
+        )
+        status, listing_status, version = self.db.execute(
+            "SELECT moderation_status, listing_status, content_version "
+            "FROM classified_listings WHERE id='listing-000000000001'"
+        ).fetchone()
+        self.assertEqual((status, listing_status, version),
+                         ("pending_review", "pending", 3))
+
+    def test_seller_display_name_edit_invalidates_owned_listing_approvals(self):
+        self.add_image()
+        self.approve_current_media_and_listing()
+        self.db.execute(
+            "UPDATE classified_profiles SET display_name='Changed seller' WHERE user_id='u1'"
+        )
+        status, listing_status, version = self.db.execute(
+            "SELECT moderation_status, listing_status, content_version "
+            "FROM classified_listings WHERE id='listing-000000000001'"
+        ).fetchone()
+        self.assertEqual((status, listing_status, version),
+                         ("pending_review", "pending", 3))
+
+    def test_extended_listing_json_fields_must_have_expected_shapes(self):
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE classified_listings SET tags_json='not-json' "
+                "WHERE id='listing-000000000001'"
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE classified_listings SET custom_fields_json='[]' "
+                "WHERE id='listing-000000000001'"
+            )
+
     def test_new_listing_cannot_start_public_or_approved(self):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute(
