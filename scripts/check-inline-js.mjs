@@ -139,6 +139,7 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
   requireCondition(photoProcessor.includes('file.size>8*1024*1024'), 'listing photo uploads must enforce the 8 MB input limit');
   requireCondition(photoProcessor.includes('img.width*img.height>40000000'), 'decoded listing photos must enforce a 40 megapixel ceiling');
   requireCondition(photoProcessor.includes('allowed=["image/jpeg","image/png","image/webp"]'), 'listing photo uploads must allow only supported raster image MIME types');
+  requireCondition((html.match(/accept="\.jpg,\.jpeg,\.png,\.webp,image\/jpeg,image\/png,image\/webp"/g) || []).length === 2, 'both add and edit photo pickers must advertise only the supported image formats');
   requireCondition(html.includes('function startContact') && html.includes('function openAdd'), 'buyer contact and seller listing flows must exist');
   requireCondition(html.includes('إبلاغ عن الإعلان') && html.includes('function shareAd'), 'report and share listing actions must exist');
   requireCondition(html.includes('localStorage') && !/supabase\\.co|createClient|SUPABASE_URL/i.test(html), 'demo data must remain local and must not connect to the production store database');
