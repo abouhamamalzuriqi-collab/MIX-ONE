@@ -204,6 +204,9 @@ test("valid signed identity is resolved from trusted profile and consent rows", 
           },
         };
       }
+      if (sql.includes("FROM classified_admins")) {
+        return { bind() { return { async first() { return null; } }; } };
+      }
       if (sql.includes("FROM classified_consents")) {
         return {
           bind(userId, privacyVersion, termsVersion) {
@@ -232,7 +235,7 @@ test("valid signed identity is resolved from trusted profile and consent rows", 
   });
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
-    user: { userId: "user-123", displayName: "مستخدم تجريبي", role: "buyer", status: "active" },
+    user: { userId: "user-123", displayName: "مستخدم تجريبي", role: "buyer", status: "active", isAdmin: false },
   });
 });
 
@@ -373,5 +376,111 @@ test("report preflight permits POST only on the report endpoint", async () => {
   }), env);
   assert.equal(reports.status, 204);
   assert.match(reports.headers.get("access-control-allow-methods"), /POST/);
+});
+
+test("admin report queue rejects ordinary authenticated users", async () => {
+  const auth = await signedToken();
+  const db = {
+    prepare(sql) {
+      if (sql.includes("FROM classified_profiles")) return { bind() { return { async first() {
+        return { user_id: "user-123", display_name: "مستخدم", role: "buyer", status: "active" };
+      } }; } };
+      if (sql.includes("FROM classified_consents")) return { bind() { return { async all() {
+        return { results: [
+          { policy_type: "privacy", policy_version: "privacy-v1" },
+          { policy_type: "terms", policy_version: "terms-v1" },
+        ] };
+      } }; } };
+      if (sql.includes("FROM classified_admins")) return { bind() { return { async first() { return null; } }; } };
+      throw new Error("unexpected query");
+    },
+  };
+  const response = await worker.fetch(request("/api/admin/reports"), {
+    ...auth, CLASSIFIEDS_DB: db,
+    PRIVACY_POLICY_VERSION: "privacy-v1", TERMS_POLICY_VERSION: "terms-v1",
+    headers: { Authorization: "Bearer " + auth.token },
+  });
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "admin_required" });
+});
+
+test("trusted administrator can list reports and apply an audited review decision", async () => {
+  const auth = await signedToken();
+  const calls = [];
+  const db = {
+    prepare(sql) {
+      if (sql.includes("FROM classified_profiles")) return { bind() { return { async first() {
+        return { user_id: "user-123", display_name: "مشرف", role: "buyer", status: "active" };
+      } }; } };
+      if (sql.includes("FROM classified_consents")) return { bind() { return { async all() {
+        return { results: [
+          { policy_type: "privacy", policy_version: "privacy-v1" },
+          { policy_type: "terms", policy_version: "terms-v1" },
+        ] };
+      } }; } };
+      if (sql.includes("FROM classified_admins")) return { bind(userId) {
+        assert.equal(userId, "user-123");
+        return { async first() { return { user_id: "user-123" }; } };
+      } };
+      if (sql.includes("FROM classified_reports r")) return { bind(status, limit) {
+        assert.equal(status, "open");
+        assert.equal(limit, 30);
+        return { async all() { return { results: [{ id: "report-000000000001", status: "open" }] }; } };
+      } };
+      if (sql.includes("SELECT status FROM classified_reports")) return { bind(id) {
+        assert.equal(id, "report-000000000001");
+        return { async first() { return { status: "open" }; } };
+      } };
+      if (sql.includes("UPDATE classified_reports")) return { bind(...args) {
+        calls.push({ type: "update", args });
+        return { sql };
+      } };
+      if (sql.includes("INSERT INTO classified_report_review_events")) return { bind(...args) {
+        calls.push({ type: "event", args });
+        return { sql };
+      } };
+      throw new Error("unexpected query: " + sql);
+    },
+    async batch(statements) {
+      assert.equal(statements.length, 2);
+      assert.equal(calls.length, 2);
+      return [{ success: true }, { success: true }];
+    },
+  };
+  const env = {
+    ...auth, CLASSIFIEDS_DB: db,
+    PRIVACY_POLICY_VERSION: "privacy-v1", TERMS_POLICY_VERSION: "terms-v1",
+  };
+  const headers = { Authorization: "Bearer " + auth.token };
+  const list = await worker.fetch(request("/api/admin/reports?status=open", { headers }), env);
+  assert.equal(list.status, 200);
+  assert.equal((await list.json()).reports.length, 1);
+
+  const review = await worker.fetch(request("/api/admin/reports/report-000000000001", {
+    method: "PATCH",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ status: "resolved", reason: "Reviewed and actioned" }),
+  }), env);
+  assert.equal(review.status, 200);
+  assert.deepEqual(await review.json(), {
+    report: { id: "report-000000000001", status: "resolved" },
+  });
+  assert.equal(calls[0].type, "update");
+  assert.equal(calls[0].args[0], "resolved");
+  assert.equal(calls[0].args[1], "user-123");
+  assert.equal(calls[0].args[2], "Reviewed and actioned");
+  assert.equal(calls[1].type, "event");
+  assert.equal(calls[1].args[2], "user-123");
+});
+
+test("admin review preflight permits PATCH only on report review paths", async () => {
+  const env = { APP_ORIGIN: "https://mix-one-yemen.web.app" };
+  const response = await worker.fetch(request("/api/admin/reports/report-000000000001", {
+    method: "OPTIONS",
+    headers: { Origin: env.APP_ORIGIN, "Access-Control-Request-Method": "PATCH",
+      "Access-Control-Request-Headers": "authorization, content-type" },
+  }), env);
+  assert.equal(response.status, 204);
+  assert.match(response.headers.get("access-control-allow-methods"), /PATCH/);
 });
 
