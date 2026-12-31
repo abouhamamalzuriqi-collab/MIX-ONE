@@ -215,5 +215,61 @@ class ClassifiedsSchemaTests(unittest.TestCase):
         self.assertEqual((status, listing_status, version), ("pending_review", "pending", 3))
 
 
+    def test_access_profile_query_matches_real_schema(self):
+        self.db.execute(
+            "INSERT INTO classified_profiles(user_id, display_name, role, status) "
+            "VALUES('u2', 'Buyer Two', 'buyer', 'active')"
+        )
+        profile = self.db.execute(
+            "SELECT user_id, display_name, role, status "
+            "FROM classified_profiles WHERE user_id = ? LIMIT 1",
+            ("u2",),
+        ).fetchone()
+        self.assertEqual(profile, ("u2", "Buyer Two", "buyer", "active"))
+
+    def test_access_requires_both_current_policy_consents(self):
+        self.db.execute(
+            "INSERT INTO classified_consents(id, user_id, policy_type, policy_version) "
+            "VALUES('consent-p1', 'u1', 'privacy', 'privacy-v1')"
+        )
+        self.db.execute(
+            "INSERT INTO classified_consents(id, user_id, policy_type, policy_version) "
+            "VALUES('consent-t1', 'u1', 'terms', 'terms-v1')"
+        )
+        rows = self.db.execute(
+            """SELECT policy_type, policy_version
+               FROM classified_consents
+               WHERE user_id = ?
+                 AND ((policy_type = 'privacy' AND policy_version = ?)
+                   OR (policy_type = 'terms' AND policy_version = ?))""",
+            ("u1", "privacy-v1", "terms-v1"),
+        ).fetchall()
+        self.assertEqual(
+            set(rows),
+            {("privacy", "privacy-v1"), ("terms", "terms-v1")},
+        )
+
+    def test_access_query_does_not_accept_outdated_or_partial_consents(self):
+        self.db.execute(
+            "INSERT INTO classified_consents(id, user_id, policy_type, policy_version) "
+            "VALUES('consent-p-old', 'u1', 'privacy', 'privacy-old')"
+        )
+        self.db.execute(
+            "INSERT INTO classified_consents(id, user_id, policy_type, policy_version) "
+            "VALUES('consent-t-current', 'u1', 'terms', 'terms-v1')"
+        )
+        rows = self.db.execute(
+            """SELECT policy_type, policy_version
+               FROM classified_consents
+               WHERE user_id = ?
+                 AND ((policy_type = 'privacy' AND policy_version = ?)
+                   OR (policy_type = 'terms' AND policy_version = ?))""",
+            ("u1", "privacy-v1", "terms-v1"),
+        ).fetchall()
+        accepted = {(row[0], row[1]) for row in rows}
+        self.assertNotIn(("privacy", "privacy-v1"), accepted)
+        self.assertIn(("terms", "terms-v1"), accepted)
+
+
 if __name__ == "__main__":
     unittest.main()
