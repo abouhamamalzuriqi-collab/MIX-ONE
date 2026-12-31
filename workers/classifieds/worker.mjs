@@ -40,8 +40,10 @@ function withCors(response, request, env) {
   headers.set("permissions-policy", "camera=(), microphone=(), geolocation=()");
   headers.set("access-control-allow-origin", env.APP_ORIGIN);
   headers.set("vary", "Origin");
-  headers.set("access-control-allow-methods",
-    new URL(request.url).pathname === "/api/reports" ? "GET, POST, OPTIONS" : "GET, OPTIONS");
+  const path = new URL(request.url).pathname;
+  const writeMethods = path === "/api/reports" ? "GET, POST, OPTIONS" :
+    path.startsWith("/api/admin/reports/") ? "GET, PATCH, OPTIONS" : "GET, OPTIONS";
+  headers.set("access-control-allow-methods", writeMethods);
   headers.set("access-control-allow-headers", "authorization, content-type");
   return new Response(response.body, { status: response.status, headers });
 }
@@ -75,8 +77,10 @@ export default {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") {
       const requestedMethod = request.headers.get("Access-Control-Request-Method");
-      const allowedMethod = requestedMethod?.toUpperCase() === "GET" ||
-        (url.pathname === "/api/reports" && requestedMethod?.toUpperCase() === "POST");
+      const method = requestedMethod?.toUpperCase();
+      const allowedMethod = method === "GET" ||
+        (url.pathname === "/api/reports" && method === "POST") ||
+        (url.pathname.startsWith("/api/admin/reports/") && method === "PATCH");
       const requestedHeaders = (request.headers.get("Access-Control-Request-Headers") || "")
         .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
       const allowedHeaders = new Set(["authorization", "content-type"]);
