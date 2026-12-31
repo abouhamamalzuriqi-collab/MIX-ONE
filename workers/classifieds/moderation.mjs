@@ -56,6 +56,10 @@ export function evaluateListingModeration(input = {}) {
     ["tags", Array.isArray(input.tags) ? input.tags.join(" ") : input.tags],
     ["city", input.city],
     ["seller_name", input.sellerName],
+    ["price", input.price],
+    ["currency", input.currency],
+    ["condition", input.condition],
+    ["unit", input.unit],
   ];
 
   for (const [field, value] of fields) {
