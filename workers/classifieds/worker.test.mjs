@@ -574,3 +574,19 @@ test("admin cannot submit a no-op report status transition", async () => {
   assert.equal(response.status, 409);
   assert.deepEqual(await response.json(), { error: "report_status_unchanged" });
 });
+
+test("admin review preflight rejects malformed and nested report paths", async () => {
+  const env = { APP_ORIGIN: "https://mix-one-yemen.web.app" };
+  for (const path of [
+    "/api/admin/reports/",
+    "/api/admin/reports/report-000000000001/extra",
+    "/api/admin/reports/short",
+  ]) {
+    const response = await worker.fetch(request(path, {
+      method: "OPTIONS",
+      headers: { Origin: env.APP_ORIGIN, "Access-Control-Request-Method": "PATCH" },
+    }), env);
+    assert.equal(response.status, 403, path);
+    assert.deepEqual(await response.json(), { error: "preflight_not_allowed" });
+  }
+});
