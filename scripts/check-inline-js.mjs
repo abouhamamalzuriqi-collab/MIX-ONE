@@ -38,6 +38,8 @@ if (html.includes('name="mixone-platform" content="classifieds"')) {
   requireCondition(headerValue('X-Frame-Options') === 'DENY', 'hosting must prevent framing and basic clickjacking');
   requireCondition(headerValue('Referrer-Policy') === 'strict-origin-when-cross-origin', 'hosting must limit cross-origin referrer leakage');
   requireCondition(headerValue('Permissions-Policy') === 'camera=(), microphone=(), geolocation=()', 'unused sensitive browser capabilities must be disabled');
+  const databaseWorkflow = readFileSync(new URL('../.github/workflows/supabase-db-tests.yml', import.meta.url), 'utf8');
+  requireCondition(/cancel-in-progress:\s*false/.test(databaseWorkflow), 'new pushes must not cancel an in-progress database verification run');
   requireCondition(html.includes('policyVersion') && html.includes('policyAcceptedAt'), 'current privacy/terms consent version and timestamp must be enforced');
   requireCondition(html.includes('function requireDemoLogin') && html.includes('function requireSellerRole'), 'login and seller capability gates must exist');
   requireCondition(html.includes('function inspectDemoAdText') && html.includes('normalizeModerationText'), 'listing title and description must pass the prohibited-content text gate');
