@@ -257,6 +257,40 @@ class ClassifiedsSchemaTests(unittest.TestCase):
         self.assertEqual((status, listing_status, version), ("pending_review", "pending", 3))
 
 
+
+    def test_image_listing_and_owner_binding_cannot_be_changed(self):
+        self.add_image()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE classified_listing_images SET listing_id='listing-000000000002' "
+                "WHERE id='image-000000000001'"
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE classified_listing_images SET owner_id='u2' "
+                "WHERE id='image-000000000001'"
+            )
+
+    def test_listing_publication_requires_current_approval_for_each_image(self):
+        self.add_image()
+        version = self.db.execute(
+            "SELECT content_version FROM classified_listings WHERE id='listing-000000000001'"
+        ).fetchone()[0]
+        # An image decision for a different image must not satisfy this listing.
+        self.db.execute(
+            """INSERT INTO classified_moderation_decisions
+               (id, listing_id, decision, policy_code, policy_version,
+                decision_source, reason_code, content_version)
+               VALUES('decision-listing-only-0001','listing-000000000001','approved',
+                      'baseline','v1','human','listing_passed',?)""",
+            (version,),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE classified_listings SET moderation_status='approved', "
+                "listing_status='active' WHERE id='listing-000000000001'"
+            )
+
     def test_access_profile_query_matches_real_schema(self):
         self.db.execute(
             "INSERT INTO classified_profiles(user_id, display_name, role, status) "
