@@ -50,6 +50,7 @@ resource has been created.
 - `migrations/0007_atomic_report_review_audit.sql`: database trigger writes each status-change audit event atomically with the report update.
 - `migrations/0008_extended_listing_moderation_fields.sql`: adds structured seller-entered text fields, validates JSON field shapes, and invalidates approvals when any extended field or seller display name changes.
 - `migrations/0009_image_binding_guards.sql`: makes image identity/listing/owner bindings immutable and requires a current image-specific approval decision for every image before publication.
+- `migrations/0010_require_approved_image_set.sql`: strengthens publication triggers to require at least one image and a current approved decision plus approved media state for every image.
 - `*.test.mjs`: Worker, authentication, authorization and moderation contract tests.
 - `test_schema.py`: SQLite tests for D1-compatible schema invariants.
 
