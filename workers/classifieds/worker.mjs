@@ -104,7 +104,17 @@ const PUBLIC_LISTING_SQL = `
     )
     AND NOT EXISTS (
       SELECT 1 FROM classified_listing_images AS i
-      WHERE i.listing_id = l.id AND i.media_status != 'approved'
+      WHERE i.listing_id = l.id
+        AND (
+          i.media_status != 'approved'
+          OR NOT EXISTS (
+            SELECT 1 FROM classified_moderation_decisions AS image_decision
+            WHERE image_decision.listing_id = l.id
+              AND image_decision.image_id = i.id
+              AND image_decision.decision = 'approved'
+              AND image_decision.content_version = l.content_version
+          )
+        )
     )
     AND EXISTS (
       SELECT 1 FROM classified_listing_images AS i
