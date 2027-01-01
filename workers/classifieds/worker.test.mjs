@@ -96,6 +96,9 @@ test("public listing query excludes pending, rejected and incomplete image sets"
   assert.match(PUBLIC_LISTING_SQL, /d\.decision = 'approved'/);
   assert.match(PUBLIC_LISTING_SQL, /d\.content_version = l\.content_version/);
   assert.match(PUBLIC_LISTING_SQL, /i\.media_status != 'approved'/);
+  assert.match(PUBLIC_LISTING_SQL, /image_decision\.image_id = i\.id/);
+  assert.match(PUBLIC_LISTING_SQL, /image_decision\.decision = 'approved'/);
+  assert.match(PUBLIC_LISTING_SQL, /image_decision\.content_version = l\.content_version/);
   assert.match(PUBLIC_LISTING_SQL, /NOT EXISTS/);
   assert.match(PUBLIC_LISTING_SQL, /EXISTS/);
 });
